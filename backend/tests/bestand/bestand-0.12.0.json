@@ -1,0 +1,92 @@
+{
+  "fassung": "0.12.0",
+  "schema": 18,
+  "oeffentliche_adresse": "https://diary.example.com",
+  "anbieter": {
+    "kuerzel": "sso",
+    "issuer": "https://sso.example.com",
+    "client_id": "nexdiary-bestand",
+    "client_geheimnis": "bestand-client"
+  },
+  "konten": [
+    {
+      "name": "betrieb",
+      "passwort": "Bestand-betr-26",
+      "email": "",
+      "rolle": "operator",
+      "zweiter_faktor": "betrieb",
+      "wiederherstellung": "hry7e-nv4bj",
+      "tag": "2026-11-20",
+      "text": "Der Server läuft."
+    },
+    {
+      "name": "jonas",
+      "passwort": "Bestand-jonas26",
+      "email": "jonas@example.net",
+      "rolle": "member",
+      "zweiter_faktor": "jonas",
+      "wiederherstellung": "kt29g-qx6dm",
+      "tag": "2026-11-20",
+      "text": "Am Fluss entlang, die Kastanien fallen."
+    },
+    {
+      "name": "erika-muster",
+      "passwort": "Bestand-erika26",
+      "email": "",
+      "rolle": "member",
+      "zweiter_faktor": "erika",
+      "wiederherstellung": "nv4bj-sz8fp",
+      "tag": "2026-11-20",
+      "text": "Die Rosen sind geschnitten."
+    },
+    {
+      "name": "kim",
+      "passwort": "Bestand-kim-26",
+      "email": "familie@example.net",
+      "rolle": "member",
+      "zweiter_faktor": "kim"
+    },
+    {
+      "name": "lou",
+      "passwort": "Bestand-lou-26",
+      "email": "Familie@Example.net",
+      "rolle": "member",
+      "zweiter_faktor": "lou"
+    },
+    {
+      "name": "robin.sso",
+      "passwort": "",
+      "email": "robin@example.org",
+      "rolle": "member",
+      "anbieter": {
+        "sub": "bestand-robin",
+        "preferred_username": "robin.sso",
+        "name": "Robin Beispiel",
+        "email": "robin@example.org"
+      },
+      "tag": "2026-11-20",
+      "text": "Kein Passwort hier."
+    },
+    {
+      "name": "gesperrt",
+      "passwort": "Bestand-sperr26",
+      "email": "gesperrt@example.com",
+      "rolle": "member",
+      "zweiter_faktor": "gesperrt",
+      "gesperrt": true
+    }
+  ],
+  "geteilt": {
+    "von": "jonas",
+    "an": "erika-muster",
+    "tag": "2026-11-21",
+    "text": "Für Erika zum Lesen."
+  },
+  "offen": {
+    "token_jonas": "nxa_bestand-token-jonas-008-festwert",
+    "sitzung_erika": "bestand-sitzung-erika-012-festwert",
+    "einladung": "bestand-einladung-gast-028-festwert",
+    "link_erika": "bestand-link-erika-029-festwert",
+    "link_jonas": "bestand-link-jonas-030-festwert"
+  }
+}
