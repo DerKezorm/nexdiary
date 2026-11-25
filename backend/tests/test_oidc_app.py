@@ -382,8 +382,11 @@ def test_no_address_name_or_invitation_address_reaches_the_key_of_another_accoun
     assert seen["name"] == "bob-2" and seen["email"] == "", "the address another account has never moves"
     assert browser.get(f"/api/days/{DAY}").status_code == 404
     assert browser.get("/api/days").json() == [] or "bob-geheim" not in browser.get("/api/days").text
-    # An invitation sent to bob's address: a new account again, never bob.
-    invite = client.post("/api/invites", json={"days": 7, "email": "shared@example.com"}).json()["link"].rsplit("/", 1)[1]
+    # An invitation to bob's address is refused since the shared account module (an address belongs to one account);
+    # one without an address, followed with bob's address at the provider: a new account again, never bob.
+    taken = client.post("/api/invites", json={"days": 7, "email": "shared@example.com"})
+    assert taken.status_code == 409 and taken.json()["detail"]["code"] == "email_taken"
+    invite = client.post("/api/invites", json={"days": 7}).json()["link"].rsplit("/", 1)[1]
     invited = fresh_browser()
     answer = sign_in_via_oidc(invited, provider, invite=invite, sub="stranger-2", preferred_username="bob",
                               email="shared@example.com")

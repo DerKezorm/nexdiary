@@ -133,7 +133,7 @@ def test_adding_a_passkey_needs_the_password_and_asks_for_a_discoverable_verifie
     added = add_key(client, key, "Windows Hello")
     assert added.status_code == 201, added.text
     body = added.json()
-    assert body["passkey"]["name"] == "Windows Hello" and len(body["recovery_codes"]) == 8
+    assert body["passkey"]["name"] == "Windows Hello" and len(body["recovery_codes"]) == 10
     assert body["account"]["two_factor"] is True and body["account"]["passkeys"] == 1 and body["account"]["totp"] is False
     listed = client.get("/api/auth/passkeys").json()
     assert [row["name"] for row in listed] == ["Windows Hello"] and "public_key" not in json.dumps(listed)
@@ -209,7 +209,8 @@ def test_a_counter_that_goes_back_is_refused_as_a_copied_key(
     with caplog.at_level(logging.WARNING, logger="nexdiary.auth"):
         copied, _ = passkey_sign_in(browser("203.0.113.6"), key, counter=3)
     assert copied.status_code == 401
-    assert "copied key" in caplog.text
+    # The shared account module checks the counter (it only goes forward) and says the passkey was refused.
+    assert "Passkey refused" in caplog.text
     assert passkey_sign_in(browser("203.0.113.7"), key, counter=6)[0].status_code == 200
 
 
@@ -236,6 +237,10 @@ def test_failed_passkeys_count_per_address_and_per_account(client: TestClient, o
     for _ in range(5):
         assert passkey_sign_in(guesser, key)[0].status_code == 401
     assert guesser.post("/api/auth/passkey/begin").status_code == 429
+    # The account locks after ten failures (the shared account module), from wherever they come.
+    other = browser("203.0.113.8")
+    for _ in range(5):
+        assert passkey_sign_in(other, key)[0].status_code == 401
     with SessionLocal() as db:
         row = db.get(Account, operator.id)
         assert row is not None and row.locked_until is not None
@@ -248,20 +253,28 @@ def test_failed_passkeys_count_per_address_and_per_account(client: TestClient, o
 def test_without_a_public_address_only_localhost(client: TestClient, operator: Account) -> None:
     with SessionLocal() as db:
         settings_service.save(db, {"public_url": ""})
-    begun = client.post("/api/auth/passkeys/begin", headers={"Host": "diary.example.com"})
+    # A page on localhost gets exactly its host and port (the shared account module, ``passkeys.party``).
+    local = {"Origin": "http://localhost:8550"}
+    begun = client.post("/api/auth/passkeys/begin", headers=local)
     options = json.loads(begun.json()["options"])
     assert options["rp"]["id"] == "localhost"
     key = SoftKey(origin="http://localhost:8550", rp_id="localhost")
-    assert client.post("/api/auth/passkeys", json={"password": PASSWORD, "credential": key.create(options)}).status_code == 201
-    assert passkey_sign_in(browser(), key)[0].status_code == 200
+    made = client.post("/api/auth/passkeys", json={"password": PASSWORD, "credential": key.create(options)},
+                       headers=local)
+    assert made.status_code == 201, made.text
+    signer = browser()
+    signer.headers.update(local)
+    assert passkey_sign_in(signer, key)[0].status_code == 200
     # Another origin than localhost does not pass, whatever it calls itself.
     key.origin = "http://192.0.2.1:8550"
-    assert passkey_sign_in(browser("203.0.113.11"), key)[0].status_code == 401
+    stranger = browser("203.0.113.11")
+    stranger.headers.update(local)
+    assert passkey_sign_in(stranger, key)[0].status_code == 401
     # A public address without https: browsers offer no passkeys there, and nexdiary says so.
     with SessionLocal() as db:
         settings_service.save(db, {"public_url": "http://diary.example.com"})
     refused = client.post("/api/auth/passkeys/begin")
-    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "passkeys_need_https"
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "passkeys_off"
     assert client.get("/api/auth/methods").json()["passkeys"] is False
 
 
@@ -300,7 +313,7 @@ def test_a_passkey_set_up_right_after_the_password_needs_no_password_again() -> 
     assert first.json()["session_stage"] == "setup"
     key = SoftKey()
     added = add_key(other, key, password="")
-    assert added.status_code == 201 and len(added.json()["recovery_codes"]) == 8
+    assert added.status_code == 201 and len(added.json()["recovery_codes"]) == 10
     assert other.get("/api/auth/me").json()["session_stage"] == "codes"
     assert other.post("/api/auth/setup/done").status_code == 200
     assert other.get("/api/auth/me").json()["session_stage"] == "full"
@@ -321,34 +334,31 @@ def test_the_operator_reset_takes_the_passkeys_too(client: TestClient, operator:
 # --- Challenges: nobody who is not signed in crowds out the rest (B10) --------------------------------------------------
 
 
-def test_a_sender_holds_a_limited_number_of_open_sign_in_challenges(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.services import passkeys as service
+def test_a_sender_holds_a_limited_number_of_open_sign_in_challenges(client: TestClient, operator: Account) -> None:
+    """The shared account module keeps 20 open sign-ins per sender; the oldest goes, nobody is turned away."""
+    from app.vendor.nexkonten import passkeys as module
 
-    monkeypatch.setattr(service, "BEGINS_PER_ADDRESS", 1000)
+    key = SoftKey()
+    add_key(client, key)
     greedy = browser("203.0.113.150")
-    answers = [greedy.post("/api/auth/passkey/begin").status_code for _ in range(service.PER_ADDRESS + 3)]
-    assert answers[: service.PER_ADDRESS] == [200] * service.PER_ADDRESS
-    assert set(answers[service.PER_ADDRESS :]) == {429}
+    first = greedy.post("/api/auth/passkey/begin")
+    first_cookie = first.cookies.get("nexdiary_pk") or ""
+    answers = [greedy.post("/api/auth/passkey/begin").status_code for _ in range(module.PER_SENDER + 3)]
+    assert set(answers) == {200}
+    # The first challenge went to make room: its answer does not open any more.
+    late = browser("203.0.113.150")
+    late.cookies.set("nexdiary_pk", first_cookie)
+    assert late.post("/api/auth/passkey", json={"credential": key.get(json.loads(first.json()["options"]))}
+                     ).status_code == 401
     # Another sender is not in the way of it.
     assert browser("203.0.113.151").post("/api/auth/passkey/begin").status_code == 200
-    # A challenge that is used (or has run out) makes room again.
-    service.forget()
-    assert greedy.post("/api/auth/passkey/begin").status_code == 200
 
 
-def test_asking_for_challenges_counts_for_the_sender_apart_from_failed_passwords(
-    monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from app.services import passkeys as service
-
-    monkeypatch.setattr(service, "PER_ADDRESS", 1000)
+def test_asking_for_challenges_never_locks_anybody_out() -> None:
     make_account("anna")
     greedy = browser("203.0.113.152")
-    answers = [greedy.post("/api/auth/passkey/begin").status_code for _ in range(service.BEGINS_PER_ADDRESS + 2)]
-    assert answers[: service.BEGINS_PER_ADDRESS] == [200] * service.BEGINS_PER_ADDRESS
-    assert answers[-1] == 429
-    rested = greedy.post("/api/auth/passkey/begin")
-    assert rested.headers["retry-after"] == "900"
+    answers = [greedy.post("/api/auth/passkey/begin").status_code for _ in range(50)]
+    assert set(answers) == {200}
     # Asking for challenges is not a failed sign-in: the password still works from the same address.
     assert greedy.post("/api/auth/login", json={"name": "anna", "password": PASSWORD}).status_code == 200
 
@@ -356,10 +366,9 @@ def test_asking_for_challenges_counts_for_the_sender_apart_from_failed_passwords
 def test_a_flood_of_sign_in_challenges_leaves_adding_and_confirming_alone(
     client: TestClient, operator: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from app.services import passkeys as service
+    from app.vendor.nexkonten import passkeys as service
 
-    monkeypatch.setattr(service, "MAX_ANONYMOUS", 30)
-    monkeypatch.setattr(service, "PER_ADDRESS", 3)
+    monkeypatch.setattr(service, "MAX_OPEN", 30)
     key = SoftKey()
     adding = json.loads(client.post("/api/auth/passkeys/begin").json()["options"])
     created = key.create(adding)
@@ -367,7 +376,7 @@ def test_a_flood_of_sign_in_challenges_leaves_adding_and_confirming_alone(
     for number in range(60):
         brake.forget()
         assert browser(f"198.51.100.{number + 1}").post("/api/auth/passkey/begin").status_code == 200
-    assert len(service._anonymous) <= 30
+    assert len(service._sign_ins) <= 30
     # The signed-in person finishes what they began, and can begin again, for adding and for confirming.
     done = client.post("/api/auth/passkeys", json={"name": "Laptop", "password": PASSWORD, "credential": created})
     assert done.status_code == 201, done.text
@@ -381,9 +390,8 @@ def test_a_flood_of_sign_in_challenges_leaves_adding_and_confirming_alone(
 def test_the_challenges_of_one_account_do_not_crowd_out_another(
     client: TestClient, operator: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from app.services import passkeys as service
+    from app.vendor.nexkonten import passkeys as service
 
-    monkeypatch.setattr(service, "PER_ACCOUNT", 3)
     anna = browser()
     member = make_account("anna")
     sign_in(anna, member)
@@ -393,7 +401,7 @@ def test_the_challenges_of_one_account_do_not_crowd_out_another(
         extra = browser(f"203.0.113.{170 + number}")
         sign_in(extra, operator)
         assert extra.post("/api/auth/passkeys/begin").status_code == 200
-    assert len(service._accounts[operator.id]) == 3
+    assert sum(1 for held in service._adds.values() if held.owner == str(operator.id)) == service.PER_ACCOUNT
     key = SoftKey()
     done = anna.post("/api/auth/passkeys", json={"name": "Phone", "password": PASSWORD, "credential": key.create(options)})
     assert done.status_code == 201, done.text

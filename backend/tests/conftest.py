@@ -22,7 +22,8 @@ os.environ["NEXDIARY_ARGON2_PARALLELISM"] = "1"
 # Never GitHub from a test: port 9 refuses at once.
 os.environ["NEXDIARY_UPDATE_URL"] = "http://127.0.0.1:9/releases/latest"
 os.environ["NEXDIARY_SECRET_KEY"] = "test-secret-key-for-the-test-run-only"
-SETUP_CODE = "test-setup-code"
+# At least 16 characters: a shorter NEXDIARY_SETUP_TOKEN is passed over (the shared account module).
+SETUP_CODE = "test-setup-code-of-the-run"
 os.environ["NEXDIARY_SETUP_TOKEN"] = SETUP_CODE
 
 import shutil  # noqa: E402
@@ -88,6 +89,11 @@ def clean_db(schema: None) -> Iterator[None]:
     notices.forget()
     push.forget()
     passkeys.forget()
+    from app.services import konten_store
+    from app.vendor.nexkonten import passkeys as konten_passkeys
+
+    konten_passkeys.forget()
+    konten_store.PICTURE_IN_THREAD = False
     yield
     notices.settle()
     app.dependency_overrides.clear()

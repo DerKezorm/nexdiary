@@ -41,10 +41,17 @@ def log_in(client: TestClient, name: str = "anna") -> None:
 @pytest.fixture
 def mails(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[EmailMessage]]:
     sent: list[EmailMessage] = []
-    monkeypatch.setattr(mailer, "send_message", lambda _db, message: sent.append(message))
+    # ``mailer._send`` is the one place that speaks SMTP; the notice is a letter of the shared post module.
+    monkeypatch.setattr(mailer, "_send", lambda _db, message: sent.append(message))
     with SessionLocal() as db:
         settings_service.save(db, {"smtp_host": "mail.example.com", "smtp_from": "diary@example.com"})
     yield sent
+
+
+def text_of(message: EmailMessage) -> str:
+    body = message.get_body(("plain",))
+    assert body is not None
+    return str(body.get_content())
 
 
 @pytest.fixture
@@ -77,10 +84,12 @@ def test_a_new_device_is_told_to_the_others_and_by_mail(anna: Account, push_serv
     assert came.message["body"] == ("Safari unter iPhone, 7. Oktober, 21:14, Netz 203.0.113.0/24. "
                                     "Warst du das nicht? Tippe hier.")
     assert came.message["url"] == came.message["desk"] == "/konto?tab=security"
+    # The mail is the letter of the shared post module ("New sign-in", the browser on its system), in the account's
+    # language (none here: the operator's, else English).
     [mail] = mails
-    assert mail["To"] == "anna@example.com" and mail["Subject"] == "New sign-in to nexdiary"
-    text = mail.get_content()
-    assert "Safari on iPhone" in text and "network 203.0.113.0/24" in text and "7 October, 21:14" in text
+    assert mail["To"] == "anna@example.com" and mail["Subject"] == "New sign-in at nexdiary"
+    text = text_of(mail)
+    assert "Safari on iPhone" in text
     assert "203.0.113.57" not in text and "203.0.113.57" not in str(came.message)
 
 
@@ -152,7 +161,7 @@ def test_a_forged_or_foreign_device_cookie_is_news(anna: Account, push_service: 
 def test_without_a_mail_server_or_address_only_the_push_goes(anna: Account, push_service: FakePushService,
                                                              monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[EmailMessage] = []
-    monkeypatch.setattr(mailer, "send_message", lambda _db, message: sent.append(message))
+    monkeypatch.setattr(mailer, "_send", lambda _db, message: sent.append(message))
     with browser("203.0.113.57") as phone:
         log_in(phone)
     notices.settle()
@@ -165,13 +174,9 @@ def test_the_link_in_the_mail_is_the_public_address_never_the_one_asked_by(anna:
                     headers={"X-Nexdiary-Client": "tab-notices00"}) as stranger:
         log_in(stranger)
     notices.settle()
-    assert "evil.example.org" not in mails[0].get_content() and "http" not in mails[0].get_content()
-    with SessionLocal() as db:
-        settings_service.save(db, {"public_url": "https://diary.example.com"})
-    with browser("203.0.113.58") as another:
-        log_in(another)
-    notices.settle()
-    assert "https://diary.example.com/konto?tab=security" in mails[1].get_content()
+    # The letter of the shared post module carries no link at all: nothing a request named can get into it.
+    assert "evil.example.org" not in text_of(mails[0]) and "http" not in text_of(mails[0])
+    assert "evil.example.org" not in str(mails[0])
 
 
 def test_a_flood_of_sign_ins_is_no_flood_of_notices(anna: Account, push_service: FakePushService,
@@ -226,4 +231,4 @@ def test_a_note_written_never_shows_in_a_notice(anna: Account, push_service: Fak
     with browser("203.0.113.57") as phone:
         log_in(phone)
     notices.settle()
-    assert word not in str(push_service.received[0].message) and word not in mails[0].get_content()
+    assert word not in str(push_service.received[0].message) and word not in text_of(mails[0])

@@ -113,8 +113,10 @@ def test_an_invitation_goes_out_by_mail(client: TestClient, operator: Account, s
     made = client.post("/api/invites", json={"email": "dora@example.com", "send": True}).json()
     assert made["sent"] is True
     [message] = smtp.sent
-    assert message["To"] == "dora@example.com" and message["From"] == "diary@example.com"
-    assert made["link"] in message.get_content() and "tester invites you" in message.get_content()
+    # The letter of the shared post module: the sender's name ("nexdiary" from the start), text and HTML.
+    assert message["To"] == "dora@example.com" and message["From"] == "nexdiary <diary@example.com>"
+    text = message.get_body(("plain",)).get_content()
+    assert made["link"] in text and "tester invites you" in text
     assert smtp.logins == [("diary", "mail password")] and smtp.tls == [True]
 
 
@@ -140,7 +142,10 @@ def test_mail_carries_a_date_header(client: TestClient, operator: Account, smtp:
     [message] = smtp.sent
     headers = message.get_all("Date")
     assert headers is not None and len(headers) == 1
-    assert before <= parsedate_to_datetime(headers[0]) <= datetime.now(UTC) + timedelta(seconds=5)
+    sent_at = parsedate_to_datetime(headers[0])
+    # The post module writes the time in UTC ("-0000", which Python reads without a zone).
+    sent_at = sent_at if sent_at.tzinfo else sent_at.replace(tzinfo=UTC)
+    assert before <= sent_at <= datetime.now(UTC) + timedelta(seconds=5)
 
 
 def test_mail_off_without_a_server() -> None:

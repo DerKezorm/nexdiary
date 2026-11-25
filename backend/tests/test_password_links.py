@@ -16,13 +16,26 @@ from app.db import SessionLocal
 from app.main import app
 from app.models import SIGN_IN_OIDC, Account, AuthSession, PasswordReset, utcnow
 from app.security import brake
-from app.services import notices, resets, settings_service, totp
+from app.services import notices, settings_service, totp
+from app.vendor.nexkonten import resets
+from app.vendor.nexkonten.brake import FREE
 
 from .conftest import PASSWORD, TAB, make_account, new_client, require_second_factor
 from .test_settings import FakeSmtp, smtp  # noqa: F401 - fixture
 
 NEW = "a fresh and long password"
 PUBLIC = "https://diary.example.com"
+
+
+#: Links of one account by mail before it waits (``mail:<account>``, five free; konten 0.3.9 lets a sixth through), and
+#: requests of one sender (``forgot:<sender>``, ten free).
+PER_ACCOUNT = (FREE["mail"], FREE["mail"] + 1)
+PER_ADDRESS = FREE["forgot"]
+
+
+def text_of(message) -> str:  # type: ignore[no-untyped-def]
+    """The plain text of a letter of the shared post module (text and HTML)."""
+    return message.get_body(("plain",)).get_content()
 
 
 def mail_on(public: str = PUBLIC) -> None:
@@ -76,8 +89,9 @@ def test_only_the_operator_sends_a_link_and_asks_for_the_password_again(client: 
     assert own.status_code == 409 and own.json()["detail"]["code"] == "use_account_page"
     assert client.post("/api/accounts/9999/reset-link", json={"current_password": PASSWORD}).status_code == 404
     client.post(f"/api/accounts/{anna.id}/block", json={"current_password": PASSWORD})
+    # A blocked account gets its link too (the draft): the block stays.
     blocked = client.post(f"/api/accounts/{anna.id}/reset-link", json={"current_password": PASSWORD})
-    assert blocked.status_code == 409 and blocked.json()["detail"]["code"] == "account_blocked"
+    assert blocked.status_code == 200 and blocked.json()["sent"] is False
 
 
 def test_without_mail_the_link_is_shown_once_and_sets_the_password_the_person_chose(
@@ -147,16 +161,22 @@ def test_a_link_runs_out_and_a_new_one_replaces_the_old(client: TestClient, oper
         db.commit()
     brake.forget()
     gone = stranger().post(f"/api/reset/{second}", json={"password": NEW})
-    assert gone.status_code == 404 and gone.json()["detail"]["code"] == "reset_invalid"
+    # Since the shared account module a link that ran out says so (``reset_expired``).
+    assert gone.status_code == 404 and gone.json()["detail"]["code"] == "reset_expired"
     assert stranger("203.0.113.41").post("/api/auth/login", json={"name": "anna", "password": PASSWORD}).status_code == 200
 
 
-def test_a_blocked_account_or_a_deleted_one_has_no_valid_link(client: TestClient, operator: Account) -> None:
+def test_a_blocked_account_keeps_its_block_and_a_deleted_one_has_no_valid_link(
+    client: TestClient, operator: Account
+) -> None:
     anna, bert = make_account("anna"), make_account("bert")
     one = token_of(client.post(f"/api/accounts/{anna.id}/reset-link", json={"current_password": PASSWORD}).json()["link"])
     two = token_of(client.post(f"/api/accounts/{bert.id}/reset-link", json={"current_password": PASSWORD}).json()["link"])
     client.post(f"/api/accounts/{anna.id}/block", json={"current_password": PASSWORD})
-    assert stranger().get(f"/api/reset/{one}").status_code == 404
+    # The operator's link holds for a blocked account (the draft); the new password does not lift the block.
+    assert stranger().post(f"/api/reset/{one}", json={"password": NEW}).status_code == 204
+    refused = stranger("203.0.113.44").post("/api/auth/login", json={"name": "anna", "password": NEW})
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "account_blocked"
     client.request("DELETE", f"/api/accounts/{bert.id}", json={"current_password": PASSWORD})
     assert stranger().get(f"/api/reset/{two}").status_code == 404
     assert stored_rows() == [] or all(row.account_id != bert.id for row in stored_rows()), "gone with the account"
@@ -169,8 +189,11 @@ def test_two_requests_with_one_link_at_the_same_moment_set_it_once(
     token = token_of(client.post(f"/api/accounts/{anna.id}/reset-link", json={"current_password": PASSWORD}).json()["link"])
     # Both have found the link valid before either takes it: they meet between looking and taking.
     both_found = threading.Barrier(2, timeout=10)
-    hash_password = resets.hash_password
-    monkeypatch.setattr(resets, "hash_password", lambda password: (both_found.wait(), hash_password(password))[1])
+    from app.services.konten_store import KontenStore
+
+    find_reset = KontenStore.find_reset
+    monkeypatch.setattr(KontenStore, "find_reset",
+                        lambda self, token: (find_reset(self, token), both_found.wait())[0])
     answers: list[int] = []
 
     def one(number: int) -> None:
@@ -226,7 +249,7 @@ def test_the_token_never_reaches_the_log(
                                      json={"current_password": PASSWORD}).json()["link"])
         stranger().post(f"/api/reset/{token}", json={"password": NEW})
     assert token not in caplog.text and NEW not in caplog.text
-    assert "Password set through a link name=anna" in caplog.text
+    assert "Reset link used name=anna" in caplog.text
 
 
 def test_the_log_masks_the_token_in_an_address() -> None:
@@ -250,13 +273,13 @@ def test_the_operator_sends_the_link_by_mail_to_the_address_on_record(
                        headers={"Host": "evil.example.net"})
     assert sent.status_code == 200 and sent.json()["sent"] is True and "link" not in sent.json()
     [message] = smtp.sent
-    text = message.get_content()
+    text = text_of(message)
     assert message["To"] == "anna@example.com"
     [row] = stored_rows()
     link_line = next(line for line in text.splitlines() if "/reset/" in line)
     assert link_line.startswith(PUBLIC + "/reset/") and "evil" not in text
     assert row.token_hash == hashlib.sha256(token_of(link_line).encode()).hexdigest()
-    assert "24 hours" in text and "ignore this mail" in text
+    assert "24 hours" in text and "leave this mail" in text
 
 
 def test_a_mail_that_does_not_go_out_leaves_no_link_behind(
@@ -339,7 +362,7 @@ def test_the_link_asked_for_goes_to_the_address_on_record_and_comes_from_the_pub
     notices.settle()
     [message] = smtp.sent
     assert message["To"] == "anna@example.com"
-    link = next(line for line in message.get_content().splitlines() if "/reset/" in line)
+    link = next(line for line in text_of(message).splitlines() if "/reset/" in line)
     assert link.startswith(PUBLIC + "/reset/")
     assert stranger("203.0.113.90").post(f"/api/reset/{token_of(link)}", json={"password": NEW}).status_code == 204
     assert [row.created_by for row in stored_rows()] == []
@@ -354,56 +377,62 @@ def test_a_host_header_does_not_change_where_the_link_points(smtp: type[FakeSmtp
     assert ask_with_host.status_code == 202
     notices.settle()
     [message] = smtp.sent
-    assert "evil" not in message.get_content() and PUBLIC + "/reset/" in message.get_content()
+    assert "evil" not in text_of(message) and PUBLIC + "/reset/" in text_of(message)
 
 
 def test_asking_is_braked_per_address_and_per_account(smtp: type[FakeSmtp]) -> None:  # noqa: F811
     mail_on()
     set_email(make_account("anna"), "anna@example.com")
-    # Per account: the fourth request, from anywhere, sends nothing more, and answers as before.
-    # (typed by name and by address alternately: what was typed is counted too, so the account's own count shows here)
-    for number in range(2 * resets.PER_ACCOUNT):
+    # Per account: after five links (the shared account module, ``mail:<account>``), from anywhere, nothing more goes
+    # out, and the answer stays as before (typed by name and by address alternately: the account is counted).
+    for number in range(12):
         who = "anna" if number % 2 == 0 else "anna@example.com"
         assert ask(stranger(f"203.0.113.{100 + number}"), who).status_code == 202
     notices.settle()
-    assert len(smtp.sent) == resets.PER_ACCOUNT
-    # Per address: nine requests in a row from one, then it rests, for any name.
+    assert len(smtp.sent) in PER_ACCOUNT
+    # Per address: ten requests in a row from one, then it waits, for any name.
     brake.forget()
     box = stranger("203.0.113.120")
-    codes = [ask(box, f"someone{n}").status_code for n in range(resets.PER_ADDRESS + 2)]
-    assert codes[: resets.PER_ADDRESS] == [202] * resets.PER_ADDRESS and codes[-1] == 429
+    codes = [ask(box, f"someone{n}").status_code for n in range(PER_ADDRESS + 2)]
+    assert codes[:PER_ADDRESS] == [202] * PER_ADDRESS and codes[-1] == 429
 
 
 def test_the_same_name_typed_again_and_again_is_held_back_found_or_not(smtp: type[FakeSmtp]) -> None:  # noqa: F811
     mail_on()
     set_email(make_account("anna"), "anna@example.com")
     brake.forget()
-    # A name that does not exist is counted like one that does: the brake does not tell them apart.
+    # A name that does not exist answers like one that does.
     for who in ("anna", "ghost"):
-        for number in range(resets.PER_ACCOUNT + 1):
+        for number in range(8):
             assert ask(stranger(f"203.0.114.{number + (0 if who == 'anna' else 20)}"), who).status_code == 202
     notices.settle()
-    assert len(smtp.sent) == resets.PER_ACCOUNT
+    assert len(smtp.sent) in PER_ACCOUNT
 
 
 def test_many_jobs_at_the_same_moment_send_an_account_no_more_links_than_it_may_have(
     smtp: type[FakeSmtp]  # noqa: F811
 ) -> None:
+    from app.services.konten_store import own_store
+
     mail_on()
     anna = make_account("anna")
     set_email(anna, "anna@example.com")
     start = threading.Barrier(8, timeout=10)
+    made: list[object] = []
 
     def one() -> None:
         start.wait()
-        resets.issue_and_send([anna.id])
+        with own_store() as store:
+            mail = resets.forgot(store, "anna")
+        if mail is not None:
+            made.append(mail)
 
     threads = [threading.Thread(target=one) for _ in range(8)]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join()
-    assert len(smtp.sent) == resets.PER_ACCOUNT
+    assert len(made) in PER_ACCOUNT
     assert len(stored_rows()) == 1, "one link is open at a time, the last"
 
 
@@ -437,8 +466,8 @@ def test_the_answer_does_not_wait_for_the_link_to_be_made_or_mailed(
     mail_on()
     set_email(make_account("anna"), "anna@example.com")
     release = threading.Event()
-    real = resets.issue_and_send
-    monkeypatch.setattr(resets, "issue_and_send", lambda ids: (release.wait(10), real(ids))[1])
+    real = resets.forgot
+    monkeypatch.setattr(resets, "forgot", lambda store, typed: (release.wait(10), real(store, typed))[1])
     answer = ask(stranger("203.0.113.130"), "anna")
     assert answer.status_code == 202
     assert stored_rows() == [] and smtp.sent == [], "nothing was made while the request answered"

@@ -89,8 +89,9 @@ More, in light and dark and on the phone, are in [docs/screenshots](docs/screens
   and up to 10 photos shared from other apps, each photo as a note of its own (the iPhone does not offer sharing to web
   apps).
 - **Reminders** by Web Push, daily at your time or after a pause of a few days, not if you already wrote today.
-- **Safe by default.** A second factor is required from the start, passkeys, a list of signed-in devices, a notice when
-  somebody signs in from a new device, a brake against guessing, and everything you write is encrypted in the database.
+- **Safe by default.** A second factor for everybody at the operator's switch, passkeys, a list of signed-in devices, a
+  notice when somebody signs in from a new device, a brake against guessing, and everything you write is encrypted in
+  the database.
 - **Around it, as in the other nex apps.** Accounts by invitation, sign-in through OpenID Connect providers (several at
   once, a button each; a one-step setup for authentik), a log in four levels, German and English plus languages the operator adds as JSON
   files, backups with a check before going back, a page "About" that says when a new version is out.
@@ -128,8 +129,10 @@ It needs the **setup code** from the log, so that nobody who reaches a fresh ins
 docker logs nexdiary
 ```
 
-shows the code, new at every start until nexdiary is set up. To choose it yourself, set `NEXDIARY_SETUP_TOKEN`. Right
-after the password the account sets up its second factor; then the operator invites the others by link. Everything personal (colours, layouts, values, questions, reminders, Immich, tokens) is under "My account" for everybody; "Settings" is the operator's and holds the server.
+shows the code, new at every start until nexdiary is set up. To choose it yourself, set `NEXDIARY_SETUP_TOKEN` (at
+least 16 characters; a shorter one is passed over and the log shows a code). The first account gets a display name,
+a username, an address if you like, and a password; then the operator invites the others by link. Everybody signs in
+with their username or their email address. Everything personal (colours, layouts, values, questions, reminders, Immich, tokens) is under "My account" for everybody; "Settings" is the operator's and holds the server.
 
 ## nexdiary on the internet
 
@@ -144,8 +147,11 @@ Many people will put nexdiary on the internet; it is made for that. Before you o
    `NEXDIARY_TRUSTED_PROXIES` is the setting for trusted proxies the authentik card means when it warns that the
    server receives a request as `http`: from a proxy named there, nexdiary takes the rightmost value of
    `X-Forwarded-Proto` (the one the proxy wrote, `http` or `https`), from anybody else none.
-4. **A second factor** is required from the start: right after the password every account sets one up (a code from an
-   app, or a passkey) and keeps the recovery codes. The operator may switch the requirement off; do not.
+4. **A second factor for everybody**: switch "Require a second factor of everybody" on (Settings, Sign-in; an
+   installation from before 0.13 keeps it on). Right after the password every account then sets one up (a code from
+   an app, or a passkey) and keeps the recovery codes. Should the operator lose the phone,
+   `NEXDIARY_SECOND_FACTOR_OFF=true` switches the second factor off for everybody until it is taken away again; the
+   pages say so plainly while it is set.
 5. **Look at "Ready for the internet?"** (Settings, Sign-in). It checks the points above for itself: https, the
    second factor, your own account with one, the brake, the encryption, the cookies and the proxy.
 6. **Save the master key** (Settings, Backups, Encryption) and keep it apart from the backups. See below.
@@ -155,7 +161,8 @@ Many people will put nexdiary on the internet; it is made for that. Before you o
    them. Pin a version instead of `latest`, update on purpose, back up before.
 9. Nobody, the operator included, sets a password for somebody else. Whoever forgot theirs gets a link to set a new
    one: the operator sends it (Settings, Accounts), or, where a mail server and the public address are set, the
-   person asks for it on the sign-in page. The link works once and for 24 hours.
+   person asks for it on the sign-in page. The operator's link works once and for 1, 7 or 30 days (one by default),
+   the one by mail once and for an hour.
 10. Passkeys work under the public https address, or on localhost.
 
 Optionally keep the operator's settings at home: `NEXDIARY_OPERATOR_NETWORKS: "192.168.0.0/16"` refuses them from
@@ -220,15 +227,16 @@ needs doing by hand. The way back is under Settings, Backups.
 ## Forgot your password?
 
 Ask the operator for a link (Settings, Accounts), or use "Forgot your password?" on the sign-in page where a mail server
-is set up. If you are the operator yourself, make the link on the server:
+is set up (the link by mail holds an hour). If you are the operator yourself, make the link on the server:
 
 ```bash
-docker exec -it -u nexdiary nexdiary python -m app.reset_link <your name>
+docker exec -it -u nexdiary nexdiary python -m app.reset_link <your username or email>
 ```
 
-On Unraid, open the container's console instead and run `gosu nexdiary python -m app.reset_link <your name>`. Without a
-name it lists the accounts. It prints a link (or a path, when no public address is set: open it at the address you
-use for nexdiary). The link works once and for 24 hours and also ends the wait after too many attempts. Your second
+On Unraid, open the container's console instead and run `gosu nexdiary python -m app.reset_link <your username>`.
+Without a name it lists the accounts. It prints a link (or a path, when no public address is set: open it at the
+address you use for nexdiary). The link works once and for 24 hours (`--days 7` or `--days 30` for longer) and also
+ends the wait after too many attempts. Your second
 factor stays: after the new password, enter the code from your app or one of your recovery codes. Your diary stays as
 it is; it is not sealed with your password.
 
@@ -243,7 +251,8 @@ it is; it is not sealed with your password.
 | `NEXDIARY_SECRET_KEY` | made on first start | Protects server-side secrets; when set, it wins over `secret.key` |
 | `NEXDIARY_PUBLIC_URL` | from the request | The address people use, for invitation links and the redirect address of the sign-in providers. The setting in the interface wins |
 | `NEXDIARY_TRUSTED_PROXIES` | none | Addresses or networks of reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` (its rightmost value) are believed, comma separated |
-| `NEXDIARY_SETUP_TOKEN` | made at start | The code the first account needs |
+| `NEXDIARY_SETUP_TOKEN` | made at start | The code the first account needs; at least 16 characters |
+| `NEXDIARY_SECOND_FACTOR_OFF` | `false` | Emergency only: no second factor is asked of anybody while it is `true` |
 | `NEXDIARY_OPERATOR_NETWORKS` | none | Networks the operator's settings may be changed from, comma separated |
 | `NEXDIARY_SESSION_DAYS` | `30` | A session of "stay signed in on this device" ends after this many days without use |
 | `NEXDIARY_COOKIE_SECURE` | `auto` | `on`, `off` or `auto` (from the request, or `X-Forwarded-Proto` of a trusted proxy) |

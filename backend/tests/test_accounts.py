@@ -12,8 +12,9 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.main import app
 from app.models import OPERATOR, Account, AuthSession, utcnow
-from app.security import MAX_FAILURES, SESSION_COOKIE, decrypt_secret, encrypt_secret, hash_token
+from app.security import SESSION_COOKIE, decrypt_secret, encrypt_secret, hash_token
 from app.services import settings_service
+from app.services.konten_store import LOCK_AFTER as MAX_FAILURES
 
 from .conftest import PASSWORD, SETUP_CODE, TAB, make_account, sign_in
 
@@ -88,11 +89,14 @@ def test_an_expired_session_is_gone(client: TestClient) -> None:
 
 def test_the_brake_holds_a_guesser_back(client: TestClient) -> None:
     make_account("anna")
-    for _ in range(5):
+    # Five free at the account (konten 0.3.9 lets a sixth through), then it waits.
+    for _ in range(6):
         assert client.post("/api/auth/login", json={"name": "anna", "password": "wrong password"}).status_code == 401
     held = client.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
-    # Even the right password waits: otherwise the brake would tell when a guess was right.
-    assert held.status_code == 429 and int(held.headers["Retry-After"]) > 0
+    # Even the right password is held back, and answered like a wrong one while only the account's count waits
+    # (the draft, "Beim Bauen entschieden"): otherwise the brake would tell when a guess was right, or that the name
+    # exists.
+    assert held.status_code == 401 and held.json()["detail"]["code"] == "wrong_credentials"
 
 
 def test_the_account_locks_after_ten_failures_from_anywhere(client: TestClient) -> None:
@@ -167,7 +171,8 @@ def test_changing_the_password_ends_the_other_sessions(client: TestClient) -> No
 def test_a_wrong_current_password_counts_like_a_wrong_sign_in(client: TestClient) -> None:
     anna = make_account("anna")
     sign_in(client, anna)
-    for _ in range(5):
+    # Five free at the door ``confirm:<account>`` of the shared account module (0.3.9 lets a sixth through).
+    for _ in range(6):
         client.put("/api/auth/password", json={"current": "guess guess guess", "new": GOOD})
     held = client.put("/api/auth/password", json={"current": PASSWORD, "new": GOOD})
     assert held.status_code == 429

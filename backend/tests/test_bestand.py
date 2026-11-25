@@ -60,7 +60,6 @@ DOPPELTE_ADRESSE = [k for k in MIT_PASSWORT if k["email"] and _ZAHL[k["email"].l
 TAB = {"X-Nexdiary-Client": "tab-bestand0"}
 ZAEHLEN = ("users", "auth_sessions", "invites", "password_resets", "oidc_links", "api_tokens", "days", "shares",
            "user_keys")
-KOMMT = pytest.mark.xfail(strict=True, reason="comes with the account module (draft Konten, Einrichtung, Anmeldung)")
 
 
 def _schema(datei: Path) -> tuple[dict[str, set[str]], dict[str, int], int]:
@@ -326,10 +325,9 @@ def test_forgot_by_name_still_reaches_a_shared_address(bestand, post, konto):
     assert [m["an"].lower() for m in post] == [konto["email"].lower()]
 
 
-# --- What the module brings (strict xfail) ------------------------------------------------------------------------------------
+# --- What the module brought ---------------------------------------------------------------------------------------------------
 
 
-@KOMMT
 @pytest.mark.parametrize("konto", EINDEUTIGE_ADRESSE, ids=lambda k: k["name"])
 def test_after_the_change_a_unique_address_signs_in(bestand, konto):
     anmelden(browser(), konto, konto["email"].upper())
@@ -341,7 +339,6 @@ def test_a_shared_address_signs_nobody_in(bestand):
         assert antwort.status_code in (401, 422)
 
 
-@KOMMT
 def test_after_the_change_a_shared_address_gets_no_link(bestand, post):
     """Rule 3. Today the link goes to every account with the address (up to five, ``resets.PER_MAIL``)."""
     for konto in DOPPELTE_ADRESSE:
@@ -350,7 +347,6 @@ def test_after_the_change_a_shared_address_gets_no_link(bestand, post):
     assert post == []
 
 
-@KOMMT
 def test_after_the_change_a_renamed_account_keeps_its_diary_and_its_shares(bestand):
     jonas = next(k for k in KONTEN if k["name"] == "jonas")
     klient = browser()

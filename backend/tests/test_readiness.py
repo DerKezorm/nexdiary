@@ -200,14 +200,18 @@ def test_a_right_password_does_not_wipe_the_failures_before_the_next_guess_at_th
 ) -> None:
     """The password counted as a success and reset the count before the code was looked at, so the code could be
     guessed for ever. Now only password and factor together reset it, and a wrong code counts into the lock."""
+    from app.services.konten_store import LOCK_AFTER
+
     seed = enrol(client)
-    for _ in range(4):
+    for _ in range(LOCK_AFTER - 1):
+        brake.forget()  # the count at the door of the shared module waits after five; the lock is what is looked at
         wrong = client.post("/api/settings/master-key", json={"current_password": PASSWORD, "code": "000000"})
         assert wrong.status_code == 401 and wrong.json()["detail"]["code"] == "second_factor_wrong"
     with SessionLocal() as db:
         row = db.get(Account, operator.id)
-        assert row is not None and row.failed_logins == 4 and row.locked_until is None
-    # The fifth wrong code locks the account; then even the right one is refused.
+        assert row is not None and row.failed_logins == LOCK_AFTER - 1 and row.locked_until is None
+    # The tenth wrong code locks the account (the draft: ten everywhere); then even the right one is refused.
+    brake.forget()
     assert client.post("/api/settings/master-key",
                        json={"current_password": PASSWORD, "code": "000000"}).status_code == 401
     brake.forget()
@@ -238,7 +242,10 @@ def test_a_wrong_passkey_answer_counts_like_a_wrong_code(client: TestClient, ope
     save({"public_url": ORIGIN})
     key = SoftKey()
     assert add_key(client, key).status_code == 201
-    for _ in range(5):
+    from app.services.konten_store import LOCK_AFTER
+
+    for _ in range(LOCK_AFTER):
+        brake.forget()
         begun = client.post("/api/auth/passkeys/confirm/begin")
         answer = key.get(json.loads(begun.json()["options"]))
         key.counter = 0  # the next answer will not count up

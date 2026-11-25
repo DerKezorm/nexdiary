@@ -62,7 +62,10 @@ def test_the_operator_blocks_an_account_and_lets_it_in_again(client: TestClient,
     with SessionLocal() as db:
         assert db.query(AuthSession).filter_by(account_id=rita.id).count() == 0, "and is gone, not only refused"
     with new_client() as stranger:
-        assert stranger.post("/api/auth/login", json={"name": "rita", "password": PASSWORD}).status_code == 401
+        # After the right password: "blocked, ask the operator" (the draft); a wrong one says no more than that.
+        blocked = stranger.post("/api/auth/login", json={"name": "rita", "password": PASSWORD})
+        assert blocked.status_code == 403 and blocked.json()["detail"]["code"] == "account_blocked"
+        assert stranger.post("/api/auth/login", json={"name": "rita", "password": "wrong one"}).status_code == 401
     assert client.post(f"/api/accounts/{rita.id}/unblock", json={"current_password": PASSWORD}).status_code == 204
     with SessionLocal() as db:
         assert db.get(Account, rita.id).blocked_at is None  # type: ignore[union-attr]
