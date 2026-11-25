@@ -890,26 +890,6 @@
     "permissionsHint": "Single accounts can be left out of the AI or Immich.",
     "accountsHint": "Who in your family uses nexdiary. As the operator you manage accounts, but you see no entries: every diary belongs to its own person only.",
     "confirm": {
-      "backup_restore": {
-        "title": "Restore this backup?",
-        "text": "The current state is backed up first. nexdiary restarts, everybody signs in again.",
-        "button": "Restore"
-      },
-      "backup_download": {
-        "title": "Download this backup?",
-        "text": "It holds every account and everything written. It is not encrypted.",
-        "button": "Download"
-      },
-      "backup_delete": {
-        "title": "Delete this backup?",
-        "text": "It cannot be brought back.",
-        "button": "Delete"
-      },
-      "backup_upload": {
-        "title": "Upload a backup?",
-        "text": "The file joins the list of backups. Nothing is restored until you confirm it there.",
-        "button": "Upload"
-      },
       "two_factor_off": {
         "title": "Stop requiring a second factor?",
         "text": "Then a password alone is enough again to read a diary. Whoever has a second factor already keeps it.",
@@ -933,37 +913,13 @@
     "mail": "Mail",
     "mailHint": "For invitations only. Without a server, the link to copy is enough.",
     "mailTestTitle": "Try it",
-    "backups": "Backup",
-    "backupsHint": "One file with everything: accounts, settings and everything you write. A backup also holds the server's secrets; keep it like a password. Restoring shows a trial run first.",
-    "schedule": "Automatically",
-    "off": "off",
-    "daily": "every night",
-    "weekly": "every week",
-    "keep": "Keep",
-    "backupNow": "Back up now",
-    "backupMade": "Backup made.",
-    "uploadBackup": "Upload a backup",
-    "uploaded": "uploaded",
-    "uploadedHint": "Uploaded. It is in the list now: check it first, then restore.",
-    "noBackups": "No backups yet.",
-    "kinds": {
-      "manual": "by hand",
-      "scheduled": "scheduled",
-      "update": "before a change"
-    },
+    "backupHolds": "One file with everything: accounts, settings and all you write, sealed. It holds the server's secrets too; keep it like a password. The master key is never in it: without that, a backup cannot be read, not even by you.",
+    "restoreWould": "A restore would add {{add}}, change {{change}} and remove {{remove}}.",
     "backupContent": "{{accounts}}, {{files}}",
     "countAccounts_one": "{{count}} account",
     "countAccounts_other": "{{count}} accounts",
     "countFiles_one": "{{count}} file",
     "countFiles_other": "{{count}} files",
-    "check": "Check",
-    "checkOk": "Complete: {{accounts}}, {{files}}. Restoring would add {{add}} and remove {{remove}}.",
-    "checkBad": "Damaged: this backup cannot be restored.",
-    "checkOtherKey": "This backup comes from another server. Its diaries are sealed with that server's master key, which is missing here. Put the old server's keys/master.key (or the file saved with “Save master key”, renamed to master.key) into the data folder and restart nexdiary first, then it works.",
-    "download": "Download",
-    "restore": "Restore",
-    "deleteBackup": "Delete",
-    "restarting": "nexdiary restarts with the backup. The page reloads in a moment.",
     "languages": "Languages",
     "languagesHint": "German and English are built in. Add more as a JSON file; missing texts fall back to English.",
     "builtIn": "built in",
@@ -974,7 +930,6 @@
     "languageCode": "Language code",
     "upload": "Upload a language",
     "languageAdded": "Language added. It appears under My account, Profile.",
-    "checkNewer": "This backup comes from a newer version of nexdiary. Update nexdiary first, then restore.",
     "storage": "Storage per person",
     "storageHint": "How much each person may use for photos and drafts. 0 means no limit.",
     "storageGb": "GB per person",
@@ -1035,7 +990,6 @@
       "save": "Save",
       "out": "What goes out: an encrypted message to the push service of each browser (Google for Chrome, Apple for Safari, Mozilla for Firefox). Only the device can read it. It holds the reminder only, never an entry."
     },
-    "withoutMasterKey": "⚠️ Without the master key a backup cannot be read, not even by you.",
     "encryption": {
       "title": "Encryption",
       "text": "Texts, notes, values and photos are sealed in the database, each person with a key of their own.",

@@ -65,6 +65,14 @@ def schema() -> None:
 
 
 @pytest.fixture(autouse=True)
+def never_restart(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A restore ends the process to be started again (the shared module sicherung): never the test run's."""
+    from app.vendor.nexsicherung import restore
+
+    monkeypatch.setattr(restore, "restart_soon", lambda *_args, **_kw: None)
+
+
+@pytest.fixture(autouse=True)
 def clean_db(schema: None) -> Iterator[None]:
     with SessionLocal() as db:
         for table in reversed(Base.metadata.sorted_tables):

@@ -153,6 +153,10 @@ def test_the_limits_of_unpacking_hold_the_largest_video_there_may_be() -> None:
     largest = sealed_file.sealed_size(attachments.VIDEO_MAX_MB * 1024 * 1024)
     assert backups.MEDIA_ENTRY_MAX >= largest
     assert backups.RESTORE_MAX >= 100 * backups.MEDIA_ENTRY_MAX
+    # The module takes an upload of that size too.
+    from app.vendor.nexsicherung import current
+
+    assert current().upload_max >= backups.RESTORE_MAX
 
 
 def test_nothing_of_an_attachment_lies_in_the_clear(client: TestClient, account: Account) -> None:

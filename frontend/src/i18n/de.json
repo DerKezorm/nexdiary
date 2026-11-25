@@ -890,26 +890,6 @@
     "permissionsHint": "Einzelne Konten lassen sich von der KI oder von Immich ausnehmen.",
     "accountsHint": "Wer in eurer Familie nexdiary nutzt. Als Betreiber verwaltest du Konten, aber du siehst keine Einträge: Jedes Tagebuch gehört nur seinem Menschen.",
     "confirm": {
-      "backup_restore": {
-        "title": "Diese Sicherung wiederherstellen?",
-        "text": "Der jetzige Stand wird vorher gesichert. nexdiary startet neu, alle melden sich neu an.",
-        "button": "Wiederherstellen"
-      },
-      "backup_download": {
-        "title": "Diese Sicherung herunterladen?",
-        "text": "Sie enthält jedes Konto und alles, was geschrieben wurde. Sie ist nicht verschlüsselt.",
-        "button": "Herunterladen"
-      },
-      "backup_delete": {
-        "title": "Diese Sicherung löschen?",
-        "text": "Sie lässt sich nicht zurückholen.",
-        "button": "Löschen"
-      },
-      "backup_upload": {
-        "title": "Sicherung hochladen?",
-        "text": "Die Datei kommt in die Liste der Sicherungen. Wiederhergestellt wird erst, wenn du es dort bestätigst.",
-        "button": "Hochladen"
-      },
       "two_factor_off": {
         "title": "Zweiten Faktor nicht mehr verlangen?",
         "text": "Dann reicht wieder ein Passwort, um ein Tagebuch zu lesen. Wer schon einen zweiten Faktor hat, behält ihn.",
@@ -933,37 +913,13 @@
     "mail": "Mail",
     "mailHint": "Nur für Einladungen. Ohne Server reicht der Link zum Kopieren.",
     "mailTestTitle": "Ausprobieren",
-    "backups": "Sicherung",
-    "backupsHint": "Eine Datei mit allem: Konten, Einstellungen und alles, was ihr schreibt. Eine Sicherung enthält auch die Server-Geheimnisse; bewahre sie wie ein Passwort auf. Wiederherstellen zeigt zuerst einen Probelauf.",
-    "schedule": "Automatisch",
-    "off": "aus",
-    "daily": "jede Nacht",
-    "weekly": "jede Woche",
-    "keep": "Behalten",
-    "backupNow": "Jetzt sichern",
-    "backupMade": "Sicherung erstellt.",
-    "uploadBackup": "Sicherung hochladen",
-    "uploaded": "hochgeladen",
-    "uploadedHint": "Hochgeladen. Sie steht jetzt in der Liste: erst prüfen, dann wiederherstellen.",
-    "noBackups": "Noch keine Sicherungen.",
-    "kinds": {
-      "manual": "von Hand",
-      "scheduled": "geplant",
-      "update": "vor einer Änderung"
-    },
+    "backupHolds": "Eine Datei mit allem: Konten, Einstellungen und alles, was ihr schreibt, verschlüsselt. Sie enthält auch die Server-Geheimnisse; bewahre sie wie ein Passwort auf. Der Hauptschlüssel ist nie dabei: ohne ihn ist eine Sicherung nicht lesbar, auch nicht für dich.",
+    "restoreWould": "Wiederherstellen würde {{add}} hinzufügen, {{change}} ändern und {{remove}} entfernen.",
     "backupContent": "{{accounts}}, {{files}}",
     "countAccounts_one": "{{count}} Konto",
     "countAccounts_other": "{{count}} Konten",
     "countFiles_one": "{{count}} Datei",
     "countFiles_other": "{{count}} Dateien",
-    "check": "Prüfen",
-    "checkOk": "Vollständig: {{accounts}}, {{files}}. Wiederherstellen würde {{add}} hinzufügen und {{remove}} entfernen.",
-    "checkBad": "Beschädigt: Diese Sicherung lässt sich nicht wiederherstellen.",
-    "checkOtherKey": "Diese Sicherung stammt von einem anderen Server. Ihre Tagebücher sind mit dessen Hauptschlüssel verschlüsselt, und der fehlt hier. Lege zuerst die Datei keys/master.key des alten Servers (oder die unter „Hauptschlüssel sichern“ gespeicherte, umbenannt in master.key) in den Datenordner und starte nexdiary neu, dann geht es.",
-    "download": "Herunterladen",
-    "restore": "Wiederherstellen",
-    "deleteBackup": "Löschen",
-    "restarting": "nexdiary startet mit der Sicherung neu. Die Seite lädt gleich neu.",
     "languages": "Sprachen",
     "languagesHint": "Deutsch und Englisch sind eingebaut. Weitere als JSON-Datei hinzufügen, fehlende Texte fallen auf Englisch zurück.",
     "builtIn": "eingebaut",
@@ -974,7 +930,6 @@
     "languageCode": "Sprachcode",
     "upload": "Sprache hochladen",
     "languageAdded": "Sprache hinzugefügt. Sie erscheint unter Mein Konto, Profil.",
-    "checkNewer": "Diese Sicherung stammt aus einer neueren Version von nexdiary. Erst nexdiary aktualisieren, dann wiederherstellen.",
     "storage": "Speicher je Person",
     "storageHint": "Wie viel jede Person für Fotos und Entwürfe belegen darf. 0 heißt unbegrenzt.",
     "storageGb": "GB je Person",
@@ -1035,7 +990,6 @@
       "save": "Speichern",
       "out": "Was hinausgeht: eine verschlüsselte Nachricht an den Push-Dienst des jeweiligen Browsers (bei Chrome Google, bei Safari Apple, bei Firefox Mozilla). Lesen kann sie nur das Gerät. Darin steht nur die Erinnerung, nie ein Eintrag."
     },
-    "withoutMasterKey": "⚠️ Ohne den Hauptschlüssel ist eine Sicherung nicht lesbar, auch nicht für dich.",
     "encryption": {
       "title": "Verschlüsselung",
       "text": "Texte, Notizen, Werte und Fotos liegen verschlüsselt in der Datenbank, jede Person mit eigenem Schlüssel.",

@@ -34,7 +34,7 @@ def _database_busy(exc: BaseException) -> bool:
 QUIET_PATHS = ("/api/health", "/api/logs")
 SLOW_MS = 3000
 #: What takes long by nature: backups grow with the diaries.
-SLOW_EXPECTED = ("/api/backups",)
+SLOW_EXPECTED = ("/api/backups", "/api/server/storage")
 
 #: The interface sets inline styles, hence 'unsafe-inline' for styles only. Scripts stay strict.
 #: ``blob:`` for images: a picture is shown before it is uploaded. The service worker (``/sw.js``, Web Push), the
@@ -168,6 +168,8 @@ MAX_BODY = 16 * 1024 * 1024
 #: holds a body to the operator's limit for its kind while it comes (this is the largest the operator may set).
 LARGE_BODIES = {
     "/api/backups/upload": 1024**4,
+    # The same upload on the way of the shared module sicherung (Settings, Storage and backups).
+    "/api/server/storage/backups/upload": 1024**4,
     "/api/attachments": (attachments.VIDEO_MAX_MB + 1) * 1024 * 1024,
     "/api/auth/avatar": pictures.MAX_BYTES,
     "/api/photos": pictures.MAX_BYTES,

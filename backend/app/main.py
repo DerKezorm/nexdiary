@@ -125,8 +125,16 @@ async def _sweep_forever(stop: asyncio.Event) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logs.setup()
+    # The shared backup module on this data folder (a test may have moved it since the import).
+    backups.configure()
+    # What a stopped backup left (hidden parts, empty archives) goes before anything else (sicherung 1.0.1).
+    backups.tidy_at_start()
+    # Said at every start while it lasts: a data folder on a network share can lose what people wrote.
+    backups.warn_at_start()
     backups.apply_pending()
     init_db()
+    # A restore that failed at this start: the operators hear it once (the log; the page says it too).
+    backups.report_failed_restore()
     # The master key is there and fits the database, or the start stops here with the reason.
     vault.startup()
     # Books of the last run were sealed with keys that died with it.

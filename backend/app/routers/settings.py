@@ -43,6 +43,8 @@ class SettingsOut(BaseModel):
     passkeys_allowed: bool
     master_key_saved_at: str | None
     backup_schedule: str
+    #: The time of day of the scheduled copies (the shared module sicherung), ``HH:MM`` in the server's zone.
+    backup_time: str
     backup_keep: int
     smtp_host: str
     smtp_port: int
@@ -70,7 +72,8 @@ class SettingsIn(BaseModel):
     passkeys_allowed: bool | None = None
     #: The operator's password once more: asked when a change makes signing in weaker.
     current_password: str = Field(default="", max_length=200)
-    backup_schedule: Literal["off", "daily", "weekly"] | None = None
+    backup_schedule: Literal["off", "daily", "weekly", "monthly"] | None = None
+    backup_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):([0-5]\d)$")
     backup_keep: int | None = Field(default=None, ge=1, le=365)
     smtp_host: str | None = Field(default=None, max_length=255)
     smtp_port: int | None = Field(default=None, ge=1, le=65535)
@@ -100,6 +103,7 @@ def _view(db: DbSession) -> SettingsOut:
         passkeys_allowed=bool(values["passkeys_allowed"]),
         master_key_saved_at=values["master_key_saved_at"],
         backup_schedule=values["backup_schedule"],
+        backup_time=str(values.get("backup_time") or "03:00"),
         backup_keep=values["backup_keep"],
         smtp_host=values["smtp_host"],
         smtp_port=values["smtp_port"],

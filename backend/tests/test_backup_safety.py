@@ -14,7 +14,8 @@ from sqlalchemy import Connection, create_engine, text
 
 from app import db as database
 from app.models import Account
-from app.services import backups
+from app.services import backup_hooks, backups
+from app.vendor.nexsicherung import tools
 
 from .conftest import PASSWORD
 
@@ -72,7 +73,9 @@ def test_a_backup_from_a_newer_nexdiary_is_not_restored(client: TestClient, oper
     name = write_archive(entries)
     brief = client.post(f"/api/backups/{name}/check").json()
     assert brief["schema"] == database.SCHEMA_VERSION + 98
-    assert brief["database_ok"] is False and brief["usable"] is False and brief["too_new"] is True
+    # Since the shared backup module ``too_new`` speaks of the version in the manifest; a newer schema under the same
+    # version is refused by nexdiary's own check, under the code of before.
+    assert brief["database_ok"] is False and brief["usable"] is False and brief["blocked"] == "backup_too_new"
     refused = client.post(f"/api/backups/{name}/restore", json={"password": PASSWORD})
     assert refused.status_code == 400 and refused.json()["detail"]["code"] == "backup_too_new"
     assert not backups.pending_folder().exists(), "nothing laid out for the next start"
@@ -82,7 +85,7 @@ def test_a_database_without_a_version_is_not_restored(client: TestClient, operat
     entries = made_here()
     entries[backups.DATABASE_ENTRY] = with_schema(entries[backups.DATABASE_ENTRY], 0, tmp_path)
     brief = backups.check(write_archive(entries))
-    assert (brief.schema, brief.usable) == (0, False)
+    assert (brief.details["schema"], brief.usable) == (0, False)
 
 
 def test_an_older_schema_is_taken_and_brought_up_at_the_start(
@@ -97,7 +100,7 @@ def test_an_older_schema_is_taken_and_brought_up_at_the_start(
     monkeypatch.setattr(database, "SCHEMA_VERSION", database.SCHEMA_VERSION + 1)
     monkeypatch.setitem(database.MIGRATIONS, database.SCHEMA_VERSION, step)
     brief = backups.check(name)
-    assert brief.usable and brief.schema == database.SCHEMA_VERSION - 1
+    assert brief.usable and brief.details["schema"] == database.SCHEMA_VERSION - 1
     # What the start after the restore does with it, on a file of its own.
     restored = tmp_path / "restored.db"
     restored.write_bytes(entries[backups.DATABASE_ENTRY])
@@ -129,7 +132,7 @@ def test_an_archive_that_unpacks_to_more_than_a_backup_may_hold_is_refused(
     client: TestClient, operator: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Zeros pack to almost nothing: a few hundred bytes in the archive, kilobytes when read."""
-    monkeypatch.setattr(backups, "SECRET_MAX", 64)
+    monkeypatch.setattr(backup_hooks, "SECRET_MAX", 64)
     entries = made_here()
     entries[backups.SECRET_ENTRY] = b"\0" * 4096
     name = write_archive(entries)
@@ -139,7 +142,7 @@ def test_an_archive_that_unpacks_to_more_than_a_backup_may_hold_is_refused(
     assert refused.value.code == "backup_too_large"
     assert not backups.pending_folder().exists()
 
-    monkeypatch.setattr(backups, "MEDIA_ENTRY_MAX", 1000)
+    monkeypatch.setattr(backup_hooks, "MEDIA_ENTRY_MAX", 1000)
     name = write_archive(with_media(made_here(), {"photo00001": b"\0" * 5000}))
     with pytest.raises(backups.BackupError) as refused:
         backups.check(name)
@@ -148,7 +151,7 @@ def test_an_archive_that_unpacks_to_more_than_a_backup_may_hold_is_refused(
 
 def test_the_whole_counts_too(client: TestClient, operator: Account, monkeypatch: pytest.MonkeyPatch) -> None:
     entries = made_here()
-    monkeypatch.setattr(backups, "RESTORE_MAX", len(entries[backups.DATABASE_ENTRY]) + 3000)
+    monkeypatch.setattr(backup_hooks, "RESTORE_MAX", len(entries[backups.DATABASE_ENTRY]) + 3000)
     name = write_archive(with_media(entries, {f"photo0000{n}": b"\0" * 1000 for n in range(5)}))
     with pytest.raises(backups.BackupError) as refused:
         backups.stage_restore(name)
@@ -158,7 +161,7 @@ def test_the_whole_counts_too(client: TestClient, operator: Account, monkeypatch
 def test_two_backups_in_the_same_second_get_names_of_their_own(monkeypatch: pytest.MonkeyPatch) -> None:
     import threading
 
-    monkeypatch.setattr(backups, "_stamp", lambda _moment: "2020-01-01-000000")
+    monkeypatch.setattr(tools, "stamp", lambda _moment: "2020-01-01-000000")
     start = threading.Barrier(2)
     made: list[Path] = []
     failed: list[BaseException] = []
@@ -186,7 +189,7 @@ def test_two_backups_in_the_same_second_get_names_of_their_own(monkeypatch: pyte
 def test_check_reads_a_database_it_was_handed_whole(client: TestClient, operator: Account) -> None:
     """The control for the tests above: the archive as made is usable."""
     brief = backups.check(write_archive(made_here()))
-    assert brief.usable and brief.schema == database.SCHEMA_VERSION
+    assert brief.usable and brief.details["schema"] == database.SCHEMA_VERSION
 
 
 def test_a_backup_sealed_with_another_master_key_is_not_restored(client: TestClient, operator: Account) -> None:
@@ -222,7 +225,7 @@ def test_a_backup_without_any_data_key_fits_every_server(client: TestClient, ope
     vault._master = os.urandom(vault.KEY_BYTES)
     try:
         brief = backups.check(name)
-        assert brief.usable and not brief.other_master_key
+        assert brief.usable and not brief.details["other_master_key"]
     finally:
         vault._master = kept
 

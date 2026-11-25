@@ -25,8 +25,9 @@ def main() -> int:
 
     from app.main import app
     from app.services import backups, vault
+    from app.vendor.nexsicherung import restore
 
-    backups.restart_soon = lambda *args, **kwargs: None  # type: ignore[assignment]
+    restore.restart_soon = lambda *args, **kwargs: None  # type: ignore[assignment]
     with TestClient(app):
         try:
             backups.stage_restore(Path(archive).name)

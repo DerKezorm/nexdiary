@@ -4,15 +4,14 @@
  * languages and the log; sign-in is `SignInCards.tsx`. Everything here is the server's; it applies to all. The operator
  * manages accounts and never sees what is written in them.
  */
-import { Database, Download, HardDrive, Languages, Mail, Plug, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { Database, Download, Languages, Mail, Plug, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api, ApiError, apiTokensApi, passwordHeader, type AddressQuestion, type AnyApiToken } from '../../api/client'
+import { api, ApiError, apiTokensApi, type AddressQuestion, type AnyApiToken } from '../../api/client'
 import i18n, { byName, forgetAddedLanguages, templateFile } from '../../i18n'
 import { dayTime } from '../../lib/dates'
 import { errorText } from '../../lib/errors'
-import { useAuth } from '../../state/auth'
 import { MAIL_FIELDS, mailErrorKey, portFor, SECURITY, SECURITY_LABELS, warnUnencrypted } from '../../vendor/nexpost/post'
 import { Button, Card, Confirm, Feedback, Input, saveAsFile, Select, SubHead, Toggle, useAction } from './ui'
 
@@ -307,161 +306,6 @@ export function MailCard({ server }: { server: Server }) {
 function mailErrorText(code: string): string {
   const key = mailErrorKey(code)
   return key === 'mail.error.unknown' ? errorText(code) : i18n.t(key)
-}
-
-type Backup = { name: string; size: number; created: string; kind: string; note: string; accounts: number; files: number; version: string; uploaded?: boolean }
-type Brief = { usable: boolean; too_new: boolean; other_master_key: boolean; accounts: number; files: number; would_add: number; would_change: number; would_remove: number; damaged: string[]; created: string }
-
-export function BackupsCard({ server }: { server: Server }) {
-  const { t, i18n } = useTranslation()
-  const { me } = useAuth()
-  const [list, setList] = useState<Backup[]>([])
-  const [brief, setBrief] = useState<(Brief & { name: string }) | null>(null)
-  const [asking, setAsking] = useState<{ kind: 'restore' | 'download' | 'delete' | 'upload'; name: string; file?: File } | null>(null)
-  const picker = useRef<HTMLInputElement>(null)
-  const [keep, setKeep] = useState<string | null>(null)
-  const [restarting, setRestarting] = useState(false)
-  const [uploaded, setUploaded] = useState(false)
-  const action = useAction()
-  const load = useCallback(() => {
-    api<Backup[]>('/api/backups').then(setList, () => undefined)
-  }, [])
-  useEffect(load, [load])
-  const s = server.settings
-  if (!s) return null
-  const size = (bytes: number) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
-  const icon = 'rounded-full p-1.5 text-muted hover:bg-sheet hover:text-ink'
-  return (
-    <Card id="backups" icon={HardDrive} title={t('server.backups')} text={t('server.backupsHint')}>
-      <div className="flex flex-wrap items-end gap-3">
-        <Select
-          label={t('server.schedule')}
-          value={s.backup_schedule}
-          onChange={(backup_schedule) => void server.save({ backup_schedule })}
-          options={[
-            { value: 'off', label: t('server.off') },
-            { value: 'daily', label: t('server.daily') },
-            { value: 'weekly', label: t('server.weekly') },
-          ]}
-          className="w-48"
-        />
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void server.save({ backup_keep: Math.max(1, Math.min(365, Number(keep ?? s.backup_keep) || 7)) }, t('settings.saved'))
-          }}
-        >
-          <Input label={t('server.keep')} type="number" min={1} max={365} value={keep ?? String(s.backup_keep)} onChange={setKeep} className="w-28" />
-          <Button type="submit" busy={server.busy}>
-            {t('common.save')}
-          </Button>
-        </form>
-      </div>
-      <Feedback problem={server.problem} done={server.done} />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          primary
-          busy={action.busy}
-          onClick={() =>
-            void action.run(async () => {
-              await api('/api/backups', { method: 'POST', body: { note: '' } })
-              load()
-            }, t('server.backupMade'))
-          }
-        >
-          {t('server.backupNow')}
-        </Button>
-        <input
-          ref={picker}
-          type="file"
-          accept=".zip,application/zip"
-          className="hidden"
-          aria-label={t('server.uploadBackup')}
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) setAsking({ kind: 'upload', name: file.name, file })
-          }}
-        />
-        <Button onClick={() => picker.current?.click()}>
-          <Upload size={16} />
-          {t('server.uploadBackup')}
-        </Button>
-      </div>
-      <p className="text-xs text-muted">{t('server.withoutMasterKey')}</p>
-      <ul className="space-y-2 text-sm">
-        {list.length === 0 && <li className="text-muted">{t('server.noBackups')}</li>}
-        {list.map((entry) => (
-          <li key={entry.name} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-sheet-2/50 px-4 py-2.5">
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{new Date(entry.created).toLocaleString(i18n.language)}</span>
-              <span className="block text-xs text-muted">
-                {entry.uploaded ? t('server.uploaded') : t(`server.kinds.${entry.kind}`)} · {t('server.backupContent', { accounts: t('server.countAccounts', { count: entry.accounts }), files: t('server.countFiles', { count: entry.files }) })} · {size(entry.size)} · {entry.version}
-              </span>
-            </span>
-            <button type="button" className={icon} title={t('server.check')} aria-label={t('server.check')} onClick={() => void action.run(async () => setBrief({ ...(await api<Brief>(`/api/backups/${entry.name}/check`, { method: 'POST' })), name: entry.name }))}>
-              <ShieldCheck size={16} />
-            </button>
-            <button type="button" className={icon} title={t('server.download')} aria-label={t('server.download')} onClick={() => setAsking({ kind: 'download', name: entry.name })}>
-              <Download size={16} />
-            </button>
-            <button type="button" className={icon} title={t('server.restore')} aria-label={t('server.restore')} onClick={() => setAsking({ kind: 'restore', name: entry.name })}>
-              <RotateCcw size={16} />
-            </button>
-            <button type="button" className={icon + ' hover:text-bad'} title={t('server.deleteBackup')} aria-label={t('server.deleteBackup')} onClick={() => setAsking({ kind: 'delete', name: entry.name })}>
-              <Trash2 size={16} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {brief && (
-        <p className={'rounded-xl border px-4 py-3 text-sm ' + (brief.usable ? 'border-accent/40 bg-accent-soft/50' : 'border-bad/40 bg-bad/10 text-bad')}>
-          {brief.usable
-            ? t('server.checkOk', { accounts: t('server.countAccounts', { count: brief.accounts }), files: t('server.countFiles', { count: brief.files }), add: t('server.countFiles', { count: brief.would_add }), remove: t('server.countFiles', { count: brief.would_remove }) })
-            : brief.too_new
-              ? t('server.checkNewer')
-              : brief.other_master_key
-                ? t('server.checkOtherKey')
-                : t('server.checkBad')}
-        </p>
-      )}
-      {uploaded && <p className="rounded-xl border border-accent/40 bg-accent-soft/50 px-4 py-3 text-sm">{t('server.uploadedHint')}</p>}
-      {restarting && <p className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn">{t('server.restarting')}</p>}
-      <Feedback problem={action.problem} done={action.done} />
-      {asking && (
-        <Confirm
-          title={t(`server.confirm.backup_${asking.kind}.title`)}
-          text={t(`server.confirm.backup_${asking.kind}.text`)}
-          confirm={t(`server.confirm.backup_${asking.kind}.button`)}
-          danger={asking.kind !== 'download'}
-          password={me?.sign_in === 'password'}
-          onCancel={() => setAsking(null)}
-          onConfirm={async (password) => {
-            if (asking.kind === 'download') {
-              const blob = await api<Blob>(`/api/backups/${asking.name}/download`, { method: 'POST', body: { password }, blob: true })
-              saveAsFile(asking.name, blob)
-            }
-            if (asking.kind === 'delete') {
-              await api(`/api/backups/${asking.name}`, { method: 'DELETE', body: { password } })
-              load()
-            }
-            if (asking.kind === 'upload' && asking.file) {
-              await api('/api/backups/upload', { method: 'POST', raw: asking.file, headers: { 'X-Nexdiary-Password': passwordHeader(password) } })
-              load()
-              setUploaded(true)
-            }
-            if (asking.kind === 'restore') {
-              await api(`/api/backups/${asking.name}/restore`, { method: 'POST', body: { password } })
-              setRestarting(true)
-              window.setTimeout(() => window.location.reload(), 8000)
-            }
-            setAsking(null)
-          }}
-        />
-      )}
-    </Card>
-  )
 }
 
 type Locale = { code: string; name: string; keys: number }

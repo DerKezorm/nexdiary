@@ -19,10 +19,11 @@ import { ImmichServerCard } from './settings/ImmichCards'
 import { PushServerCard } from './settings/PushCards'
 import { EncryptionCard, ReadinessCard } from './settings/ReadinessCards'
 import { AccountsTab } from './settings/AccountsTab'
-import { AccountsHintCard, ApiTokensCard, BackupsCard, LanguagesCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
+import { AccountsHintCard, ApiTokensCard, LanguagesCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
 import { LogCard } from './settings/LogArea'
 import { SettingsJump, SettingsNav } from './settings/SettingsNav'
 import { SignInPart } from './settings/SignInCards'
+import { StorageArea } from './settings/StorageArea'
 
 export function SettingsPage() {
   const { t } = useTranslation()
@@ -93,13 +94,12 @@ function ServerArea({ area }: { area: ServerSlug }) {
       return <MailCard server={server} />
     case 'speicher':
       return (
-        <div className="space-y-6">
+        <StorageArea>
           <EncryptionCard
             savedAt={server.settings?.master_key_saved_at ?? null}
             onSaved={() => server.settings && server.setSettings({ ...server.settings, master_key_saved_at: new Date().toISOString() })}
           />
-          <BackupsCard server={server} />
-        </div>
+        </StorageArea>
       )
     case 'ki-anbieter':
       return <AiCard />

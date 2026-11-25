@@ -218,18 +218,19 @@ def test_a_file_deleted_while_a_backup_runs_is_still_in_it(client: TestClient, a
     item = send(client, data, "pdf").json()
     with SessionLocal() as db:
         file_id = db.query(Attachment).filter_by(uid=item["id"]).one().file_id
-    real_copy = backups._database_copy
+    from app.vendor.nexsicherung import tools
+
+    real_copy = tools.copy_database
     during: list[list[str]] = []
 
-    def copy_then_delete(target: Path) -> int:
-        accounts = real_copy(target)
+    def copy_then_delete(source: Path, target: Path) -> None:
+        real_copy(source, target)
         # Right after the copy of the database, before the media files: the attachment goes.
         with new_client(account) as other:
             assert other.delete(f"/api/attachments/{item['id']}").status_code == 204
         during.append(media_files())
-        return accounts
 
-    monkeypatch.setattr(backups, "_database_copy", copy_then_delete)
+    monkeypatch.setattr(tools, "copy_database", copy_then_delete)
     made = backups.create(kind=backups.MANUAL)
     assert during == [[file_id]], "kept on disk while the backup ran"
     with zipfile.ZipFile(made) as unpacked:

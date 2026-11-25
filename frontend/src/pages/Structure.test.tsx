@@ -24,8 +24,13 @@ vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ..
 vi.mock('./settings/ReadinessCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ReadinessCard', 'EncryptionCard') }))
 vi.mock('./settings/ServerCards', async (original) => ({
   ...(await original()),
-  ...(await import('../test/cardStubs')).cardStubs('AccountsHintCard', 'ApiTokensCard', 'BackupsCard', 'LanguagesCard', 'MailCard', 'StorageCard'),
+  ...(await import('../test/cardStubs')).cardStubs('AccountsHintCard', 'ApiTokensCard', 'LanguagesCard', 'MailCard', 'StorageCard'),
 }))
+vi.mock('./settings/StorageArea', async () => {
+  const { createElement, Fragment } = await import('react')
+  // The module's two cards as one stand-in, then nexdiary's own card under them.
+  return { StorageArea: ({ children }: { children?: import('react').ReactNode }) => createElement(Fragment, null, createElement('section', { 'data-card': 'StorageArea' }), children) }
+})
 vi.mock('./settings/LogArea', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('LogCard') }))
 vi.mock('./settings/AccountsTab', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AccountsTab') }))
 vi.mock('./settings/SignInCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SignInPart') }))
@@ -157,7 +162,7 @@ describe('nothing got lost', () => {
     'GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard', 'RemindersPart', 'ImmichCard', 'ApiTokens',
     // Settings
     'AccountsTab', 'StorageCard', 'AccountsHintCard', 'ReadinessCard', 'SignInPart', 'MailCard', 'AiCard', 'ImmichServerCard', 'PushServerCard',
-    'AttachmentsCard', 'EncryptionCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'ApiTokensCard',
+    'AttachmentsCard', 'EncryptionCard', 'StorageArea', 'LanguagesCard', 'LogCard', 'ApiTokensCard',
     // About
     'AboutArea',
     // The cards of the profile, named by the kit since ui 1.1.0
@@ -186,7 +191,7 @@ describe('nothing got lost', () => {
       allgemein: ['AttachmentsCard', 'LanguagesCard'],
       anmeldung: ['ReadinessCard', 'SignInPart'],
       mail: ['MailCard'],
-      speicher: ['EncryptionCard', 'BackupsCard'],
+      speicher: ['StorageArea', 'EncryptionCard'],
       'ki-anbieter': ['AiCard'],
       immich: ['ImmichServerCard'],
       'web-push': ['PushServerCard'],

@@ -16,7 +16,8 @@ import { ForgotPage, LoginPage, ResetPage } from './AuthPages'
 import { AccountsTab } from './settings/AccountsTab'
 import { ReadinessCard } from './settings/ReadinessCards'
 import { SecurityCard } from './settings/SecurityCards'
-import { ApiTokensCard, BackupsCard, type ServerSettings } from './settings/ServerCards'
+import { ApiTokensCard, type ServerSettings } from './settings/ServerCards'
+import { StorageArea } from './settings/StorageArea'
 import { field } from '../test/fields'
 import { idle } from '../test/wait'
 
@@ -289,17 +290,20 @@ describe("the operator's pages say what they hold", () => {
     backup_schedule: 'daily', backup_keep: 7, smtp_host: '', smtp_port: 587, smtp_security: 'starttls', smtp_user: '', smtp_password_set: false, smtp_from: '',
     api_tokens_allowed: true, update_check: true, storage_per_person_gb: 5,
   }
-  const server = { settings, save: vi.fn(), setSettings: vi.fn(), busy: false, problem: null, done: null, run: vi.fn() } as unknown as Parameters<typeof BackupsCard>[0]['server']
+  const server = { settings, save: vi.fn(), setSettings: vi.fn(), busy: false, problem: null, done: null, run: vi.fn() } as unknown as Parameters<typeof ApiTokensCard>[0]['server']
 
   it('tells that a backup holds the secrets of the server, in German and in English', async () => {
-    answers['GET /api/backups'] = []
-    await show(<BackupsCard server={server} />, '/einstellungen')
-    expect(box.textContent).toContain('Eine Sicherung enthält auch die Server-Geheimnisse; bewahre sie wie ein Passwort auf.')
+    // The cards of the shared module sicherung, with nexdiary's sentence of what a backup holds.
+    answers['GET /api/server/storage'] = { app: 'nexdiary', used: 0, parts: [], complete: true, total: 1, disk_used: 0, free: 1, nearly_full: false, where: {}, network: [] }
+    answers['GET /api/server/storage/backups'] = { schedule: { every: 'daily', time: '03:00', keep: 7 }, zone: 'UTC', last: null, count: 0, kept: 0, failure: null, running: false, restore_failure: null, restored: null, restore: 'restart', download_password: false, backups: [] }
+    await show(<StorageArea />, '/einstellungen')
+    expect(box.textContent).toContain('Sie enthält auch die Server-Geheimnisse; bewahre sie wie ein Passwort auf.')
+    expect(box.textContent).toContain('Der Hauptschlüssel ist nie dabei')
     act(() => root.unmount())
     box.remove()
     await changeLanguage('en', false)
-    await show(<BackupsCard server={server} />, '/einstellungen')
-    expect(box.textContent).toContain("A backup also holds the server's secrets; keep it like a password.")
+    await show(<StorageArea />, '/einstellungen')
+    expect(box.textContent).toContain("It holds the server's secrets too; keep it like a password.")
   })
 
   it('shows the operator whose token it is and its first characters, never what it is called', async () => {
