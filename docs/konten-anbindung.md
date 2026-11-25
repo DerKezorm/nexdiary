@@ -62,12 +62,11 @@ und die angepassten Seiten-Tests. Playwright (Python, `frontend/e2e/*.py`, zentr
 `nexoidc_e2e.py` auf die neuen Felder angepasst; die TS-Vorlage `nexoidc.spec.ts` ist entfernt (nexdiary hat kein
 TS-Playwright).
 
-### Läufe (25.11.2026, Ende)
+### Läufe (26.11.2026, auf den Modulen 1.0.0)
 
-Backend `pytest -q -n 2`: **1967 bestanden, 6 übersprungen** (darin Vertrag nexkonten 223 + 2 übersprungen, nexoidc
-und nexpost 137, Bestand 28, nexdiarys eigene `test_konten.py` 12); `ruff` sauber; `sync.py check` für konten 0.3.9,
-oidc 1.1.0, post 0.1.1, ui 0.1.1 ok. Frontend `vitest --maxWorkers=2`: **989 bestanden** (87 Dateien); `npm run lint`
-und `npm run build` sauber.
+Backend `pytest -q -n 2` (mit `tests/nexkonten tests/nexoidc tests/nexpost` im selben Lauf): **1977 bestanden, 6
+übersprungen**; `ruff` sauber; `sync.py check` für konten 1.0.0, oidc 1.1.2, post 1.0.0, ui 1.0.0 ok. Frontend
+`vitest --maxWorkers=2`: **994 bestanden** (87 Dateien); `npm run lint` und `npm run build` sauber.
 
 ### Offen
 
