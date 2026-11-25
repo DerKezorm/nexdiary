@@ -1,256 +1,446 @@
-# Anbindung des Kontenmoduls (`nexkonten`) an nexdiary
+# Anbindung der gemeinsamen Konto-Module an nexdiary
 
-Stand 24.11.2026, Zweig `konten` (ab `v0.12.0`, Schema 18). Vorbereitung, noch nichts angebunden. Maßgeblich sind der
-Entwurf in nexlore (`Development/nexapps/Baupläne/Entwurf Konten, Einrichtung und Anmeldung.md`) und
-`bauplaene/konten/SCHNITTSTELLE.md` (Zweig `konten`, 0.1.0). Vorbild für Aufbau und Oberfläche ist der Plan von
-nexnotes (`nexnotes/docs/konten-anbindung.md`, Zweig `konten`). Was nexdiary braucht und die Schnittstelle nicht
-hergibt: Abschnitt 12.
+Stand 25.11.2026, Zweig `konten` (ab `v0.12.0`, Schema 18). **Plan, noch nichts gebaut.** Zielstand der Module (aus
+`bauplaene`, Zweig `konten`): **konten 0.3.9, oidc 1.1.0, post 0.1.1, ui 0.1.1**. Maßgeblich sind der Entwurf in nexlore
+(`Development/nexapps/Baupläne/Entwurf Konten, Einrichtung und Anmeldung.md`, Tabellen „Entscheidungen“, „Teil 2“,
+„Beim Bauen entschieden“), `bauplaene/konten/SCHNITTSTELLE.md` und `README.md` („Was ist neu“ bis 0.3.9),
+`bauplaene/ui/README.md`, `bauplaene/post/SCHNITTSTELLE.md`. Vorlage ist nexnotes (`nexapps/nexnotes`, `main`, 1.1.0):
+`backend/app/services/konten_store.py`, `konten_wanderung.py`, `kontenpost.py`, `post_store.py`,
+`backend/tests/nexkonten_adapter.py`, `frontend/src/pages/settings/*`, `pages/AuthPages.tsx`. Im Zweifel die Lösung
+von nexnotes nehmen.
+
+Die Fassung vom 24.11. war gegen konten 0.2.x geschrieben; was sich seitdem geändert hat, steht in Abschnitt 13. Alle
+Stellen im Code sind am 25.11.2026 auf diesem Zweig nachgesehen.
 
 **Kurz:** Ein Umbenennen bricht in nexdiary nichts; alles hängt an `users.id`, auch die Verschlüsselung. Ein neues
-Passwort (Link des Betreibers, Link per Mail) kostet keine Seite: die Datenschlüssel sind mit dem Hauptschlüssel
-verpackt, nie mit dem Passwort (Test „Bestand“ prüft es). Das Eigene sind der **zweite Faktor als Pflicht**, eine
-**E-Mail, die es nur halb gibt** (keine eigene Pflege, keine Bestätigung), „Passwort vergessen“, das **heute schon**
-per Mail geht (24 Stunden, an bis zu fünf Konten einer Adresse), und die Regel, dass ein Anzeigename keinem fremden
-Namen gleichen darf.
+Passwort kostet keine Seite (Datenschlüssel mit dem Hauptschlüssel verpackt, nie mit dem Passwort). nexdiary bringt
+Teil 2 schon fast vollständig mit (zweiter Faktor mit Pflicht, Passkeys, Sitzungsliste, „Angemeldet bleiben“,
+bekannter Browser, Bilder, Mail bei neuer Anmeldung); der Umbau ersetzt die eigenen Dienste durch die des Moduls und
+hält dabei die Namen, an denen der Test „Bestand“ hängt. Neu für nexdiary: E-Mail mit Bestätigungslink, Anmelden mit
+E-Mail, Benutzername änderbar (selbst und Betreiber), Passwort vergessen nach Regel 3, Mails über `post` in der Sprache
+des Kontos, Kontenliste aus dem Modul.
 
-## 1. Bestand heute (0.12.0)
+## 0. Das Wichtigste für den Umbau-Agenten
+
+1. **Der Test „Bestand“ hängt an Namen der App, nicht nur an Routen.** `tests/test_bestand.py` importiert
+   `app.security.SESSION_COOKIE` und `brake`, `app.services.brakes`, `mailer`, `totp`, `vault` und ruft
+   `brake.forget()`, `brakes.forget()`, `totp.forget()`, `totp.code_at(...)`; er fängt Mails über
+   `monkeypatch.setattr(mailer, "_send", …)` und wartet höchstens 2,5 Sekunden auf die Mail von „Passwort vergessen“; er
+   setzt `UPDATE users SET totp_last_step = 0`, um einen Code zweimal im selben 30-Sekunden-Schritt zu nehmen. Also:
+   diese Namen bleiben (als dünne Hüllen um das Modul), `FactorStore.claim_step` schreibt weiter `users.totp_last_step`,
+   und die Mail von „Passwort vergessen“ geht **sofort im Hintergrund über `mailer._send`** (nicht über die Outbox mit
+   Minutentakt). `brake.forget()` und `totp.forget()` leeren dann auch `nexkonten.brake.BRAKE` und die wartenden
+   Anmeldungen des Moduls; `tests/conftest.py` macht das zusätzlich vor jedem Test.
+2. **Zweiter Faktor bleibt, wie er eingestellt ist.** Der Schalter heißt in nexdiary `two_factor_required` und steht
+   heute **ab Werk an**, ohne Zeile in `settings`, solange ihn niemand gespeichert hat. Die Wanderung schreibt deshalb auf
+   einer Datenbank **mit Konten** den heute wirksamen Wert als Zeile, bevor die Vorgabe auf `False` wechselt (neue
+   Installationen: aus, Entwurf Teil 2). Konten nur über Anbieter und Sitzungen über einen Anbieter, der den Faktor selbst
+   prüft (`trusts_second_factor`, `provider_checked`), werden weiter nie gezwungen.
+3. **Alle Bestandsadressen zählen** (`email_confirmed = 1`), keine ist bewiesen (`email_proven = 0`, nexdiary kannte
+   keinen Bestätigungslink). Doppelte Adressen (Fixture `kim`/`lou`) finden danach kein Konto mehr, per Benutzername geht
+   der Link weiter an die eigene Adresse.
+4. **Kontenliste neu aus konten 0.3.9 und ui 0.1.1**, ohne dass etwas verloren geht: Haken „KI erlaubt“ und „Immich
+   erlaubt“ als `OwnCheck` in „Rechte“, Karte „Speicher je Person“ und der Satz „Als Betreiber … siehst keine Einträge“
+   bleiben eigene Karten unter den Karten des Moduls. Schalter in Abschnitt 8.
+5. **Rückweg auf 0.12.0 eine Fassung lang:** nexdiary kennt bisher nur nummerierte Schritte (0.12.0 verweigert Schema
+   19). Vorschlag: die Ergänzungen wie in nexpaper als `ADDITIONS` ohne neue Schemanummer (nexpaper `db.py`,
+   `ADDITIONS`, `ADDITIONS_ON`), sonst bleibt nur die Sicherung vor dem Schritt (Abschnitt 4).
+
+## 1. Bestand heute (0.12.0, Schema 18)
 
 ### Datenmodell (`backend/app/models.py`)
 
 | Tabelle | Was zum Konto gehört |
 |---|---|
-| `users` (`:73-133`) | `id`; `name` String 64 `unique=True`, immer klein (`accounts.check_name`, `oidc_store.clean_name`), bei Einrichtung und Einladung vom Menschen eingegeben („Name“); `display_name` (80, leer: der Name wird gezeigt); `role`; `sign_in` (`password`/`oidc`); `password_hash`; `email` (255, kein Index, **kein `email_confirmed`, keine Herkunft**); `language`; `failed_logins`, `locked_until` (5 Fehlversuche, 15 min); `blocked_at`; **kein `deleted_at`**: Löschen ist endgültig, samt Datenschlüssel; `totp_*`; `avatar*`; `passkey_handle` (zufällig); `ai_allowed`, `immich_allowed` |
-| `invites` (`:252-262`) | `token_hash`, `email`, `created_by`, `expires_at` (1, 7, 30 Tage); keine Rolle, kein Anzeigename, kein Name; eine offene je Adresse |
-| `password_resets` (`:265-277`) | `token_hash`, `account_id`, `created_by` (NULL: selbst angefordert **oder** Befehl auf dem Server), `expires_at` |
-| `auth_sessions` (`:147-171`) | `stage` (`full`/`setup`/`codes`, zweiter Faktor), `provider_checked` |
-| `user_keys` (`:308-315`) | Datenschlüssel je Person, verpackt mit dem Hauptschlüssel (`keys/master.key`) |
-| `api_tokens`, `passkeys`, `push_devices`, `oidc_links`, `shares` (Teilen einzelner Tage, `owner_id`/`to_user_id`), `capsules`, `immich_links`, `family_answers` | an der Konto-ID |
+| `users` | `id`; `name` String 64 `unique`, immer klein (`accounts.check_name`, `NAME_PATTERN`); `display_name` (80, leer: der Name wird gezeigt); `whats_new_seen`; `role` (`operator`/`member`, mehrere Betreiber möglich); `sign_in` (`password`/`oidc`); `password_hash` (Argon2id); `email` (255, kein Index, **keine Bestätigung, keine Herkunft**); `oidc_subject` (Rückweg auf 0.6, nur geschrieben); `language`; `profile` (JSON, darin `notify_login`); `created_at`, `last_seen_at`; `failed_logins`, `locked_until` (5 Fehlversuche, 15 Minuten); `blocked_at`; `totp_secret_enc` (versiegelt mit dem Server-Geheimnis), `totp_recovery` (JSON-Liste `h1:` + HMAC-SHA256 mit `sha256(b"nexdiary-recovery-codes:" + server_key())`, ältere Einträge reines SHA-256), `totp_last_step`; `avatar` (WebP), `avatar_at`; `values_seeded`; `signed_in_before`; `passkey_handle` (zufällig); `ai_allowed`, `immich_allowed` (ab Werk an); `night_for`, `night_day`. **Kein `deleted_at`**: Löschen ist endgültig, samt Datenschlüssel |
+| `auth_sessions` | `token_hash` (SHA-256), `account_id`, `created_at`, `expires_at`, `last_seen_at`, `ip`, `user_agent`, `uid` (32 hex), `remember`, `stage` (`full`/`setup`/`codes`), `provider_checked` |
+| `invites` | `token_hash`, `email`, `created_by`, `created_at`, `expires_at` (1, 7, 30 Tage). Kein Name, kein Anzeigename |
+| `password_resets` | `account_id`, `token_hash`, `created_by` (NULL: selbst angefordert **oder** Befehl auf dem Server), `created_at`, `expires_at` (24 Stunden fest). Höchstens einer je Konto |
+| `passkeys` | `uid`, `user_id`, `credential_id` (eindeutig), `public_key`, `sign_count`, `name`, `created_at`, `last_used_at` |
+| `user_keys` | Datenschlüssel je Person, verpackt mit dem Hauptschlüssel (`keys/master.key`) |
+| `api_tokens`, `oidc_links`, `push_devices`, `shares`, `capsules`, `immich_links`, `family_answers`, Tage, Notizen, Fotos, Anhänge | an der Konto-ID |
+| `settings` | `two_factor_required` (Vorgabe `True`), `password_login`, `public_url`, `smtp_host`/`port`/`security` (`starttls`/`tls`/`none`)/`user`/`password_enc`/`from`, `storage_per_person_gb` (5), `api_tokens_allowed` … Gelesen über `settings_service.get`: **ohne Zeile gilt `DEFAULTS`** |
+
+Kein Gerätekoppeln, keine `/api/app/1`: nexdiary-ios ist eine Attrappe (Forgejo), es gibt keine iPhone-App im Einsatz.
 
 ### Dienste und Router
 
 | Ort | Was |
 |---|---|
-| `services/accounts.py` | `by_name` (`:46-47`), Anmelden **nur mit dem Namen** (`:164`), Blindhash, Sperre am Konto, bekannter Browser, eine Prüfung je Konto nacheinander; Einrichtungscode (`NEXDIARY_SETUP_TOKEN` über pydantic, `_setup_lock`); `accept_invite` übernimmt die Adresse der Einladung **ohne zu prüfen, ob ein anderes Konto sie hat** (`:255-256`) |
-| `services/resets.py`, `routers/resets.py` | **Drei Wege schon heute:** selbst per Mail (`POST /api/auth/forgot`, `name` = Name oder Adresse, 24 h, über die Adresse **bis zu fünf Konten** `PER_MAIL`, keine Bestätigung nötig), Link des Betreibers (`POST /api/accounts/{id}/reset-link`, 24 h fest, per Mail oder angezeigt, nicht für gesperrte und nicht für sich selbst), **Befehl auf dem Server** `python -m app.reset_link <name>`. Einlösen beendet die Browser-Sitzungen und wartende Anmeldungen; der zweite Faktor bleibt |
-| `services/vault.py` | Hauptschlüssel, Datenschlüssel je Person (AAD `nexdiary|user_keys|<id>`), Felder mit AAD `nexdiary|<id>|<tabelle>|<spalte>|<zeile>`; nichts aus Name oder Passwort |
-| `services/totp.py`, `deps.py` | zweiter Faktor Pflicht für Passwort-Konten (`two_factor_required`, ab Werk an); Sitzungsstufen `setup` → `codes` → `full` (`deps.py:120-168`); Konten nur über Anbieter werden nie gezwungen |
-| `routers/auth.py` | `GET/POST /api/setup` (`name`, `password`, `language`, `code`), `POST /api/auth/login` (`name` **höchstens 64**, `password`, `remember`; Bremse `addr:<ip>` je Absender), `PUT /api/me/profile` (nur `display_name`, darf keinem fremden Namen oder Anzeigenamen gleichen, `display_name_taken`), Betreiber: Liste, Löschen, Abmelden, Sperren/Entsperren, Rechte (KI, Immich), Rolle; `/accounts/{id}/totp/reset` |
-| `routers/invites.py` | Betreiber `POST /api/invites` (`days`, `email`, `send`); `POST /api/invite/{token}` (`name`, `password`) |
-| `deps.confirm_operator` (`:290-309`) | Betreiber ohne Passwort wird **gar nicht gefragt** |
-| `security.end_all_sessions` (`:180-187`) | nur Browser-Sitzungen; API-Tokens, Passkeys, Push-Geräte und das Gerätecookie bleiben |
-| `services/oidc_store.py` | Konten nur über Anbieter folgen der Adresse des Anbieters, nie auf eine, die ein anderes Konto hat (`:127-146`) |
-
-### Wanderung
-
-`PRAGMA user_version` mit eigenen Schritten (`db.py`, `MIGRATIONS`, Schema 18) unter `BEGIN IMMEDIATE`, Sicherung
-davor, Aufzeichnung in `tests/schema/`, Probe gegen das alte Schema (`tests/migration_probe_v18.py`). Neue Spalten
-kommen also als Schritt `_v19_…`, nicht über „fehlende Spalten ergänzen“.
+| `services/accounts.py` | `by_name`, `check_name` (`invalid_account_name`, `name_taken`), `authenticate` (nur Name, Blindhash, Sperre am Konto, bekannter Browser kommt trotz Sperre herein, eine Prüfung je Konto nacheinander, Zählung zurück erst nach dem zweiten Faktor), Einrichtungscode (`NEXDIARY_SETUP_TOKEN`, sonst `XXXX-XXXX-XXXX` im Log, ohne Groß/Klein verglichen, `_setup_lock`), Einladungen (`accept_invite` übernimmt die Adresse der Einladung, ohne andere Konten zu fragen), `open_invites` (nur nicht abgelaufene) |
+| `services/resets.py`, `routers/resets.py` | „Passwort vergessen“ `POST /api/auth/forgot` (`name`: Name oder Adresse, an **jede** Adresse bis `PER_MAIL = 5` Konten, 24 Stunden, im Hintergrund über `notices.later`, Bremse je Absender und je Eingabe); Link des Betreibers `POST /api/accounts/{id}/reset-link` (eigenes Passwort, Mail wenn Mailserver, öffentliche Adresse und Adresse da sind, sonst einmal gezeigt; **nicht für gesperrte**, nicht für sich selbst); Einlösen beendet Browser-Sitzungen und wartende Anmeldungen, der zweite Faktor bleibt |
+| `reset_link.py` | Notfallbefehl `python -m app.reset_link <name>` (ohne Name: Liste), druckt den Link, 24 Stunden |
+| `services/totp.py`, `routers/totp.py`, `deps.py` | Authenticator (SHA1, 30 s, 6 Ziffern), 10 Wiederherstellungscodes `xxxxx-xxxxx`, wartende Anmeldung im Speicher (Cookie `nexdiary_2fa`, Pfad `/api/auth`), Sitzungsstufen `setup` → `codes` → `full` (`SETUP_ONLY_PATHS`, `CODES_ONLY_PATHS`), `factor_missing`/`setup_required`, frische Anmeldung beim Anbieter 10 Minuten (`FRESH_MINUTES`) |
+| `services/passkeys.py`, `routers/passkeys.py` | Passkeys immer erlaubt (kein Schalter), unter https oder auf localhost; `POST /api/auth/passkeys/confirm/begin` bestätigt eine Handlung (Hauptschlüssel sichern) per Passkey |
+| `security.py` | Sitzung (Cookie `nexdiary_session` + Suffix, Pfad `/`; mit „Angemeldet bleiben“ `session_days` gleitend, sonst Browser-Cookie und höchstens 12 Stunden), `end_all_sessions` (nur Browser), Gerätecookie `nexdiary_device` mit **Konto-ID im Klartext** samt Signatur (bis 5 Konten je Browser, 365 Tage), Bremse je Absender (`addr:<ip>`, 5 frei, eigene Regel hinter unbekanntem Proxy) |
+| `services/notices.py` | Mail **und Web Push** bei neuer Anmeldung (`profile.notify_login`, ab Werk an, höchstens einige je Stunde), bei Faktor-Rücksetzen und beim Lösen eines Anbieters durch den Betreiber |
+| `services/mailer.py` | Einladung, Reset-Link, Bescheide; **nur englisch**; `_send(db, message)` ist die eine Stelle, die SMTP spricht |
+| `services/avatars.py`, `services/pictures.py` | Bild hochladen (WebP, quadratisch), sichtbar für alle Angemeldeten |
+| `routers/auth.py` | Einrichtung, Anmelden, `/auth/me`, Sitzungen, Passwort ändern, Profil (nur `display_name`, `_taken_by_another`: kein fremder Name oder Anzeigename), Sprache, Betreiber: Liste, Löschen, Abmelden, Sperren/Entsperren, Rechte (KI, Immich), Rolle |
+| `deps.confirm_operator` | eigenes Passwort des Betreibers; **ein Betreiber nur über Anbieter wird gar nicht gefragt** |
+| `services/oidc_store.py`, `vendor/nexoidc` 1.0.14 | Konten nur über Anbieter folgen der Adresse des Anbieters, nie auf eine, die ein anderes Konto hat |
 
 ### Frontend
 
-`pages/AuthPages.tsx` (`SetupPage` Code, „Name“, Passwort; `LoginPage` „Name“ mit `autoComplete="username webauthn"`,
-Passwort, „Angemeldet bleiben“, „Passwort vergessen?“, Passkey; `SecondFactorSetup`; `InvitePage` „Name“, Passwort;
-`ForgotPage` „Name oder Mailadresse“; `ResetPage`), `pages/AccountPage.tsx` (Karte Profil: Anzeigename, darunter Name,
-Rolle, E-Mail nur lesend), `pages/settings/ServerCards.tsx` (`AccountsCard`, `InviteDialog` mit Gültigkeit).
-Bausteine: `AuthFrame`, `Primary`, `Problem`, `Or`, `Remember`, `Input`, `Card`, `Button`, `Feedback`,
-`ProviderButtons`, `RecoveryCodes`/`KeepCodes`.
+`pages/AuthPages.tsx` (`SetupPage`: Code, „Name“, Passwort; `LoginPage`: „Name“ mit `autoComplete="username webauthn"`,
+Passwort, „Angemeldet bleiben“, „Passwort vergessen?“, Passkey; Code-Schritt; `InvitePage`: „Name“, Passwort;
+`ForgotPage`: „Name oder Mailadresse“; `ResetPage`), `pages/AccountPage.tsx` (Reiter Profil, Sicherheit, Aussehen,
+Schreiben, Erinnerungen, KI, Verbindungen; Profilkarte: Bild, Anzeigename, darunter Name, Rolle, E-Mail nur lesend),
+`pages/settings/SecurityCards.tsx` (`SecondFactorCard`, `PasskeysCard`, `DevicesCard`), `pages/settings/PushCards.tsx`
+(Schalter „Bei neuer Anmeldung benachrichtigen“, `notify_login`), `pages/SettingsPage.tsx` mit
+`pages/settings/ServerCards.tsx` (`AccountsCard`, `InviteDialog`, `StorageCard`), `SignInCards.tsx` (Schalter „Zweiten
+Faktor verlangen“, beim Ausschalten mit Passwort). Eigene Bausteine (`Card`, `Button`, `Input`, `Dialog`, `Confirm`,
+`Feedback`); Tailwind 4, lucide-react, `npm run lint` gibt es. Akzent Salbei `#5a7a52`, dazu vier weitere wählbare
+Paletten je hell und dunkel (`index.css`).
 
-### iPhone-App
-
-Gibt es noch nicht (nur eine Attrappe); entfällt.
-
-## 2. Wo der Benutzername mehr ist als Anzeige
+## 2. Wo der Benutzername mehr ist als Anzeige (im Code geprüft)
 
 | Stelle | Rolle des Namens | Bewertung |
 |---|---|---|
-| `models.py:82` `unique`, immer klein | Eindeutigkeit | harmlos (wie nexnotes) |
-| `services/accounts.py:46-47`, `:164` | Anmelden nur über den Namen | lösen (`resolve_login`, Adresse dazu) |
-| `routers/auth.py:93-98` `LoginIn.name` `max_length=64`, ebenso Einrichtung und Einladung | Feldlänge | **lösen** (Lücke N2) |
-| `routers/auth.py:511-527` `_taken_by_another` | Anzeigename ≠ fremder Name/Anzeigename | **lösen** (Lücke N1) |
-| `services/resets.py:81-92` `accounts_for` | „Passwort vergessen“ per Name oder Adresse, bis zu fünf Konten | **lösen** (Regel 3: eine Adresse findet nur ein Konto, wenn sie bestätigt und eindeutig ist) |
-| `reset_link.py:30-95` Befehl auf dem Server | sucht nach dem Namen | lösen: Hinweis, dass ein umbenanntes Konto den neuen Namen braucht; ohne Argument listet er die Namen |
-| `routers/totp.py:104` `provisioning_uri`, `passkeys.py:235` `user_name` | Beschriftung im Authenticator bzw. Passkey | harmlos (Passkey-Anmeldung läuft über `passkey_handle`) |
-| Logzeilen, Mailtexte, Antwortfelder (`auth.py:207`, `v1.py:60`, `resets.py:96`, `invites.py:131`) | Anzeige | harmlos |
-| Teilen einzelner Tage (`shares`, `/api/shared/{owner}/{date}` mit der **ID**), Kapseln, Familienfrage, Immich, Web Push, Medien, Buch-PDF | an der ID | harmlos |
-| **Verschlüsselung** (`vault.py:266-320`) | nichts aus Name oder Passwort | harmlos: Umbenennen und neues Passwort berühren keinen Schlüssel |
+| `services/accounts.py` `by_name`, `authenticate` | Anmelden nur über den Namen | ersetzen durch `login.authenticate` (`resolve_login`) |
+| `routers/auth.py` `SetupIn`/`LoginIn`, `routers/invites.py` `AcceptIn`: `name` `max_length=64` | Feldlänge | Anmeldefeld auf **254** (sonst 422 statt `wrong_credentials` bei langer Adresse); Einrichtung und Einladung bleiben 64 |
+| `routers/auth.py` `_taken_by_another` | Anzeigename ≠ fremder Name/Anzeigename | übernimmt `names.check_display_name` (Vergleich über `display_key`, auch gegen frühere Namen) |
+| `services/resets.py` `accounts_for` | Name oder Adresse, bis 5 Konten | ersetzen durch `resets.forgot_in_background` (Regel 3) |
+| `reset_link.py` | sucht nach dem Namen | über `resets.server_reset_link` (aktueller Name oder Adresse, die zählt) |
+| `services/notices.py`, `mailer.py`, Logzeilen (`name=%s`), `logs.set_actor(account.name)` | Text, Protokoll | harmlos: alte Zeilen behalten den alten Namen, die neue Zeile zum Umbenennen nennt beide |
+| `routers/totp.py` `provisioning_uri(…, name)`, `services/passkeys.py` `user_name` | Beschriftung im Authenticator bzw. Passwortmanager | harmlos: alte Einträge zeigen den alten Namen und gelten weiter (`passkey_handle` ist zufällig) |
+| `routers/v1.py` `/api/v1/me` (`name`), `services/sharing.py`, `capsules.py`, `family.py` (`name` in Antworten), `book.py` (Name im Buch) | Anzeige, Momentaufnahme | harmlos; `/api/v1/me` bekommt zusätzlich `id` |
+| `routers/apitokens.py` Liste aller Schlüssel (`names`) | Anzeige | harmlos |
+| Teilen einzelner Tage (`/api/shared/{owner_id}/{date}`), Kapseln, Familienfrage, Immich, Web Push, Medien, Buch-PDF, Sitzungen, Tokens, Passkeys, OIDC-Verknüpfungen | an der ID | harmlos |
+| **Verschlüsselung** (`services/vault.py`: AAD `nexdiary|user_keys|<id>`, Felder `nexdiary|<id>|<tabelle>|<spalte>|<zeile>`) | nichts aus Name oder Passwort | harmlos: Umbenennen und neues Passwort berühren keinen Schlüssel |
+| `routers/auth.py` `delete_account` | Name wird sofort frei | **ändert sich** (Entwurf: alte Namen für immer reserviert, auch gelöschter Konten): beim Löschen kommt der Name als früherer Name ohne Konto in `former_names` |
 
-Ergebnis: **Ein Umbenennen bricht in nexdiary nichts.** Zu lösen sind die Feldlänge, die Regel für den Anzeigenamen,
-„Passwort vergessen“ nach Regel 3 und die Adresse als Anmeldung.
+Ergebnis: **Ein Umbenennen bricht in nexdiary nichts.** Benutzername ändern kommt gleich mit dem Umbau (selbst im Profil,
+der Betreiber in der Kontenliste).
 
-## 3. Zuordnung nexdiary ↔ Modul
+## 3. Store-Adapter: was er abbildet
+
+Neue Datei `services/konten_store.py` (Vorlage nexnotes), eine Instanz je Anfrage über die Sitzung der Route.
+`nexkonten.configure(AppConfig(app_name="nexdiary", setup_token=lambda: get_settings().setup_token,
+logger_name="nexdiary.auth", error_codes=OLD_CODES, second_factor_off=…))`; `nexpost.configure(AppConfig(app_name=
+"nexdiary", logo=<PNG>))`.
+
+### `Store` (Konten, Einladungen, Links)
 
 | Modul | nexdiary |
 |---|---|
-| `id` (`int`) | `users.id` |
-| `username` | `users.name` (Feldname der Schnittstelle bleibt `name`) |
-| `display_name` | `display_name` |
-| `email` | `email` |
-| `email_confirmed`, `email_source` | neu (Abschnitt 4) |
+| `Account.id` | `users.id` (int) |
+| `username` | `users.name` (Feldname der Schnittstellen bleibt `name`) |
+| `display_name`, `language` | gleichnamig |
+| `email` | `users.email` |
+| `email_confirmed` (zählt) | neu `users.email_confirmed` |
+| `email_proven` (bewiesen) | neu `users.email_proven` (nexdiary braucht es für nichts Eigenes; Mitteilungen gehen an eine Adresse, die zählt) |
+| `email_source` | neu `users.email_source` (`provider` für eine Adresse, die einem Anbieter folgt) |
 | `pending_email` | neue Tabelle `email_changes` |
+| `offered_email`, `offered_email_provider`, `declined_email` | neue Spalten (0.3.3/0.3.4) |
 | `has_password` | `sign_in == "password" and password_hash != ""` |
-| `blocked` | `blocked_at is not None` |
+| `blocked` | `blocked_at is not None` (gelöscht gibt es nicht) |
 | `operator` | `role == "operator"` |
 | `picture` | `avatar_at` leer → `""`, sonst `avatar_source or "own"` |
-| `Invite` | `invites`; `rights` = Zeile (keine Rolle: immer Mitglied); `display_name` neu |
-| `Reset` | `password_resets` (vorhanden; `created_by` NULL heißt künftig nur „selbst angefordert“, der Befehl auf dem Server braucht eine Kennung, Lücke N10) |
+| `find_by_username`, `find_by_email` | ohne Groß/Klein, alle Treffer, gesperrte eingeschlossen |
+| `name_reserved`, `find_by_former_name` | neue Tabelle `former_names` (`name` klein eindeutig, `account_id` NULL für gelöschte Konten, `until`) |
+| `display_name_taken` | über `names.display_key` gegen alle Anzeigenamen (wenige Konten, keine Schlüsselspalte nötig) |
+| `add_account` | wie `create_with_password` über das ORM, `whats_new_seen` setzen; **kein** Datenschlüssel (entsteht beim ersten Bedarf, `vault.dek_for`) |
+| `set_username` | Name setzen, alten in `former_names`, `Taken` bei Doppel (eindeutiger Index) |
+| `set_email(id, address, *, confirmed, proven, source)` | die drei Spalten; Adresse leer → alle zurück |
+| `check_password`, `set_password` | Argon2 der App (`security.hash_password`/`verify_password`, Blindhash `_dummy_hash`); `set_password`: Hash, `sign_in = password`, `failed_logins = 0`, `locked_until = NULL`; **Datenschlüssel bleibt** |
+| `is_locked`, `note_failure`, `note_success` | `failed_logins`/`locked_until` (Grenze nach Entwurf 10, 15 Minuten); `note_failure(None)` schreibt gleich teuer in neue Tabelle `failed_unknown` (wie nexnotes) |
+| `end_sessions` | Browser-Sitzungen aller Stufen, wartende Anmeldungen (`totp.forget_account` bzw. `factor.drop_waiting`), neuer `device_key` |
+| `list_access`, `revoke_access` | API-Tokens und Passkeys (Web-Push-Geräte lesen nichts, sie bleiben unter „Erinnerungen“) |
+| `second_factor` | `factor.state(store, id)`, aber `none` für Konten ohne eigenes Passwort (heute `provider_checks`) |
+| `find_invite`, `consume_invite`, `accept_invite` | `invites`; `Invite.reusable` immer falsch; Rechte gibt es keine (Mitglied) |
+| `start_/find_/consume_/drop_email_change` | `email_changes` |
+| `start_reset`, `find_reset`, `consume_reset`, `drop_resets` | `password_resets` + neue Spalte `origin` |
+| `claim_setup` | neue Tabelle `setup_claims` (eine eindeutige Zeile) statt `_setup_lock` |
+| `notify` | `renamed`: Logzeile; `email_changed`, `password_set`: nichts Eigenes nötig |
 
-Store `services/konten_store.py`. Besonderheiten:
+### `FactorStore`, `PasskeyStore`, `SessionStore`, `PictureStore` (Teil 2)
 
-| Store | nexdiary |
+| Modul | nexdiary |
 |---|---|
-| `add_account` | **kein** Datenschlüssel nötig (entsteht beim ersten Bedarf, `vault.dek_for`) |
-| `set_display_name` | vorher `_taken_by_another` (N1) |
-| `set_email(source="provider")` | wie `oidc_store`: nie auf eine Adresse, die ein anderes Konto hat |
-| `end_sessions` | `end_all_sessions` **und** `totp.forget_account` (wartende Anmeldungen mit zweitem Faktor) |
-| `set_password` | wie `resets.use`: Hash, `sign_in = password`, Sperre weg; **Datenschlüssel bleibt** |
-| nach `setup`, `accept_invite`, `use_reset` | die App startet die Sitzung selbst (`auth.start`) mit der Stufe `setup`, solange der Faktor fehlt (Lücke N11) |
+| `totp_seed`, `set_totp` | `users.totp_secret_enc`, versiegelt wie heute (Server-Geheimnis, gleicher Kontext); ein Geheimnis von 0.12.0 wird gelesen |
+| `claim_step` | **`users.totp_last_step`** (eine Anweisung, die nur vorwärts schreibt). Der Test „Bestand“ setzt genau diese Spalte zurück |
+| `recovery_hashes`, `set_recovery`, `claim_recovery` | `users.totp_recovery` (JSON-Liste) |
+| `recovery_key` | `sha256(b"nexdiary-recovery-codes:" + server_key()).digest()`: dann erkennt das Modul die `h1:`-Codes von 0.12.0 unverändert (gleiche Reinigung, klein) |
+| `pending_totp`, `set_pending_totp` | neue Spalten `totp_pending` (versiegelt, eigener Kontext), `totp_pending_until` |
+| `factor_required` | Einstellung `two_factor_required` |
+| `passkeys_allowed` | neue Einstellung `passkeys_allowed` (Vorgabe an, wie heute) |
+| `passkeys_of`, `find_passkey`, `add_passkey`, `claim_counter`, `remove_passkey(s)` | Tabelle `passkeys` unverändert |
+| `user_handle` | `users.passkey_handle` |
+| `add_session`, `session_by_hash`, `touch_session`, `set_stage`, `sessions_of`, `end_session`, `end_everywhere` | `auth_sessions`; `address` = `ip`, Bezeichnung aus `user_agent` (`sessions.describe_browser`); Stufen `setup` und `codes` bleiben Werte der Spalte `stage` |
+| `device_key`, `renew_device_key` | neue Spalte `users.device_key` (zufällig, neu bei neuem Passwort, Sperre, Löschen) |
+| `picture_of`, `set_picture`, `remove_picture` | `avatar`, `avatar_at`, neue Spalte `avatar_source` |
+| Mail bei neuer Anmeldung je Person | `profile.notify_login` (fehlt = an), keine neue Spalte |
 
-`nexkonten.configure(AppConfig(app_name="nexdiary", setup_token=lambda: get_settings().setup_token,
-logger_name="nexdiary.auth"))`; der Einrichtungscode und `_setup_lock` (zwei Betreiber zugleich) bleiben erhalten.
+### `post`-Store (`services/post_store.py`, Vorlage nexnotes)
 
-## 4. Neue Spalten und Wanderung (Schritt `_v19_…`)
+`mail_settings` aus `smtp_*` (Passwort mit dem Schlüssel der App öffnen, `security_of` für `starttls`/`tls`/`none`),
+neu `smtp_sender_name`, `mail_last_*` (Einstellungen, Vorgabe leer), Outbox-Tabelle `mail_outbox`, Arbeiter jede Minute
+(`NEXDIARY_DISABLE_BACKGROUND` beachten). Was nur nexdiary mailt (Erinnerungen, Bescheid bei gelöstem Anbieter) bleibt
+in `mailer.py`.
 
-| Neu | Vorgabe | Bedeutung |
+## 4. Wanderung (nur ergänzend)
+
+| Neu | Vorgabe für den Bestand | Bedeutung |
 |---|---|---|
-| `users.email_confirmed` | `1` für jede vorhandene Adresse, danach `0` für Adressen, die nur dem Anbieter folgen (`sign_in = 'oidc'`) | Regel 2; Adressen aus Einladungen hat der Betreiber eingetippt, sie gelten heute für Reset-Mails |
-| `users.email_source` | `''`, für `sign_in = 'oidc'` mit Adresse `'provider'` | Herkunft (heute nicht gespeichert, aus dem Anmeldeweg ableitbar) |
-| `users.avatar_source` | `''` | vorhandene Bilder sind eigene |
+| `users.email_confirmed` | `1` (jede Bestandsadresse zählt, auch eine vom Anbieter: Entwurf „Bestand: Anbieteradresse“) | Anmelden, Passwort vergessen, Mitteilungen |
+| `users.email_proven` | `0` | nexdiary kannte keinen Link |
+| `users.email_source` | `''`, für `sign_in = 'oidc'` mit Adresse `'provider'` | Herkunft (aus dem Anmeldeweg abgeleitet) |
+| `users.avatar_source`, `offered_email`, `offered_email_provider`, `declined_email` | `''` | |
+| `users.device_key` | zufällig, beim Start für jede Zeile ohne Wert | Kennung bekannter Browser |
+| `users.totp_pending`, `totp_pending_until` | `''`, NULL | halb eingerichteter Authenticator |
+| `users.new_password_origin` (wie nexnotes) | `''` | „Der Betreiber hat dir einen Link geschickt“ bei der nächsten Anmeldung, „Diese Geräte haben noch Zugriff“ |
 | `invites.display_name` | `''` | |
-| Tabelle `email_changes` | leer | wartende Adresse |
-| Index auf `lower(email)` | nicht eindeutig | Doppel gibt es (Fixture `kim`/`lou`: zwei Einladungen genügen) |
+| `invites.mailed` | `0` | Einladung per Mail: Adresse beim Annehmen bewiesen (`proven`) |
+| `password_resets.origin` | `'self'` wenn `created_by` NULL, sonst `'operator'` | |
+| Tabellen `former_names`, `email_changes`, `setup_claims`, `failed_unknown`, `mail_outbox` | leer | |
+| Index `lower(name)` eindeutig | erst nach Zählen (`GROUP BY lower(name) HAVING count(*) > 1`); im Bestand kann es kein Doppel geben, ein Doppel bricht den Start trotzdem nie ab | |
+| Index `lower(email)` | **nicht** eindeutig | Doppel gibt es (`kim`/`lou`) |
+| Einstellung `two_factor_required` | auf einer Datenbank mit Konten **und ohne Zeile**: Zeile mit `true` schreiben, danach Vorgabe in `DEFAULTS` auf `False` | laufende Installationen behalten ihre Einstellung |
 
-Mit Aufzeichnung `tests/schema/v19.sql` und einer Probe gegen Schema 18 wie `migration_probe_v18.py`. Rückweg auf 0.12
-nur über die Sicherung vor dem Schritt (wie bei jedem Schema-Schritt in nexdiary).
+**Mechanismus.** Heute gibt es in nexdiary nur nummerierte Schritte (`db.MIGRATIONS`, `PRAGMA user_version`, Sicherung
+davor, Aufzeichnung in `tests/schema/`, Probe wie `tests/migration_probe_v18.py`); 0.12.0 verweigert eine Datenbank mit
+Schema 19. Für den Rückweg „eine Fassung lang“ (Entwurf, Bestand Regel 10) schlage ich vor, alles oben als `ADDITIONS`
+ohne neue Schemanummer zu bauen, wie nexpaper es seit 1.1.0 tut (`nexpaper/backend/app/db.py`: `ADDITIONS`,
+`ADDITIONS_ON`, Aufzeichnung unter `tests/schema/released/`): 0.12.0 startet dann weiter auf der Datenbank (es schreibt
+nur Namen klein, kennt die neuen Spalten nicht und lässt sie stehen). Geht das nicht, bleibt Schritt `_v19` mit
+Sicherung, und der Rückweg heißt „Sicherung vor dem Schritt einspielen“; dann gehört das in den Hinweis zur Fassung.
 
 ## 5. Routen
 
+**Feldnamen und Fehlerkennungen bleiben.** Antworten bekommen nur Felder dazu. **Keine Route fällt weg**, also auch
+keine 410: der Betreiber setzt in nexdiary schon heute kein Passwort selbst.
+
 | Route | Heute | Künftig |
 |---|---|---|
-| `POST /api/setup` | `name`, `password`, `language`, `code` | dazu `display_name` (Pflicht laut Entwurf, Frage 3), `email`, `password_confirm` |
-| `POST /api/auth/login` | `name` (64), `password`, `remember` | `name` auf 254; `resolve_login`; Sperre, bekannter Browser, Passkey bleiben App-Sache |
-| `POST /api/auth/forgot` | Name oder Adresse, 24 h, bis zu 5 Konten | `forgot`: 1 h, nur bestätigte eindeutige Adressen, per Name an die eigene Adresse auch bei Doppel |
-| `POST /api/accounts/{id}/reset-link` | 24 h | `reset_link` (24 h, gleich) |
-| `PUT /api/me/profile` | `display_name` | dazu `name`, `email`, `password` |
-| neu `GET/POST /api/email/{token}`, `DELETE /api/me/pending-email` | – | Bestätigungslink |
-| `POST /api/invites` | `days`, `email`, `send` | dazu `display_name` |
-| `POST /api/invite/{token}` | `name`, `password` | dazu `display_name`, `email`, `password_confirm` (das Formular von 0.12.0 geht weiter) |
-| neu `PUT /api/accounts/{id}/name`, `…/display-name`, `DELETE /api/accounts/{id}/email` | – | Betreiber |
+| `GET /api/setup` | `needs_setup`, `code_required`, `signed_in`, `version`, `min_password` | gleich |
+| `POST /api/setup` | `name`, `password`, `language`, `code` | `setup.setup`; dazu `display_name` (Pflicht; fehlt das Feld, nimmt die Route den Namen, wie bei alten Einladungen), `email`, `password_confirm` (nur geprüft, wenn geschickt); `language` bleibt angenommen und gilt als Sprache des Browsers |
+| `GET /api/auth/methods` | `password`, `providers`, `passkeys`, `forgot` | dazu `passkeys` nach dem neuen Schalter |
+| `POST /api/auth/login` | `name` (64), `password`, `remember` → Konto oder `{second_factor, totp, passkey}` | `name` bis 254; Bremse `BRAKE.claim(login.attempt_key(...), browser=sessions.known_mark(...))`, dann `login.authenticate(..., known_browser=…)`; Antworten unverändert; gesperrt nach richtigem Passwort `403 account_blocked`; `password_login_off` bleibt Sache der Route |
+| `POST /api/auth/login/totp`, `/cancel` | `code` | über `factor.finish_waiting` bzw. `check_code`; Cookie `nexdiary_2fa` bleibt |
+| `POST /api/auth/setup/done`, `/setup/codes` | Stufe `codes` | bleiben (Codes nach `factor.confirm_totp` → `show_codes`, dann `sessions.finish_setup`) |
+| `POST /api/auth/passkey/begin`, `/auth/passkey`, `/auth/passkeys*`, `/auth/passkeys/confirm/begin` | | über `nexkonten.passkeys`; Hinzufügen mit Passwort bzw. frischer Anmeldung; `confirm/begin` bleibt nexdiarys eigener Weg für „Hauptschlüssel sichern“ |
+| `POST /api/auth/forgot` | `name`, 202 `{"ok": true}`, ohne Mailserver 409 `reset_off` | `resets.forgot_in_background(..., later=notices.later, sender=brake.client_address(...))`; Link **1 Stunde**; Antwort und `reset_off` bleiben; 429 `too_many_attempts` ab der elften Anfrage eines Absenders |
+| `GET /api/reset/{token}` | `name`, `min_password` | `reset_state`; Felder bleiben |
+| `POST /api/reset/{token}` | `password` → **204** | `use_reset`; **bleibt 204** (der Test „Bestand“ prüft es). Was noch Zugriff hat, zeigt die App bei der nächsten Anmeldung (`GET /api/auth/access`, wie nexnotes) |
+| `POST /api/accounts/{id}/reset-link` | `current_password` → `{sent, email, link, expires_at}` | `resets.reset_link`; dazu `days` (1/7/30, ab Werk 1) und `send`; **auch für gesperrte Konten** (Sperre bleibt); Mail nur an eine Adresse, die zählt; Link ohne öffentliche Adresse über `request_base` |
+| `PUT /api/me/profile` | `display_name` | dazu `name`, `email`, `password` (ein Knopf Speichern; Benutzername und E-Mail nur mit Passwort bzw. frischer Anmeldung). Antwort `account_view`. Der Test „Bestand“ schickt `{"display_name": "", "name": …, "password": …}` |
+| neu `POST /api/me/email/resend`, `DELETE /api/me/email/pending`, `GET/POST /api/email/{token}` | – | Bestätigungslink (Pfade wie nexnotes) |
+| neu `POST /api/oidc/me/address`, `DELETE /api/oidc/me/address` (wie nexnotes) | – | angebotene Anbieteradresse übernehmen (`take_offered_email`, mit Passwort) bzw. „Nein, danke“ (`dismiss_offered_email`) |
+| `PUT /api/me/preferences` (`notify_login`) | Schalter unter „Erinnerungen“ | bleibt (der Schalter sitzt künftig unter Sicherheit und schreibt weiter `notify_login`); `PUT /api/me/new-sign-in-mail` wie nexnotes darf dazukommen |
+| `GET /api/auth/me` | Konto, `mail`, `session_stage`, … | dazu `email_confirmed`, `email_pending`, `offered_email`, `offered_email_provider`, `factor_state`, `second_factor_off`, `former_name` |
+| `GET /api/auth/sessions`, `DELETE /api/auth/sessions/{uid}`, `POST /api/auth/logout-all` | | über `sessions.listing`/`sign_out`/`sign_out_everywhere`; Felder bleiben, `device` heißt „Browser auf System“ |
+| neu `GET /api/auth/access`, `POST /api/auth/access/disconnect`, `POST /api/auth/access/seen` | – | „Diese Geräte haben noch Zugriff“, „Alle trennen“ |
+| `PUT /api/auth/password`, `POST /api/auth/totp/*` | | Bestätigen über das Modul (Bremse `confirm:`), `disable_totp`, `new_codes` |
+| `POST /api/invites` | `days`, `email`, `send` | dazu `display_name`; `invite_values(..., request_base=…)`; Mail nur mit öffentlicher Adresse (wie heute, `public_url_missing`) |
+| `GET /api/invites` | offene | **auch abgelaufene** (Feld `expired`), dazu `display_name` |
+| `GET /api/invite/{token}` | `min_password`, `signed_in_as` | dazu `display_name`, `name` (Vorschlag), `email` aus `invite_form` |
+| `POST /api/invite/{token}` | `name`, `password` | `accept_invite`; dazu `display_name`, `email`, `password_confirm`; fehlt `display_name`, ist es die Anfrage von 0.12.0: `older_request=True`, Adresse aus der Einladung |
+| `GET /api/accounts` | Konto ohne `profile`, `locked`, `blocked`, `has_password`, `providers` | dazu `email_confirmed`, `email_duplicate`, `pending_email`, `self` |
+| neu `PUT /api/accounts/{id}/name`, `PUT /api/accounts/{id}/display-name`, `DELETE /api/accounts/{id}/email` | – | Betreiber, eigenes Passwort (Pfade wie nexnotes) |
+| `DELETE /api/accounts/{id}`, `block`, `unblock`, `role`, `totp/reset` | `current_password` | bleiben; Faktor-Rücksetzen über `factor.reset_overview`/`operator_reset` mit `disconnect_devices`, `remove_passkeys`; Übersicht `GET /api/accounts/{id}/totp/reset` (wie nexnotes) |
+| `POST /api/accounts/{id}/sign-out` | ohne Passwort | bleibt ohne Passwort (Modul: Rückfrage `ask`) |
+| `PUT /api/accounts/{id}/permissions` | `ai_allowed`, `immich_allowed` | unverändert (Haken ohne Rückfrage) |
+| `GET/PUT /api/settings` | | dazu `passkeys_allowed`, `smtp_sender_name`, `mail_last_*` |
+| `GET /api/v1/me` | `name`, `display_name`, `level`, `version` | dazu `id` |
+| `python -m app.reset_link <name>` | Name | bleibt als Befehl (Name und Aufruf stehen im README), ruft `resets.server_reset_link`; nimmt Benutzername oder E-Mail, ohne Argument die Liste; `--days 1/7/30` |
 
-## 6. Oberfläche
+**Alte Fehlerkennungen** (`OLD_CODES` an `AppConfig.error_codes`, im Frontend `accountErrorKey(code, …)` zurück):
+`username_invalid` → `invalid_account_name`, `username_taken` → `name_taken`, `email_invalid` → `invalid_email`,
+`fresh_sign_in_needed` → `sign_in_again`. Bleiben unverändert: `wrong_credentials`, `wrong_password`,
+`setup_code_wrong`, `already_set_up`, `invite_invalid`, `reset_invalid`, `reset_off`, `invalid_days`,
+`display_name_taken`, `password_too_short`, `password_login_off`, `account_blocked`, `use_account_page`,
+`too_many_attempts`. `display_name_invalid` und `display_name_too_long` kommen nicht mehr vor (das Modul bereinigt
+Unsichtbares und kürzt). Neu vom Modul: `invite_expired`, `reset_expired`, `email_link_*`, `email_taken`,
+`display_name_empty`, Teil-2-Kennungen.
 
-Vorbild nexnotes, nur vorhandene Bausteine (`AuthFrame`, `Primary`, `Problem`, `Or`, `Remember`, `Input`, `Card`,
-`Button`, `Feedback`, `ProviderButtons`, Dialog der Kontenliste). Kein neuer Baustein.
+## 6. Teil 2 gegen den heutigen Stand
+
+| Teil | Heute in nexdiary | Mit dem Modul | Sichtbar anders |
+|---|---|---|---|
+| **Zweiter Faktor** | Pflicht für Passwort-Konten, ab Werk an, Schalter „Zweiten Faktor verlangen“ (Ausschalten mit Passwort); Konten nur über Anbieter nie gezwungen; Anbieter mit „prüft selbst“ | `factor` mit Schalter `factor_required` = `two_factor_required`; **Bestand behält seinen Wert** (Abschnitt 4), neue Installationen aus; Passkey zählt als zweiter Faktor (heute schon); Codes werden beim Anmelden sofort gezeigt (heute schon, Stufe `codes`); halb eingerichteter Authenticator überlebt einen Neustart; Betreiber-Rücksetzen mit Haken „Passkeys auch entfernen“ und „Geräte auch trennen“ | neue Installation verlangt keinen Faktor; Hinweis am Schalter `account.factorRequiredSwitchHint`; Nothammer `NEXDIARY_SECOND_FACTOR_OFF` neu (Warnung beim Start, Hinweis in „Mein Konto“) |
+| **Passkeys** | immer erlaubt | Schalter „Passkeys erlaubt“ (ab Werk an), Hinzufügen nur mit Passwort bzw. frischer Anmeldung (**5 statt 10 Minuten**) | ein Schalter mehr |
+| **Sitzungen** | Liste mit Abmelden je Eintrag, „Angemeldet bleiben“ (30 Tage gleitend, sonst 12 h), „Überall abmelden“ (Browser) | `sessions`; Liste „Angemeldete Geräte“, „Überall sonst abmelden“ (Browser; gekoppelte Geräte gibt es nicht) | Wortlaute |
+| **Bekannter Browser** | Cookie `nexdiary_device` mit Konto-ID im Klartext (signiert) | `sessions.mark`/`known_mark` mit `device_key`; das alte Format über `older=` **eine Fassung lang** lesen (sonst gälte jeder Browser als neu: Mail „Neue Anmeldung“ und Sperre ohne Ausnahme) | nichts |
+| **Bremse** | je Absender 5 frei (eigene Regel hinter unbekanntem Proxy), Sperre am Konto nach 5 | `brake.BRAKE`: Absender 30 frei, Konto oder Eingabe 5 frei, dann 5 s verdoppelt; Türen `confirm:`, `code:`, `mail:`, `forgot:`; Sperre am Konto nach **10** (Entwurf), 15 Minuten. `deps.address_guard`/`reauth_*` fallen weg bzw. zählen an den Türen des Modules. „Einladung mit belegtem Namen“ (`invite-name:`, 8) und Einladungsmails je Stunde (`invite-mail:`) bleiben App-Bremsen | mehr Versuche je Absender, eine Sperre erst nach 10 |
+| **Mail** | `mailer.py`, nur englisch, sofort | `post`: Outbox mit Wiederholung, Absendername, Warnung ohne Verschlüsselung, Text und HTML mit Logo, Sprache des Kontos (DE/EN/FR). **Ausnahme „Passwort vergessen“:** sofort im Hintergrund über `mailer._send` (Test „Bestand“; der Link fällt bei einem Fehler weg, wie das Modul es will) | Mails deutsch, englisch oder französisch, mit Logo |
+| **Mail bei neuer Anmeldung** | Mail **und Web Push**, Schalter unter „Erinnerungen“ | Mail über `post` (`new_sign_in`, „Browser auf System“); Web Push bleibt nexdiarys Zusatz am selben Schalter; Schalter wandert unter **Sicherheit** (`SECTIONS.security`) | Ort des Schalters |
+| **Profilbilder** | WebP quadratisch, alle Angemeldeten sehen sie | `avatars` (WebP 256, Grenzen, zwei Decoder), Bilder von 0.12.0 bleiben; Anbieterbild nur ohne Bild (oidc 1.1.0) | neues Bild 256 px |
+| **Notfallbefehl** | `python -m app.reset_link <name>` | gleicher Aufruf, `server_reset_link` (`origin = server`) | nimmt auch eine E-Mail |
+
+## 7. Oberfläche aus dem Bausatz `ui`
+
+`python bauplaene/ui/tools/sync.py copy` nach `frontend/src/vendor/nexui/`, `konten`/`post`/`oidc` nach
+`frontend/src/vendor/…`. CSS-Variablen `--nexui-*` (auch `--nexui-avatar-saturation`, `-lightness`, `-text`) aus den
+Tokens von `index.css`, **je Palette hell und dunkel** (fünf Akzente). Knöpfe der Kontoseiten nur über einen Helfer aus
+`BUTTONS` (wie nexnotes `AccountButton`). i18next: `defaultVariables: { ...oidcVariables('nexdiary'),
+...kontenVariables('nexdiary') }`, `postVariables`. vitest-Vorlagen `nexkonten.test.ts`, `nexpost.test.ts`,
+`nexui.test.tsx` mit `APP_RENDER`, `APP_PAGES`, `APP_CAPS`, `APP_OWN`; `@testing-library/dom`, jsdom.
+`screenFields('login', { autoComplete: { login: 'username webauthn' } })` hält den Passkey-Vorschlag des Browsers.
 
 | Bildschirm | Heute | Künftig | Sichtbar anders |
 |---|---|---|---|
-| **Ersteinrichtung** | Code, „Name“, Passwort | Code, Anzeigename, **Benutzername**, **E-Mail**, Passwort, **Passwort wiederholen**, Sprache; danach zweiter Faktor wie heute | vier Felder mehr |
-| **Anmelden** | „Name“ (`username webauthn`), Passwort, Angemeldet bleiben, Passwort vergessen?, Passkey | „Benutzername oder E-Mail“ (`autoComplete` bleibt `username webauthn`), sonst gleich | Beschriftung |
-| **Passwort vergessen** | „Name oder Mailadresse“ | „Benutzername oder E-Mail“; Antwort `account.forgotSent` | Wortlaut |
-| **Neues Passwort** | Passwort zweimal, Satz mit Name, „Dein zweiter Faktor bleibt.“ | gleich, Satz nennt den Benutzernamen | nichts |
-| **Einladung annehmen** | „Name“, Passwort | Anzeigename, **Benutzername**, **E-Mail**, Passwort zweimal; Anbieter | drei Felder mehr |
-| **Profil** | Anzeigename; Name, Rolle, E-Mail nur lesend | Anzeigename, **Benutzername**, **E-Mail** als Felder (wartend mit „Zurücknehmen“), Passwortdialog beim Ändern | Name und E-Mail werden Felder |
-| **Konten** | `display_name || name`, Name klein; Menü mit Reset-Link | darunter „Benutzername · E-Mail“, Hinweis doppelte Adresse; Menü dazu Benutzername/Anzeigename ändern, Adresse entfernen; Einladen dazu Anzeigename | neue Menüpunkte |
+| **Einrichtung** | Code, „Name“, Passwort | `SETUP_PAGE`: Code, Anzeigename, Benutzername (folgt), E-Mail, Passwort, Passwort wiederholen; keine Sprache; danach Faktor, falls verlangt | vier Felder mehr, Untertitel aus dem Modul |
+| **Anmelden** | „Name“, Passwort, Angemeldet bleiben, Passwort vergessen?, Passkey | „Benutzername oder E-Mail“, Passwort, „Angemeldet bleiben“, `account.forgot`, „Mit Passkey anmelden“, „oder“, Anbieter; Fehler `account.wrong` | Beschriftung, Fehlertext |
+| **Code** | eigener Schritt | gleich; Dialog „Sitzung abgelaufen“ nach `sessionExpiredParts` | nichts |
+| **Passwort vergessen** | „Name oder Mailadresse“ | „Benutzername oder E-Mail“, `account.forgotSent`; ohne Mailserver `account.forgotNoMail` | Wortlaute, Link 1 Stunde |
+| **Neues Passwort** | zwei Felder, Satz mit Name, „Dein zweiter Faktor bleibt.“ | gleich, Passwort wiederholen | nichts |
+| **Einladung** | „Name“, Passwort | Anzeigename, Benutzername (Vorschlag), E-Mail, Passwort zweimal, „oder“, Anbieter | drei Felder mehr |
+| **Adresse bestätigen** | – | neue Seite `/email/:token` (wie nexnotes `EmailPage`) | neu |
+| **Profil** (Reiter Profil) | Bild, Anzeigename; Name, Rolle, E-Mail nur lesend | `PAGES.profile`: Bild („Profilbild hochladen“), Anzeigename, Benutzername (mit Regeln, früherer Name klein), E-Mail (wartend mit „Link nochmal schicken“/„Zurücknehmen“), angebotene Adresse, Sprache, Rolle klein; **ein Knopf Speichern**, Passwort-Rückfrage bei Benutzername oder E-Mail | Benutzername und E-Mail werden Felder |
+| **Sicherheit** (Reiter Sicherheit) | Faktor, Passkeys, Passwort, Anbieter, Geräte | `PAGES.security`: Passwort, Zweiter Faktor („An“/„Aus“), Wiederherstellungscodes, Passkeys, „Angemeldete Geräte“ mit „Überall sonst abmelden“, „Mail bei neuer Anmeldung“; danach nexdiarys eigene Teile (Anbieter) über `pageOrder` | Reihenfolge, Wortlaute |
+| **Kontenliste** | Liste mit Drei-Punkte-Menü | Abschnitt 8 | ganz neu |
+| **Einladen** | Gültig für, Mailadresse, Senden | `INVITE_DIALOG`: E-Mail, Anzeigename, Gültigkeit, „Per Mail senden“ nur mit Mailserver und Adresse, danach der Link | ein Feld mehr |
 
-## 7. Passwort vergessen
+Wortlaute: Namensraum `account` und `mail` aus den Modulen (DE/EN/FR; nexdiary liefert heute DE/EN, Französisch kommt
+für diese Teile mit). Alte Schlüssel (`auth.name*`, `auth.forgot.label`, `me.profile.name`, `server.confirm.*` der
+Kontenliste, `server.newPassword`, `server.givePassword`, `invite.*` …) fallen weg, sobald nichts sie mehr liest.
 
-nexdiary hat beide Wege schon. Was sich ändert: Link per Mail **1 Stunde statt 24**, eine Adresse erreicht **nur noch
-ein Konto** (bestätigt und eindeutig; heute bis zu fünf), per Name geht der Link weiter an die eigene Adresse. Der
-Befehl auf dem Server bleibt (Lücke N10). Der zweite Faktor bleibt bei jedem Weg; die Datenschlüssel bleiben
-(geprüft).
+## 8. Kontenliste nach konten 0.3.9
 
-## 8. Test „Bestand“
+Aufbau aus `ACCOUNT_LIST`, `MANAGE_DIALOG`, `accountActions`, `ACCOUNT_FACTS`, `INVITE_DIALOG`, `RESET_LINK_DIALOG`,
+`OPEN_INVITES` mit `Card`, `Rows`, `Row` (`lead`/`sub`), `Avatar`, `Badge`, `Dialog`, `Facts`, `ButtonGroup`,
+`CheckboxRow`, `ConfirmDialog`. Keine Tabelle, kein Drei-Punkte-Menü.
 
-`backend/tests/test_bestand.py` mit `backend/tests/bestand/bestand-0.12.0.sql.gz` (gebaut von 0.12.0 mit
-`tests/bestand/bauen.py`, Beschreibung in `bestand-0.12.0.json`; der Hauptschlüssel folgt aus `fixture_key()` wie in
-`fixtures/v17`, kein Schlüssel im Repo; `PRAGMA user_version` steht im JSON, weil ein SQL-Abzug es nicht trägt). Der
-Test legt den Schlüssel der Fixture an die Stelle des Testlaufs und danach den alten zurück. Start:
+**Schalter** (`AccountCaps`, nach dem Umbau):
+
+| `rename` | `roles` | `emailRemove` | `resetLink` | `factorReset` | `signOut` | `unlink` | `blocking` | `remove` | `restore` |
+|---|---|---|---|---|---|---|---|---|---|
+| ✓ (neu) | ✓ | ✓ (neu) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+
+(Die Tabelle in `konten/README.md`, „Was ist neu in 0.3.9“, nennt den Stand vor dem Umbau.)
+
+**`ListedAccount`** aus `GET /api/accounts`: `id`, `username` = `name`, `displayName`, `email`, `emailConfirmed`,
+`emailDuplicate`, `operator` = `role == 'operator'`, `self`, `hasPassword` = `has_password`, `authenticator` =
+`totp`, `passkeys`, `providers` (aus `providers`), `blocked`, `blockedAt`, `locked`, `lastSeenAt`, `picture` = Adresse
+des Bilds mit `?v=`; `deletedAt`/`purgeAt` gibt es nicht.
+
+**Heute → künftig, nichts geht verloren:**
+
+| Heute | Künftig |
+|---|---|
+| Zeile: Bild, Anzeigename, Name klein daneben, „Rolle · Anmeldung · mit zweitem Faktor · gesperrt · vorübergehend gesperrt“, Anbieter-Marken | Zeile: Bild, Anzeigename, Marken (Betreiber, Du, Zweiter Faktor, Gesperrt, Vorübergehend gesperrt, Adresse doppelt, je Anbieter), klein „Benutzername · E-Mail“; Rolle und Anmeldeweg als Angaben im Fenster |
+| Knopf „Link zum Zurücksetzen schicken“ / „Link für ein Passwort schicken“ (Konto nur über Anbieter) | „Zugang“: `account.resetLink` mit `RESET_LINK_DIALOG` (Gültigkeit 1/7/30, ab Werk 1 Tag; per Mail oder einmal gezeigt); für Konten ohne Passwort heißt es ein erstes Passwort (nur bei Passwort-Anmeldung an) |
+| Menü: Rolle, Verknüpfung lösen je Anbieter, Zweiten Faktor entfernen (nur mit Faktor), Überall abmelden, Sperren/Entsperren, Konto löschen | Knöpfe aus `accountActions` in Ändern/Zugang/Beenden; „Zweiten Faktor zurücksetzen“ mit `factorResetParts` (Passkeys auch entfernen, Geräte auch trennen) |
+| Haken „KI erlaubt“, „Immich erlaubt“ unter jeder Zeile, sofort gespeichert | `OwnCheck` in **Rechte** (`ai_allowed`, `immich_allowed`), sofort gespeichert, ohne Rückfrage; Satz `server.permissionsHint` als Hinweis der eigenen Karte unten |
+| – | neu: „Anzeigenamen ändern“, „Benutzernamen ändern“, „Adresse entfernen“ (Ändern) |
+| Am eigenen Konto: keine Knöpfe, aber die Haken | `NOT_ON_SELF` (Rolle, Sperren, Löschen, Passwort-Link, Faktor zurücksetzen); Haken auch am eigenen Konto |
+| Rückfragen: eigenes Passwort für alles außer „Überall abmelden“ | `MANAGE_CONFIRM`: Passwort für alles, was ändert oder beendet; „Überall abmelden“ und „Einladung zurücknehmen“ nur Rückfrage; Haken sofort |
+| Löschen: „Das Konto wird mit allem gelöscht … lässt sich nicht zurückholen“ | `account.askRemove`, dann `removeLines(CAPS)` → „Das lässt sich nicht rückgängig machen.“ Lösch-Zahlen hat nexdiary heute keine (Frage 2) |
+| Offene Einladungen unter der Liste, „Zurücknehmen“ ohne Rückfrage | `OPEN_INVITES`: Adresse, „Gilt bis“ bzw. „Abgelaufen“ (abgelaufene bleiben sichtbar), „Zurücknehmen“ mit Rückfrage |
+| Karte „Speicher je Person“ (`StorageCard`) unter der Liste | bleibt eigene Karte unter den Karten des Moduls |
+| Satz „Als Betreiber verwaltest du Konten, aber du siehst keine Einträge …“ (`server.accountsHint`) | Untertitel der Liste ist jetzt `account.accountsCount`; der Satz kommt in eine eigene kleine Karte (oder als Text der Speicher-Karte) unter der Liste |
+
+Eigene Angaben (`FactShown`) hat nexdiary keine. Der Satz zum Faktor-Rücksetzen („Für ein verlorenes Handy …, die
+Person bekommt Bescheid“) wird durch `factorResetHint` des Moduls ersetzt; der Bescheid per Web Push bleibt
+nexdiarys Zusatz.
+
+## 9. Verschlüsselung
+
+Unverändert: Hauptschlüssel (`keys/master.key` bzw. `NEXDIARY_MASTER_KEY_FILE`), Datenschlüssel je Person in
+`user_keys`, Felder mit AAD aus ID, Tabelle, Spalte, Zeile. Weder Name noch Passwort gehen in einen Schlüssel. Folgen:
+`set_password` (Link vom Betreiber, Link per Mail, Notfallbefehl) und `set_username` fassen `user_keys` nicht an;
+`add_account` legt keinen Datenschlüssel an. Konto löschen entfernt den Datenschlüssel weiter endgültig (CASCADE,
+`vault.shred_leftovers`). Der Test „Bestand“ prüft: jede versiegelte Seite öffnet sich nach dem Start, nach beiden
+Arten Link und nach dem Umbenennen, und der geteilte Tag öffnet sich für Erika.
+
+## 10. Test „Bestand“
+
+`backend/tests/test_bestand.py` mit `tests/bestand/bestand-0.12.0.sql.gz` und `bestand-0.12.0.json` (gebaut von 0.12.0,
+Hauptschlüssel aus `fixture_key()`, nie im Repo). Start:
 
     cd backend && .venv/Scripts/python -m pytest tests/test_bestand.py -q
 
-Konten (alle Passwort-Konten mit zweitem Faktor, wie der Betreiber es ab Werk verlangt): `betrieb` (Einrichtung mit
-Code, eine Seite), `jonas` (Adresse aus der Einladung, zwei Seiten, eine mit Erika geteilt, API-Token, offener Link
-per Mail), `erika-muster` (ohne Adresse, eine Seite, offene Sitzung, offener Link des Betreibers), `kim`/`lou`
-(dieselbe Adresse aus zwei Einladungen), `robin.sso` (nur Anbieter, eine Seite), `gesperrt` (vom Betreiber), offene
-Einladung (30 Tage).
+Prüft (grün heute): Start ergänzt nur (Spalten, Zeilen in `users`, `auth_sessions`, `invites`, `password_resets`,
+`oidc_links`, `api_tokens`, `days`, `shares`, `user_keys`, Schema nicht kleiner); Konten wie vorher; Anmelden mit Name
+(auch groß), Passwort und Code; Wiederherstellungscode; falsches Passwort `401`, gesperrt `401` oder `403`; Anbieter;
+offene Sitzung; API-Token; jede versiegelte Seite; geteilter Tag; Link des Betreibers und Link per Mail (je `204`) ohne
+Verlust; offene Einladung mit dem Formular von 0.12.0 (`name`, `password`, Adresse aus der Einladung); „Passwort
+vergessen“ mit eindeutiger Adresse (groß geschrieben) und per Name bei doppelter Adresse; doppelte Adresse meldet
+niemanden an.
 
-Geprüft (25 grün): Start ergänzt nur (Schema gleich oder höher); Konten wie vorher; Anmelden mit Name (auch groß),
-Passwort und Code; Wiederherstellungscode; falsches Passwort und Gesperrte bleiben draußen; Anbieter; Sitzung;
-API-Token; **jede versiegelte Seite öffnet sich**; der **geteilte Tag** öffnet sich für Erika; **Link des Betreibers
-und Link per Mail geben ein neues Passwort, und die Seiten (auch der geteilte Tag) bleiben lesbar**; offene Einladung
-mit dem Formular von 0.12.0; „Passwort vergessen“ mit eindeutiger Adresse und per Name auch bei doppelter Adresse;
-doppelte Adresse meldet niemanden an.
+Strikte `xfail` (`KOMMT`), die mit dem Umbau grün werden und deren Marker dann weg müssen: Anmelden mit eindeutiger
+Adresse; doppelte Adresse bekommt keinen Link; umbenanntes Konto behält Tagebuch und Freigaben
+(`PUT /api/me/profile` mit `name` und `password`).
 
-Strikte `xfail` (3): Anmelden mit eindeutiger Adresse; eine doppelte Adresse bekommt **keinen** Link mehr (heute geht
-er an beide); ein umbenanntes Konto behält sein Tagebuch und seine Freigaben.
+Was er festlegt (Abschnitt 0, Punkt 1): Namen `security.brake`, `services.brakes`, `totp.forget`, `totp.code_at`,
+`mailer._send`, Spalte `totp_last_step`, Routen und Felder von 0.12.0, Antwort `{"second_factor": …}` beim Anmelden,
+`204` beim Einlösen. **Nichts in der Datei wird angepasst**, nur die `KOMMT`-Marker gehen.
 
-Gegen neun Mutationen geprüft, jede Rückgabecode 1 (Skript im Scratchpad `mut_nexdiary.py`):
-
-| Mutation | rot in |
-|---|---|
-| Name mit Groß/Klein verglichen | Anmelden groß |
-| ein Rücksetzen wirft den Datenschlüssel weg | Seiten nach Link des Betreibers und per Mail |
-| Start beendet Sitzungen / löscht Freigaben / löscht offene Links / löscht API-Tokens | Start ergänzt nur und die jeweiligen Wege |
-| Gesperrte kommen herein | Gesperrte bleiben draußen |
-| „Passwort vergessen“ nur per Name | eindeutige Adresse |
-| Regel 3 vorab gebaut | das strikte `xfail` wird rot, wie es soll |
-
-Vor dem Aufspielen dieselbe Probe auf einer **Kopie** der Live-Datenbank mit ihrem Hauptschlüssel (Regel 11):
-doppelte Adressen zählen (`SELECT lower(email), count(*) FROM users WHERE email <> '' GROUP BY 1 HAVING count(*) > 1`).
-Bei nexdiary wahrscheinlich, weil Einladungen Adressen nie gegen andere Konten prüfen.
-
-## 9. Risiken
-
-1. **Doppelte Adressen** entstehen heute leicht (zwei Einladungen); nach dem Umbau findet eine solche Adresse kein
-   Konto mehr, beim Anmelden nicht und bei „Passwort vergessen“ nicht. Wer bisher den Link per Adresse bekam, muss den
-   Namen nehmen.
-2. **Link per Mail nur noch eine Stunde** (heute 24): sichtbare Änderung, in den Hinweis zur Fassung.
-3. **Zweiter Faktor**: Das Modul legt Konten an, die Sitzung macht die App; vergisst eine Route `auth.start`, käme ein
-   Konto ohne Faktor in die volle Sitzung. Test je Weg (Einrichtung, Einladung, Reset).
-4. **Hauptschlüssel**: Der Test „Bestand“ auf der Kopie braucht den echten Schlüssel der Instanz; er gehört nie in
-   eine Datei des Repos.
-5. Wie nexnotes: Bremse am Konto, Feldlänge, Fehlerkennungen, Mailtexte.
-
-## 10. Offene Fragen
-
-1. „Passwort vergessen“: 1 Stunde wie überall, oder bleibt nexdiary bei 24?
-2. Befehl auf dem Server (`reset_link`): bleibt er? Dann braucht das Modul einen Weg ohne Handelnden (N10).
-3. Einrichtung: Anzeigename Pflicht (Entwurf), heute gibt es ihn dort gar nicht.
-4. Wie nexnotes: Betreiber nur über Anbieter (heute ohne jede Nachfrage), Gültigkeit 1/7/30 Tage für Einladungen.
-5. Sollen API-Tokens, Passkeys und Push-Geräte bei einem neuen Passwort enden (heute nein)?
+Vor dem Aufspielen dieselbe Probe auf einer **Kopie** der Live-Datenbank samt ihrem Hauptschlüssel, nie auf der
+laufenden: doppelte Adressen zählen (`SELECT lower(email), count(*) FROM users WHERE email <> '' GROUP BY 1 HAVING
+count(*) > 1`), Namen ohne Groß/Klein zählen, ob `two_factor_required` eine Zeile hat.
 
 ## 11. Reihenfolge beim Bau
 
-1. `nexkonten` und `nexoidc` 1.1.0 per `sync.py`, Vertragstests grün.
-2. Schema-Schritt 19 mit Aufzeichnung und Probe; `services/konten_store.py`.
-3. Login, Einrichtung, Einladung, „Passwort vergessen“ und Link über das Modul, je mit Sitzungsstufe des zweiten
-   Faktors; `xfail` für Adresse und Regel 3 weg.
-4. Profil (Benutzername, Adresse mit Bestätigung), Betreiberaktionen; letztes `xfail` weg.
-5. Oberfläche nach Abschnitt 6 zeigen und abnehmen lassen.
+1. Module kopieren (`sync.py copy` für `konten`, `oidc`, `post`, `ui`), `requirements.txt` (`httpx==0.28.1`, Pillow
+   ≥ 12, `webauthn==3.0.1`), `check`.
+2. Wanderung (Abschnitt 4) mit Aufzeichnung, Store-Adapter, Vertragsadapter `tests/nexkonten_adapter.py` und
+   `nexpost_adapter.py` (Vorlage nexnotes; `blocking=True`, `required_second_factor=True`, `reusable_invites=False`,
+   `legacy()` mit der Datenbank von 0.12.0), Vertragstests grün.
+3. Anmelden, Code, Passkey, Einrichtung, Einladung, „Passwort vergessen“, Links, Notfallbefehl über das Modul, je mit
+   Sitzungsstufe des zweiten Faktors; Hüllen für die Namen des Tests „Bestand“; `KOMMT` für Adresse und Regel 3 weg.
+4. Profil (Benutzername, Adresse mit Bestätigung, angebotene Adresse), Sicherheit, Betreiber-Routen; letztes `KOMMT` weg.
+5. `post` (Outbox, Arbeiter, Mailserver-Karte), OIDC 1.1.0 (`clean_name`, `name_taken`, Anzeigename, Bild im Faden,
+   `provider_email`).
+6. Oberfläche aus `ui` (Abschnitte 7 und 8), Playwright-Texte anpassen (nicht ausführen), `npm run lint`.
+7. README: `NEXDIARY_SECOND_FACTOR_OFF`, `NEXDIARY_SETUP_TOKEN` mindestens 16 Zeichen, Anmelden mit E-Mail, Link 1 Stunde.
 
-## 12. Passt das Modul?
+## 12. Risiken
 
-Lücken der Vorlagen, geprüft für nexdiary:
+1. **Bestand-Test über App-Namen** (Abschnitt 0): Wer `mailer._send`, `security.brake`, `services.brakes` oder
+   `totp_last_step` wegräumt, macht ihn rot, ohne dass am Verhalten etwas falsch wäre.
+2. **Zweiter Faktor:** fehlt die Zeile `two_factor_required` beim Bestand und wechselt die Vorgabe, verlangt eine
+   laufende Installation plötzlich keinen Faktor mehr. Eigener Test auf einer Datenbank ohne die Zeile.
+3. **Bekannter Browser:** ohne `older=` gälte nach dem Update jeder Browser als neu (Mail „Neue Anmeldung“ an alle,
+   Sperre trifft auch den Besitzer).
+4. **Doppelte Adressen** finden kein Konto mehr; wer bisher den Link per Adresse bekam, nimmt den Benutzernamen.
+5. **Link per Mail nur noch eine Stunde** (heute 24); in den Hinweis zur Fassung.
+6. **Sitzungsstufen:** jede Route, die eine Sitzung startet (Einrichtung, Einladung, Link, Anbieter), richtet sich nach
+   `next`; vergisst eine die Stufe, käme ein Konto ohne Faktor in die volle Sitzung. Test je Weg.
+7. **Hauptschlüssel:** die Probe auf der Kopie braucht den echten Schlüssel; er gehört nie in eine Datei des Repos.
 
-| | nexdiary |
+## 13. Was sich gegenüber dem Plan vom 24.11. geändert hat
+
+| Damals offen oder anders | Jetzt |
 |---|---|
-| L1 Betreiber ohne Passwort | **betroffen, stärker**: `confirm_operator` fragt ihn gar nicht |
-| L2 Sperre und Fehlversuche am Konto, bekannter Browser, eine Prüfung je Konto | **betroffen** (5 Fehlversuche) |
-| L3 Gültigkeit 1/7/30 | **betroffen** für Einladungen; Reset-Link schon 24 h fest |
-| L5 gelöschte Konten belegen ihren Namen | **nicht betroffen**: endgültiges Löschen, Name sofort frei, nichts hängt am Namen |
-| L6 „bestätigt“ und „Herkunft“ unabhängig | betroffen, aber einfach: beide Spalten neu |
-| L7 was `end_sessions` beendet | **betroffen**: nur Browser heute; API-Tokens, Passkeys, Push bleiben; wartende 2FA-Anmeldungen müssen mit weg |
-| L8 alte Namen als Alias | **nicht betroffen** |
-| R7 Einrichtungscode aus `.env` | betroffen |
-| R10 Fehlerkennungen | betroffen (`invalid_account_name`, `name_taken`, `invalid_email`, `display_name_taken`, `display_name_invalid`) |
+| N1 Anzeigename eindeutig | im Modul (`display_name_taken`, `display_key`), Code `display_name_taken` |
+| N2 Anmeldefeld 254, `autoComplete` mit `webauthn` | im Modul (254; `screenFields(…, { autoComplete })`) |
+| N10 Link ohne Handelnden | `server_reset_link`, `origin = server` |
+| N11 Sitzungsstufe nach Einrichtung, Einladung, Link | `next` aus `common.next_step` |
+| N12 „Passwort vergessen“ 24 h | entschieden: 1 Stunde; Betreiber-Link und Einladung 1/7/30 wählbar |
+| L5 „Name sofort frei“ | entschieden: alte Namen für immer reserviert, auch gelöschter Konten |
+| Betreiber ohne Passwort wird nicht gefragt | frische Anmeldung beim Anbieter, höchstens 5 Minuten |
+| Bestandsadresse vom Anbieter | zählt (Entwurf „Bestand“), Herkunft getrennt |
+| Teil 2 | ganz neu in diesem Plan (Abschnitt 6) |
+| Kontenliste, Bausatz `ui` | ganz neu (Abschnitte 7, 8) |
+| Neues Passwort beendet auch API-Tokens? | entschieden: nein; „Diese Geräte haben noch Zugriff“ mit „Alle trennen“ |
 
-Neu oder hier bestätigt:
+## 14. Funde am Modul (nicht hier behoben)
 
-| | Was nexdiary braucht | Was die Schnittstelle hergibt | Vorschlag |
-|---|---|---|---|
-| **N1** | Anzeigename ≠ fremder Benutzername/Anzeigename (NFKC, ohne Groß/Klein), Fehler `display_name_taken`; umgekehrt auch beim Benutzernamen; **wie nexlore** | keine Eindeutigkeit, kein Code | Store-Haken `display_name_taken(name, except_id)`, Code `display_name_taken` |
-| **N2** | Anmeldefeld 254 Zeichen (heute 64); `autoComplete="username webauthn"` muss bleiben dürfen | nichts zur Länge; `SCREENS` nennt `autocomplete="username"` | Länge in den Vertrag; `autoComplete` darf ein App-Zusatz (`webauthn`) ergänzen |
-| **N10** | **Link ohne Handelnden** (Befehl auf dem Server, wenn der einzige Betreiber sein Passwort vergaß); heute `created_by` NULL wie „selbst angefordert“ | `reset_link` verlangt `actor_id` und Passwort; `forgot` nur mit Mailserver | Funktion `server_reset_link(store, account_id)` mit eigener Kennung im Reset (`created_by` = Kennung „Server“), oder im Vertrag erlauben, dass die App `store.start_reset` direkt ruft |
-| **N11** | Nach Einrichtung, Einladung und Reset kommt die **Pflicht zum zweiten Faktor** (Sitzungsstufe `setup`) | Modul liefert nur `Account` | im Vertrag festhalten: die Sitzung startet die App, auch die Stufe; Pflichttest je Weg |
-| **N12** | „Passwort vergessen“ ist heute 24 h | 1 h fest | Entscheidung (Frage 1); falls je App, Parameter wie bei L3 |
-| **R13** | Datenschlüssel bei `add_account` | nicht nötig (entsteht beim ersten Bedarf) | keine Lücke; geprüft |
-| **R14** | Ohne Passwort-Anmeldung darf nur der Betreiber einlösen und anmelden | `password_login` als Parameter | App übergibt für den Betreiber `True` |
+1. **Bremse am Konto gegen Sperre nach 10:** Der Topf `account:<id>` lässt 5 Fehlversuche frei und bremst ab dem
+   siebten mit 429; die Sperre am Konto nach 10 (Entwurf Teil 2) wird damit nur bei langsamem Raten erreicht. Für
+   nexdiary unkritisch, in nexpaper hält der Test „Bestand“ die Zahl fest (dort beschrieben).
+2. **„Passwort vergessen“ und Outbox:** `forgot_in_background` erwartet, dass `send` bei einem Fehler wirft (dann fällt
+   der Link weg). Eine App, die in die Outbox von `post` legt, wirft nie; der Link bliebe stehen, obwohl die Mail
+   aufgegeben wird. `SCHNITTSTELLE.md` sollte sagen: dieser Weg sendet sofort.
+3. **Anbieter prüft den zweiten Faktor selbst:** nexdiary (und nexpaper) kennen je Anbieter „prüft selbst“ und
+   Sitzungen mit `provider_checked`; `factor.state` und `next_step` kennen das nicht (sie fragen nur das Konto). Die App
+   hält es in ihrem OIDC-Weg; das Modul könnte es als Fähigkeit führen.
+4. **Ältere Antworten auf „abgelaufen“:** `invite_expired`, `reset_expired`, `email_link_expired` sind neue Kennungen,
+   wo Apps bisher nur `*_invalid` kannten. Über `error_codes` lassen sie sich auf die alten abbilden, aber
+   `accountErrorKey` kann dann nicht mehr zwischen beiden unterscheiden.
+5. **Tabelle der Schalter** in `konten/README.md` („Was ist neu in 0.3.9“) zeigt für nexdiary `rename` und
+   `emailRemove` als „–“; nach dem Umbau sind beide da (Entwurf: Betreiber ändert Namen, entfernt Adressen).
+
+## 15. Offene Fragen (entscheidet der Besitzer der Apps)
+
+1. **Wie weit soll das neue Aussehen in nexdiary gehen?** nexdiary hat „Mein Konto“ und „Einstellungen“ noch als Reiter.
+   Der Entwurf sagt, die Einstellungsseiten sollen beim Umbau aussehen wie in nexnotes. Sollen dabei auch die Reiter
+   durch die Seitenleiste mit Bereichen ersetzt werden (wie nexnotes und nexpaper), oder bekommen in diesem Schritt nur
+   die Konto-Seiten (Profil, Sicherheit, Kontenliste, Anmelden) das neue Aussehen und der Rest folgt später?
+   Vorschlag: jetzt nur die Konto-Seiten, die Seitenleiste als eigener Schritt.
+2. **Beim Löschen eines Kontos die Zahl der Tagebuchseiten nennen?** Andere Apps sagen in der Rückfrage, wie viel
+   verloren geht („34 Notizen“). nexdiary sagt heute nur „mit allem, was dazugehört“. Der Betreiber sieht nie, was
+   geschrieben ist; eine Zahl wie „120 Seiten, 300 Fotos“ verriete nur die Menge. Soll sie dastehen?
+   Vorschlag: ja, nur die Zahlen.
