@@ -59,12 +59,34 @@ def language_for(db: Session, account: Account | None) -> str:
     return "en"
 
 
+#: The page the mail "New sign-in" leads to: Security, with the list of signed-in devices.
+SECURITY_PAGE = "/einstellungen/sicherheit"
+
+
 def letter_of(db: Session, mail: nexkonten.Mail, *, by: str = "", where: str = "", days: int = 0,
               base: str = "") -> nexpost.Letter:
-    """The letter of a mail of the account module; ``ValueError``/``MailError`` for an address it refuses."""
+    """The letter of a mail of the account module; ``ValueError``/``MailError`` for an address it refuses. A new
+    sign-in names the browser on its system and the moment in the person's time zone, and leads to Security (with the
+    public address only: never one a request named); never where the sign-in came from."""
+    from . import diary
+
     account = db.get(Account, int(mail.account_id)) if str(mail.account_id).isdigit() else None
+    if mail.kind == nexkonten.MAIL_NEW_SIGN_IN:
+        public = base or settings_service.public_url(db)
+        return nexpost.letters.from_account_mail(
+            mail, language=language_for(db, account), link=f"{public}{SECURITY_PAGE}" if public else "",
+            where=where, time_zone=diary.zone_of(account) if account is not None else None)
     return nexpost.letters.from_account_mail(mail, language=language_for(db, account),
                                              link=link_for(db, mail, base), by=by, where=where, days=days)
+
+
+def new_sign_in(db: Session, account: Account) -> nexkonten.Mail | None:
+    """The mail "New sign-in" of the account module for an address that counts (``sessions.new_sign_in``, with the
+    moment), None without one."""
+    from .konten_store import KontenStore
+
+    konto = KontenStore(db).get_account(account.id)
+    return nexkonten.sessions.new_sign_in(konto, known=False) if konto is not None else None
 
 
 def queue(db: Session, letter: nexpost.Letter) -> None:

@@ -197,34 +197,3 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
     engine.dispose()
     shutil.rmtree(_DATA, ignore_errors=True)
-
-
-
-#: The folders whose contract tests import their own ``conftest`` by that name (copied from the shared modules).
-CONTRACT_FOLDERS = ("nexoidc", "nexpost", "nexkonten")
-
-
-def _own_conftest(config: pytest.Config, path: object) -> None:
-    """The contract tests of the shared modules import their folder's ``conftest`` by that name, when a module is
-    loaded and inside a test too (``tests/nexoidc``, ``tests/nexpost``: both folders without a package). With both in
-    one run the name holds the one loaded last; before a module of such a folder is loaded and before each of its tests
-    it is the one of that folder again."""
-    import sys
-
-    folder = Path(str(path)).parent
-    if folder.name not in CONTRACT_FOLDERS:
-        return
-    for plugin in config.pluginmanager.get_plugins():
-        origin = getattr(plugin, "__file__", None)
-        if origin and Path(origin).name == "conftest.py" and Path(origin).parent == folder:
-            sys.modules["conftest"] = plugin  # type: ignore[assignment]
-            return
-
-
-def pytest_collectstart(collector: pytest.Collector) -> None:
-    if isinstance(collector, pytest.Module):
-        _own_conftest(collector.config, collector.path)
-
-
-def pytest_runtest_setup(item: pytest.Item) -> None:
-    _own_conftest(item.config, item.path)

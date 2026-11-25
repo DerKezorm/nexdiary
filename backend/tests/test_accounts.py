@@ -89,8 +89,8 @@ def test_an_expired_session_is_gone(client: TestClient) -> None:
 
 def test_the_brake_holds_a_guesser_back(client: TestClient) -> None:
     make_account("anna")
-    # Five free at the account (konten 0.3.9 lets a sixth through), then it waits.
-    for _ in range(6):
+    # Exactly five free at the account, then it waits.
+    for _ in range(5):
         assert client.post("/api/auth/login", json={"name": "anna", "password": "wrong password"}).status_code == 401
     held = client.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
     # Even the right password is held back, and answered like a wrong one while only the account's count waits
@@ -171,8 +171,8 @@ def test_changing_the_password_ends_the_other_sessions(client: TestClient) -> No
 def test_a_wrong_current_password_counts_like_a_wrong_sign_in(client: TestClient) -> None:
     anna = make_account("anna")
     sign_in(client, anna)
-    # Five free at the door ``confirm:<account>`` of the shared account module (0.3.9 lets a sixth through).
-    for _ in range(6):
+    # Exactly five free at the door ``confirm:<account>`` of the shared account module.
+    for _ in range(5):
         client.put("/api/auth/password", json={"current": "guess guess guess", "new": GOOD})
     held = client.put("/api/auth/password", json={"current": PASSWORD, "new": GOOD})
     assert held.status_code == 429

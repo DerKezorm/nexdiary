@@ -205,6 +205,7 @@ class KontenStore:
             offered_email=offer,
             offered_email_provider=(row.offered_email_provider or "") if offer else "",
             declined_email=row.declined_email or "",
+            password_changed_at=_aware(row.password_changed_at) if row.password_changed_at else None,
         )
 
     def set_offered_email(self, account_id: AccountId, address: str, provider: str = "") -> None:
@@ -417,13 +418,15 @@ class KontenStore:
             select(AuthSession).where(AuthSession.account_id == int(account_id), AuthSession.kind == KIND_DEVICE)
             .order_by(AuthSession.created_at)
         )
-        found = [Access(row.uid, "device", row.user_agent or "", row.last_seen_at) for row in devices]
+        found = [Access(row.uid, nexkonten.ACCESS_DEVICE, row.user_agent or "", row.last_seen_at) for row in devices]
         tokens = self.db.scalars(
             select(ApiToken).where(ApiToken.account_id == int(account_id), ApiToken.blocked_at.is_(None))
             .order_by(ApiToken.created_at)
         )
-        found += [Access(f"token-{row.id}", "api_key", f"{row.prefix}…", row.last_used_at) for row in tokens]
-        found += [Access(key.uid, "passkey", key.name, key.last_used_at) for key in self.passkeys_of(account_id)]
+        found += [Access(f"token-{row.id}", nexkonten.ACCESS_API_KEY, f"{row.prefix}…", row.last_used_at)
+                  for row in tokens]
+        found += [Access(key.uid, nexkonten.ACCESS_PASSKEY, key.name, key.last_used_at)
+                  for key in self.passkeys_of(account_id)]
         return found
 
     def revoke_access(self, account_id: AccountId) -> int:
@@ -434,18 +437,21 @@ class KontenStore:
         return gone
 
     def second_factor(self, account_id: AccountId) -> str:
-        """The module's answer (``factor.state``), but never ``required`` for an account without a password of its
-        own: it brings its provider's second factor (as 0.12.0, ``totp.provider_checks``)."""
+        """The module's answer (``factor.state``, which asks ``provider_checks_factor``)."""
         row = self._row(account_id)
         if row is None or nexkonten.factor.switched_off():
             return nexkonten.SECOND_FACTOR_NONE
         if row.totp_secret_enc:
             # Also a seed that does not open any more: the second factor fails closed.
             return nexkonten.SECOND_FACTOR_ACTIVE
-        state = nexkonten.factor.state(self, account_id)
-        if state == nexkonten.SECOND_FACTOR_REQUIRED and not has_password(row):
-            return nexkonten.SECOND_FACTOR_NONE
-        return state
+        return nexkonten.factor.state(self, account_id)
+
+    def provider_checks_factor(self, account_id: AccountId) -> bool:
+        """An account without a password of its own signs in through providers only and brings their second factor:
+        "second factor for everybody" asks nothing of its own here (as 0.12.0, ``totp.provider_checks``). A session
+        through a provider whose entry checks it is the route's ``provider_checked=``."""
+        row = self._row(account_id)
+        return row is not None and not has_password(row)
 
     # --- Pictures ------------------------------------------------------------------------------------------------
     def set_provider_picture(self, account_id: AccountId, picture: Picture) -> bool:

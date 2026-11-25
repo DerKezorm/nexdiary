@@ -43,7 +43,6 @@ from ..deps import (
     reauth_guard,
     reauth_succeeded,
     session_of,
-    too_many,
 )
 from ..errors import detail, error
 from ..models import OPERATOR, ROLES, STAGE_CODES, STAGE_FULL, STAGE_SETUP, AuthSession, FormerName, Photo, utcnow
@@ -83,7 +82,6 @@ from ..vendor.nexkonten import login as konten_login
 from ..vendor.nexkonten import profiles
 from ..vendor.nexkonten import sessions as konten_sessions
 from ..vendor.nexkonten import setup as konten_setup
-from ..vendor.nexkonten.brake import BRAKE
 from ..vendor.nexoidc import providers
 
 logger = logging.getLogger("nexdiary.auth")
@@ -474,26 +472,18 @@ def login(payload: LoginIn, request: Request, response: Response, db: DbSession)
     The brake counts in the module's two pots, the sender (30 free) and the account it names (or what was typed, five
     free); a browser that knows the account counts in a pot of its own. A full sender's pot answers 429
     ``Retry-After``. A full pot of the account answers like a wrong password, ``wrong_credentials``, the same for a
-    name that is none (the draft, "Beim Bauen entschieden")."""
+    name that is none (``login.sign_in``)."""
     ip = client_ip(request)
     behind_unknown_proxy(request)
     store = KontenStore(db)
     meant = konten_login.resolve_login(store, payload.name)
     mark = browser_mark(db, request, int(meant.id)) if meant is not None else ""
-    known = meant.id if mark and meant is not None else None
-    keys = konten_login.attempt_key(store, payload.name, ip)
-    wait = BRAKE.claim(keys, browser=mark)
-    if wait:
-        if not mark and BRAKE.wait(keys[:1]) <= 0:
-            # Only the pot of the account (or of what was typed) waits: as long as a refusal, nothing counted.
-            store.check_password(None, payload.password)
-            raise fail(konten_login.wrong_credentials())
-        raise too_many(max(1, int(wait + 0.999)))
     try:
-        konto = konten_login.authenticate(store, payload.name, payload.password, known_browser=known)
+        # The module's brake and check in one (``login.sign_in``): a waiting count of the account answers like a wrong
+        # password, only a full count of the sender with 429.
+        konto = konten_login.sign_in(store, payload.name, payload.password, sender=ip, browser=mark)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
-    BRAKE.succeeded(keys, browser=mark)
     account = db.get(AccountRow, int(konto.id))
     assert account is not None
     if not settings_service.get(db, "password_login") and account.role != OPERATOR:

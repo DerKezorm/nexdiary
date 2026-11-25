@@ -174,6 +174,99 @@ class Adapter(StandardAdapter):
                 return ("known", row.id, sessions.add_mark("", mark))
         raise ValueError(kind)
 
+    def sign_in_from(self, typed: str, password: str, sender: str) -> tuple[int, Any]:
+        """Through nexdiary's own route ``POST /api/auth/login``, the sender as the connection's address."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.vendor.nexkonten import login
+
+        client = TestClient(app, base_url="https://diary.example.com", headers=TAB, client=(sender, 50000))
+        answer = client.post("/api/auth/login", json={"name": typed, "password": password})
+        if answer.status_code != 200:
+            return answer.status_code, None
+        body = answer.json()
+        if "id" in body:
+            return 200, body["id"]
+        with self.store() as store:
+            meant = login.resolve_login(store, typed)
+        return 200, meant.id if meant is not None else None
+
+    def _operator_client(self) -> Any:
+        from fastapi.testclient import TestClient
+
+        from app.db import SessionLocal
+        from app.main import app
+        from app.models import Account
+        from app.security import SESSION_COOKIE, start_session
+
+        with SessionLocal() as db:
+            operator = db.get(Account, self._operator_id())
+            assert operator is not None
+            token = start_session(db, operator, "127.0.0.1", "contract")
+        client = TestClient(app, base_url="https://diary.example.com", headers=TAB)
+        client.cookies.set(SESSION_COOKIE, token)
+        return client
+
+    def listed_invites(self) -> list[dict[str, Any]]:
+        """Through nexdiary's own route ``GET /api/invites`` as the first operator."""
+        answer = self._operator_client().get("/api/invites")
+        assert answer.status_code == 200, answer.text
+        return list(answer.json())
+
+    def forgot_through_route(self, typed: str, *, mail_fails: bool) -> tuple[list[str], int]:
+        """Through nexdiary's own route ``POST /api/auth/forgot`` with a mail server and the public address. nexdiary
+        sends a letter of the post module at once through its own mailer (``mailer.send_letter``, then
+        ``mailer._send``), caught here; ``mail_fails`` makes the mailer refuse as an unreachable server would."""
+        import pytest as _pytest
+        from fastapi.testclient import TestClient
+        from sqlalchemy import func, select
+
+        from app.db import SessionLocal
+        from app.main import app
+        from app.models import MailOutbox
+        from app.routers import resets as resets_router
+        from app.services import mailer, notices, settings_service
+
+        sent: list[str] = []
+
+        def send_letter(_db: Any, letter: Any) -> None:
+            if mail_fails:
+                raise mailer.MailError("mail_failed", "The mail server did not take the mail.")
+            sent.append(letter.to)
+
+        with SessionLocal() as db:
+            settings_service.save(db, {"smtp_host": "mail.example.com", "smtp_from": "diary@example.com",
+                                       "public_url": "https://diary.example.com"})
+            before = int(db.scalar(select(func.count()).select_from(MailOutbox)) or 0)
+        with _pytest.MonkeyPatch.context() as patch:
+            patch.setattr(mailer, "send_letter", send_letter)
+            patch.setattr(resets_router, "FORGOT_IN_THREAD", False)
+            answer = TestClient(app, base_url="https://diary.example.com", headers=TAB).post(
+                "/api/auth/forgot", json={"name": typed})
+            assert answer.status_code == 202, answer.text
+            notices.settle()
+        with SessionLocal() as db:
+            after = int(db.scalar(select(func.count()).select_from(MailOutbox)) or 0)
+        return sent, after - before
+
+    def picture_status(self, owner: Any, viewer: Any | None) -> int:
+        """Through nexdiary's own route ``GET /api/avatars/{id}``, signed in as ``viewer`` or as nobody."""
+        from fastapi.testclient import TestClient
+
+        from app.db import SessionLocal
+        from app.main import app
+        from app.models import Account
+        from app.security import SESSION_COOKIE, start_session
+
+        client = TestClient(app, base_url="https://diary.example.com", headers=TAB)
+        if viewer is not None:
+            with SessionLocal() as db:
+                row = db.get(Account, int(viewer))
+                assert row is not None
+                client.cookies.set(SESSION_COOKIE, start_session(db, row, "127.0.0.1", "contract"))
+        return client.get(f"/api/avatars/{int(owner)}").status_code
+
     def session_alive(self, handle: Any) -> bool:
         if handle is None:
             return False

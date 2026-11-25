@@ -1,6 +1,6 @@
 import { ApiError } from '../api/client'
 import i18n from '../i18n'
-import { accountErrorKey } from '../vendor/nexkonten/konten'
+import { accountErrorKeyOf } from '../vendor/nexkonten/konten'
 import { mailErrorKey } from '../vendor/nexpost/post'
 import { oidcErrorKey, oidcFormErrorKey } from '../vendor/nexoidc/oidc'
 
@@ -29,7 +29,8 @@ const OWN_FIRST = new Set(['not_found', 'avatar_too_large', 'avatar_not_a_pictur
 export function errorText(code: string, values: Record<string, unknown> = {}): string {
   const own = `errors.${code}`
   if (OWN_FIRST.has(code) && i18n.exists(own)) return i18n.t(own, values)
-  const account = accountErrorKey(code, OLD_ACCOUNT_CODES)
+  // The module's own code rides along where one old code stands for several (``account_code``, ``accountErrorKeyOf``).
+  const account = accountErrorKeyOf({ code, account_code: typeof values.account_code === 'string' ? values.account_code : null }, OLD_ACCOUNT_CODES)
   if (account !== 'account.error.unknown' && i18n.exists(account)) return i18n.t(account, values)
   const mail = mailErrorKey(code)
   if (mail !== 'mail.error.unknown' && i18n.exists(mail)) return i18n.t(mail, values)

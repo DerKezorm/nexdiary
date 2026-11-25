@@ -224,15 +224,14 @@ def _send(account_id: int, address: str, agent: str, moment: datetime) -> None:
 
 
 def _mail(account: Account, agent: str) -> None:
-    """The mail "New sign-in" of the shared post module, in the account's language with the browser on its system
-    (``nexpost.letters``), to an address that counts; a server that does not take it leaves it in the outbox."""
+    """The mail "New sign-in" of the shared post module, in the account's language: the browser on its system, the
+    moment in the person's time zone, the button to Security; never the network (``kontenpost.letter_of``). To an
+    address that counts; a server that does not take it leaves it in the outbox."""
     from ..db import SessionLocal
-    from ..vendor import nexkonten
     from . import kontenpost
 
-    mail = nexkonten.Mail(nexkonten.MAIL_NEW_SIGN_IN, account.email, account.id, account.name,
-                          account.display_name or "")
     with SessionLocal() as db:
+        mail = kontenpost.new_sign_in(db, account)
         if kontenpost.send_now(db, mail, where=agent):
             logger.info("Sign-in notice mailed name=%s", account.name)
 

@@ -455,8 +455,8 @@ def test_thirty_failures_from_one_address_make_it_wait(later: Callable[[float], 
     """The sender's count of the shared account module: 30 free (whatever names), then it waits; another address is
     not touched."""
     make_account("anna")
-    # konten 0.3.9 lets one more through than it frees (fixed in 0.3.10): 31 refused, then it waits.
-    for number in range(31):
+    # Exactly 30 free (konten 1.0.0), then it waits.
+    for number in range(30):
         answer = fresh("203.0.113.60").post("/api/auth/login", json={"name": f"x{number}", "password": "no"})
         assert answer.status_code == 401
     resting = fresh("203.0.113.60").post("/api/auth/login", json={"name": "anna", "password": PASSWORD})

@@ -30,14 +30,10 @@ export function ownActions(row: Pick<AccountRow, Permission>): OwnAction[] {
   return PERMISSIONS.map((name) => ({ name, label: PERMISSION_LABELS[name], group: 'rights', checked: Boolean(row[name]) }))
 }
 
-/** The module's buttons nexdiary does not offer on the operator's own account, though konten 0.3.9 still shows them
- * there ("Beim Bauen entschieden"): signing oneself out everywhere ("Sign out everywhere else" under Security is that)
- * and taking one's own provider link (under Security too). */
-const NOT_ON_OWN = new Set(['account.signOutAccount', 'account.unlinkProvider'])
-
-/** The buttons and boxes of the dialog "Manage" for one account, in the module's order. */
+/** The buttons and boxes of the dialog "Manage" for one account, in the module's order (``NOT_ON_SELF`` of the module
+ * keeps role, block, delete, links, factor reset, sign out everywhere and unlinking off the own account). */
 export function manageActions(row: AccountRow, listed: ListedAccount): AccountAction[] {
-  return accountActions(listed, APP_CAPS, ownActions(row)).filter((action) => !(listed.self && NOT_ON_OWN.has(action.name.split(':')[0] ?? '')))
+  return accountActions(listed, APP_CAPS, ownActions(row))
 }
 
 /** One row of nexdiary's answer as the module's list knows it (the names of the interface stay). */

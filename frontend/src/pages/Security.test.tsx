@@ -242,7 +242,7 @@ describe('the own account, Security', () => {
   it('says when the password was changed last, and changes it with the new one twice', async () => {
     answers['PUT /api/auth/password'] = 204
     await show(<SecurityCard me={{ ...me, password_changed_at: new Date(NOW).toISOString() }} />, '/einstellungen/sicherheit')
-    expect(part('password-row')!.textContent).toContain('Zuletzt geändert: heute')
+    expect(part('password-row')!.textContent).toContain(`Zuletzt geändert am ${new Date(NOW).toLocaleDateString('de')}`)
     await click(button('Passwort ändern', box))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     await type(field('Aktuelles Passwort', dialog), 'the old password')

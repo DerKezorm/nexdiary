@@ -20,10 +20,11 @@ hält dabei die Namen, an denen der Test „Bestand“ hängt. Neu für nexdiary
 E-Mail, Benutzername änderbar (selbst und Betreiber), Passwort vergessen nach Regel 3, Mails über `post` in der Sprache
 des Kontos, Kontenliste aus dem Modul.
 
-## 0. Stand (25.11.2026): Backend und Oberfläche angebunden
+## 0. Stand (26.11.2026): Backend und Oberfläche auf den Modulen 1.0.0
 
-Backend und Oberfläche laufen auf **konten 0.3.9, oidc 1.1.0, post 0.1.1 und dem Bausatz ui 0.1.1** (Zweig `konten`,
-kopiert aus dem festen Abzug `bauplaene-0.3.9`, `sync.py check` ok). Die Abschnitte 1 bis 15 unten sind die
+Backend und Oberfläche laufen auf den eingefrorenen Modulen **konten 1.0.0, oidc 1.1.2, post 1.0.0 und dem Bausatz ui
+1.0.0** (Zweig `konten`, kopiert aus `bauplaene` `3c55402`, `sync.py check` ok; vorher 0.3.9, direkt nachgezogen nach
+„Für Adapter (gegenüber 0.3.9)“ und „Nachziehen auf 1.0.0“ in `konten/README.md`). Die Abschnitte 1 bis 15 unten sind die
 Bestandsaufnahme und der Plan vor dem Umbau (sie stimmen), gebaut ist es wie in den Tabellen hier.
 
 | Teil | Wo | Was |
@@ -34,7 +35,7 @@ Bestandsaufnahme und der Plan vor dem Umbau (sie stimmen), gebaut ist es wie in 
 | Zweiter Faktor für alle | Einstellung `two_factor_required` | Vorgabe jetzt **aus**; eine Datenbank von 0.12.0 **mit Konten und ohne Zeile** bekommt beim ersten Start die Zeile `true` (sie hatte „an“ ab Werk); danach entscheidet der Betreiber |
 | Post | `services/post_store.py`, `services/kontenpost.py`, `mailer.send_letter` | alle Mails über das Konto (Einladung, Links, Bestätigung, neuer Benutzername, Adresse geändert, Faktor zurückgesetzt, neue Anmeldung, Testmail) sind Briefe von `post` in der Sprache des Kontos (sonst des ersten Betreibers, sonst Englisch) mit Logo (`assets/mail-logo.png`), gehen **sofort** durch `mailer._send` (die eine Stelle, die SMTP spricht; Test „Bestand“); was der Server nicht nimmt, wartet im Postausgang (Arbeiter in der Minutenrunde). Ausnahme „Passwort vergessen“: sofort, und scheitert die Mail, fällt der Link weg. Erinnerungen und „Verknüpfung gelöst“ bleiben nexdiarys eigene Mails |
 | Routen | `routers/auth.py` (Einrichtung, Anmelden, Profil, Adresse, Sitzungen, Zugänge, Betreiber), `invites.py`, `resets.py`, `totp.py`, `passkeys.py`, `oidc.py` (`/api/oidc/me/address`), `settings.py` | Feldnamen und Antworten von 0.12.0 bleiben (Antworten bekommen nur Felder dazu). Neu: `PUT /api/accounts/{id}/name`, `/display-name`, `DELETE /api/accounts/{id}/email`, `GET /api/accounts/{id}/remove-counts` (`{pages, photos}`), `GET /api/accounts/{id}/totp/reset`, `GET /api/auth/totp/setup`, `GET/POST /api/email/{token}`, `POST /api/me/email/resend`, `DELETE /api/me/email/pending`, `GET /api/auth/access`, `POST /api/auth/access/disconnect`, `/seen`, `PUT /api/me/new-sign-in-mail`, `POST /api/me/password-reset-notice/seen`; `/api/v1/me` mit `id`. Keine Route fällt weg (also kein 410) |
-| Sitzungen | `security.py` (eigene Schicht wie bisher, Cookie `nexdiary_session`, Stufen `setup`/`codes`), Merkzeichen bekannter Browser aus dem Modul (`sessions.mark`/`known_mark`) im Cookie `nexdiary_device`; das Format von 0.12.0 (`<id>.<nonce>.<mark>`) wird über `older=` eine Fassung lang gelesen | Bremse der Anmeldung über die Töpfe des Moduls (Absender 30, Konto/Eingabe 5, eigener Topf je bekanntem Browser); wartet nur der Konto- oder Eingabetopf, antwortet die Anmeldung wie „falsch“ (401 `wrong_credentials`), 429 nur bei vollem Absendertopf. Bestätigen mit Passwort zählt an `confirm:<Konto>`, Codes an `code:<Konto>` |
+| Sitzungen | `security.py` (eigene Schicht wie bisher, Cookie `nexdiary_session`, Stufen `setup`/`codes`), Merkzeichen bekannter Browser aus dem Modul (`sessions.mark`/`known_mark`) im Cookie `nexdiary_device`; das Format von 0.12.0 (`<id>.<nonce>.<mark>`) wird über `older=` eine Fassung lang gelesen | Anmeldung über `login.sign_in` (Bremse des Moduls: Absender genau 30, Konto/Eingabe genau 5, eigener Topf je bekanntem Browser; wartet nur der Konto- oder Eingabetopf, 401 wie „falsch“, 429 nur bei vollem Absendertopf). Bestätigen mit Passwort zählt an `confirm:<Konto>`, Codes an `code:<Konto>`. Konten ohne eigenes Passwort: `provider_checks_factor` im Store |
 | Zweiter Faktor | `routers/totp.py` über `factor` | Einrichten mit wartendem Geheimnis in der Datenbank (`totp_pending`), Bestätigen, Abschalten, neue Codes (10), Betreiber-Rücksetzen mit Übersicht und Haken „Passkeys auch entfernen“, „Geräte auch trennen“. Die wartende Anmeldung nach dem Passwort bleibt nexdiarys (`totp.start_pending`, Cookie `nexdiary_2fa`), Codes prüft das Modul (`factor.check_code`, schreibt `users.totp_last_step`); `h1:`-Codes von 0.12.0 gelten (gleicher Schlüssel) |
 | Passkeys | `routers/passkeys.py` über `nexkonten.passkeys` | Schalter „Passkeys erlaubt“; Hinzufügen mit Passwort am Anfang (neu) oder wie 0.12.0 mit der Antwort; Optionen bleiben JSON-Text wie 0.12.0; fehlgeschlagene Passkeys zählen weiter am Absender und am Konto; „Hauptschlüssel mit Passkey bestätigen“ bleibt nexdiarys eigener Weg (`services/passkeys.py`) |
 | Notfall | `python -m app.reset_link <Benutzername oder E-Mail> [--days 1\|7\|30]` | über `resets.server_reset_link` (`origin = server`), Aufruf und Name des Befehls wie bisher |
@@ -71,9 +72,13 @@ und `npm run build` sauber.
 ### Offen
 
 - Sichtprüfung im Browser, Playwright, Probe auf einer **Kopie** der Live-Datenbank samt Hauptschlüssel (Abschnitt 10).
-- Was das Modul 0.3.9 noch nicht kann und in der App gebaut ist (zieht mit 0.3.10 ins Modul): Antwort der Bremse wie
-  „falsch“, „Überall abmelden“/„Verknüpfung lösen“ nicht am eigenen Konto (Filter in `accountList.ts`), „zuletzt
-  geändert“ (`users.password_changed_at`), `expired` an den Einladungen, Zugänge `api_key`/`passkey`/`device`.
+- Mit 1.0.0 ins Modul gewandert und hier nur noch angebunden: Bremse beim Anmelden (`login.sign_in`), `NOT_ON_SELF`
+  (kein eigener Filter mehr), „zuletzt geändert“ (`Account.password_changed_at`, `passwordChanged`), `ACCESS_KINDS`
+  (`accessKindText`), `provider_checks_factor`; der Haken in `tests/conftest.py` für gleichnamige `conftest` ist weg
+  (oidc 1.1.2).
+- Mail „Neue Anmeldung“ (post 1.0.0): Browser auf System und Uhrzeit in der Zone der Person (`profile.timezone`),
+  Knopf „Angemeldete Geräte ansehen“ zu `<öffentliche Adresse>/einstellungen/sicherheit` (ohne öffentliche Adresse
+  kein Knopf), nie eine Netzadresse (`kontenpost.letter_of`). Der Web-Push nennt weiter Netz und Uhrzeit wie 0.12.0.
 
 ## 0a. Das Wichtigste für den Umbau-Agenten (Plan)
 

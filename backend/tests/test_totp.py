@@ -258,9 +258,6 @@ def test_the_brake_slows_a_guessing_sender(client: TestClient, operator: Account
     # account module, ``code:<account>``), also after a new password step.
     password_step(client)
     braked = code_step(client, "000000")
-    if braked.status_code == 401:
-        # konten 0.3.9 lets one more through than it frees (fixed in 0.3.10: "5 free means exactly 5").
-        braked = code_step(client, "000000")
     assert braked.status_code == 429 and braked.json()["detail"]["code"] == "too_many_attempts"
     assert int(braked.headers["retry-after"]) >= 1
 

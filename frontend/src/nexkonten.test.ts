@@ -19,6 +19,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  ACCOUNT_NAMESPACE,
   accountActions,
   BUTTONS,
   FIELDS,
@@ -28,6 +29,7 @@ import {
   NOT_ON_SELF,
   PAGES,
   pageOrder,
+  passwordChanged,
   SCREENS,
   screenFields,
   suggestUsername,
@@ -213,6 +215,11 @@ describe("nexdiary keeps the list of 0.12.0 in the module's dialog", () => {
   })
 })
 
+// --- Helpers (since 1.0.0 all here, before the first block) ---------------------------------------------------------
+// Every block below uses only what stands above it: the APP_ places, the imports and these helpers. An app that takes
+// over a block of a newer version later copies this whole section with it (and the imports the block names), never a
+// part of another block (nexmail missed `said`, which stood in the block of 0.3.8 until 0.3.10).
+
 type Tree = { [key: string]: string | Tree }
 
 function leaves(tree: Tree, prefix = ''): [string, string][] {
@@ -222,13 +229,83 @@ function leaves(tree: Tree, prefix = ''): [string, string][] {
   })
 }
 
-// nexdiary: since 0.3.9 the texts name the account (`{{name}}`), a day (`{{day}}`) and the providers (`{{providers}}`)
-// too; the template's values leave them out, so i18next would keep the placeholder (as nextasks and nextime fill them).
+// Every value a text of the module asks for (since 0.3.10 also name, day and providers, the words of 0.3.9).
 const values = { username: 'kim', email: 'kim@example.com', provider: 'Pocket ID', name: 'Kim', day: '25.11.2026', providers: 'Pocket ID, Entra' }
 const fill: Record<string, string | number> = { ...kontenVariables(APP_NAME), ...values }
 /** Plural keys (``days_one``, ``recoveryLeft_other``) are asked by their base with a count that picks them. */
 const PLURAL = /_(one|other)$/
 const COUNTS: Record<string, number> = { one: 1, other: 5 }
+
+/** The texts of the elements ``aria-describedby`` names, one after the other. */
+function description(field: HTMLElement): string {
+  const ids = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+  return ids.map((id) => field.ownerDocument.getElementById(id)?.textContent ?? '').join(' ')
+}
+
+/** The field of a screen, found by exactly its label (getByLabelText fails on none and on more than one). */
+function labelled(root: HTMLElement, field: AccountField): HTMLElement {
+  return getByLabelText(root, i18n.t(FIELDS[field].label))
+}
+
+async function shown(screen: keyof typeof SCREENS): Promise<Shown> {
+  await i18n.changeLanguage('de')
+  const render = APP_RENDER[screen]
+  if (!render) throw new Error(`APP_RENDER.${screen} is missing`)
+  return render()
+}
+
+/** What a button says: its text without the symbol (an `svg` has no text). */
+function said(element: Element): string {
+  return (element.textContent ?? '').replace(/\s+/g, ' ').trim()
+}
+
+/** Every account the tests ask accountActions about: the operator's own, another with everything, blocked, deleted. */
+function sample(change: Partial<ListedAccount> = {}): ListedAccount {
+  return {
+    id: 2,
+    username: 'kim',
+    displayName: 'Kim',
+    email: 'kim@example.com',
+    emailConfirmed: true,
+    operator: false,
+    self: false,
+    hasPassword: true,
+    authenticator: true,
+    passkeys: 1,
+    providers: [{ id: 7, label: 'Pocket ID' }],
+    blocked: false,
+    lastSeenAt: null,
+    ...change,
+  }
+}
+
+/** The words of every button of BUTTONS as the app says them (the provider named 'Pocket ID'), the app's own too. */
+function buttonWords(): Map<string, keyof typeof BUTTONS> {
+  const words = new Map<string, keyof typeof BUTTONS>()
+  for (const name of Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]) {
+    const own = APP_BUTTON_WORDS[name]
+    const text = name.includes('.') ? i18n.t(name, { name: 'Pocket ID', provider: 'Pocket ID' }) : own && i18n.t(own)
+    if (text && !words.has(text)) words.set(text, name)
+  }
+  for (const entry of APP_OWN) {
+    if (entry.group !== 'rights' && !words.has(i18n.t(entry.label))) words.set(i18n.t(entry.label), entry.button)
+  }
+  return words
+}
+
+/** Checks kind and symbol of every button in an element whose words are a button of BUTTONS; gives how many. */
+function checkButtons(root: HTMLElement, where: string): number {
+  const words = buttonWords()
+  let found = 0
+  for (const element of Array.from(root.querySelectorAll<HTMLElement>('button, [role="button"], [data-kind]'))) {
+    const name = words.get(said(element))
+    if (!name) continue
+    found += 1
+    expect(element.getAttribute('data-kind'), `${where}: ${said(element)}`).toBe(BUTTONS[name].kind)
+    expect(element.getAttribute('data-icon'), `${where}: ${said(element)}`).toBe(BUTTONS[name].icon)
+  }
+  return found
+}
 
 describe('the konten texts', () => {
   for (const [language, tree] of [['de', de], ['en', en]] as const) {
@@ -241,6 +318,17 @@ describe('the konten texts', () => {
         const expected = text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(given[name] ?? ''))
         const asked = plural ? key.replace(PLURAL, '') : key
         expect(i18n.t(asked, count === undefined ? values : { ...values, count }), key).toBe(expected)
+      }
+    })
+
+    it(`keep the namespace account to the module in ${language}, no text of the app's own there (since 0.3.10)`, () => {
+      const module = new Set(leaves(tree as Tree).map(([key]) => key))
+      const data = (i18n.getDataByLanguage(language) ?? {}) as Record<string, Tree>
+      for (const [namespace, resources] of Object.entries(data)) {
+        const own = namespace === ACCOUNT_NAMESPACE ? resources : resources[ACCOUNT_NAMESPACE]
+        if (own === undefined || typeof own === 'string') continue
+        const extra = leaves(own, ACCOUNT_NAMESPACE).map(([key]) => key).filter((key) => !module.has(key))
+        expect(extra, `${namespace}: the app's own keys under ${ACCOUNT_NAMESPACE}`).toEqual([])
       }
     })
   }
@@ -283,24 +371,6 @@ describe('the konten pages (since 0.3.6)', () => {
     expect(i18n.t(PAGES.profile.saveButton)).toBe('Speichern')
   })
 })
-
-/** The texts of the elements ``aria-describedby`` names, one after the other. */
-function description(field: HTMLElement): string {
-  const ids = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
-  return ids.map((id) => field.ownerDocument.getElementById(id)?.textContent ?? '').join(' ')
-}
-
-/** The field of a screen, found by exactly its label (getByLabelText fails on none and on more than one). */
-function labelled(root: HTMLElement, field: AccountField): HTMLElement {
-  return getByLabelText(root, i18n.t(FIELDS[field].label))
-}
-
-async function shown(screen: keyof typeof SCREENS): Promise<Shown> {
-  await i18n.changeLanguage('de')
-  const render = APP_RENDER[screen]
-  if (!render) throw new Error(`APP_RENDER.${screen} is missing`)
-  return render()
-}
 
 describe('the konten fields (since 0.3.7)', () => {
   for (const screen of Object.keys(APP_SCREENS) as (keyof typeof SCREENS)[]) {
@@ -360,11 +430,6 @@ describe('the profile saves with one button (since 0.3.7)', () => {
   })
 })
 
-/** What a button says: its text without the symbol (an `svg` has no text). */
-function said(element: Element): string {
-  return (element.textContent ?? '').replace(/\s+/g, ' ').trim()
-}
-
 describe('every button of the account pages has its kind and symbol (since 0.3.8)', () => {
   const screens: [string, (() => Promise<Shown>) | undefined][] = [
     ...(Object.keys(APP_SCREENS) as (keyof typeof SCREENS)[]).map((screen) => [screen, APP_RENDER[screen]] as [string, (() => Promise<Shown>) | undefined]),
@@ -399,53 +464,22 @@ describe('every button of the account pages has its kind and symbol (since 0.3.8
   }
 })
 
-/** Every account the tests ask accountActions about: the operator's own, another with everything, blocked, deleted. */
-function sample(change: Partial<ListedAccount> = {}): ListedAccount {
-  return {
-    id: 2,
-    username: 'kim',
-    displayName: 'Kim',
-    email: 'kim@example.com',
-    emailConfirmed: true,
-    operator: false,
-    self: false,
-    hasPassword: true,
-    authenticator: true,
-    passkeys: 1,
-    providers: [{ id: 7, label: 'Pocket ID' }],
-    blocked: false,
-    lastSeenAt: null,
-    ...change,
-  }
-}
-
-/** The words of every button of BUTTONS as the app says them (the provider named 'Pocket ID'), the app's own too. */
-function buttonWords(): Map<string, keyof typeof BUTTONS> {
-  const words = new Map<string, keyof typeof BUTTONS>()
-  for (const name of Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]) {
-    const own = APP_BUTTON_WORDS[name]
-    const text = name.includes('.') ? i18n.t(name, { name: 'Pocket ID', provider: 'Pocket ID' }) : own && i18n.t(own)
-    if (text && !words.has(text)) words.set(text, name)
-  }
-  for (const entry of APP_OWN) {
-    if (entry.group !== 'rights' && !words.has(i18n.t(entry.label))) words.set(i18n.t(entry.label), entry.button)
-  }
-  return words
-}
-
-/** Checks kind and symbol of every button in an element whose words are a button of BUTTONS; gives how many. */
-function checkButtons(root: HTMLElement, where: string): number {
-  const words = buttonWords()
-  let found = 0
-  for (const element of Array.from(root.querySelectorAll<HTMLElement>('button, [role="button"], [data-kind]'))) {
-    const name = words.get(said(element))
-    if (!name) continue
-    found += 1
-    expect(element.getAttribute('data-kind'), `${where}: ${said(element)}`).toBe(BUTTONS[name].kind)
-    expect(element.getAttribute('data-icon'), `${where}: ${said(element)}`).toBe(BUTTONS[name].icon)
-  }
-  return found
-}
+describe('the box Password says when it was changed last (since 0.3.10)', () => {
+  it('shows "Last changed on …" or that it is not known, on the page "Security"', async () => {
+    const render = APP_PAGE_RENDER.security
+    if (!render) throw new Error('APP_PAGE_RENDER.security is missing')
+    await i18n.changeLanguage('de')
+    const { root, unmount } = await render()
+    try {
+      const text = (root.textContent ?? '').replace(/\s+/g, ' ')
+      const known = i18n.t(passwordChanged('x').text, { day: '' }).trim()
+      const unknown = i18n.t(passwordChanged(null).text)
+      expect(text.includes(known) || text.includes(unknown), `"${known}" or "${unknown}"`).toBe(true)
+    } finally {
+      unmount()
+    }
+  })
+})
 
 describe('the account list and its dialog "Manage" (since 0.3.9)', () => {
   it('never offers on the own account what belongs in the profile', () => {

@@ -23,7 +23,7 @@ import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { go } from '../../lib/providers'
 import { createPasskey, passkeysAvailable } from '../../lib/webauthn'
 import { useAuth } from '../../state/auth'
-import { confirmLine, FIELDS, PAGES, PASSWORD_MIN, SECOND_FACTOR_STATE } from '../../vendor/nexkonten/konten'
+import { accessKindText, confirmLine, FIELDS, PAGES, PASSWORD_MIN, passwordChanged, SECOND_FACTOR_STATE } from '../../vendor/nexkonten/konten'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
 
@@ -84,7 +84,9 @@ export function RemainingAccess({ onDone }: { onDone: () => void }) {
     <Notice tone="warn" title={t('account.remainingAccess')} testId="remaining-access">
       <ul className="m-0 list-disc pl-5">
         {entries.map((entry) => (
-          <li key={`${entry.kind}-${entry.id}`}>{entry.label}</li>
+          <li key={`${entry.kind}-${entry.id}`}>
+            {accessKindText(entry.kind) ? `${t(accessKindText(entry.kind))}: ${entry.label}` : entry.label}
+          </li>
         ))}
       </ul>
       {problem && <p className="m-0 mt-2 text-[var(--nexui-danger)]">{problem}</p>}
@@ -214,11 +216,14 @@ function PasswordBox({ me, onDone }: { me: Me; onDone: (text: string) => void })
     setProblem(null)
   }
   const part = pagePart('security', 'password')
+  // "Last changed on …" or "not known" (a password of 0.12.0), the module's words (``passwordChanged``).
+  const changed = passwordChanged(me.password_changed_at)
+  const changedText = t(changed.text, { day: changed.date ? new Date(changed.date).toLocaleDateString(i18n.language) : '' })
   return (
     <>
       <Box
         title={t(part.title)}
-        hint={me.password_changed_at ? t('me.password.changedAt', { when: daysAgo(me.password_changed_at, i18n.language) }) : undefined}
+        hint={changedText}
         testId="password-row"
         actions={<AccountButton name="account.passwordChange" testId="password-change" onClick={() => setChanging(true)} />}
       />

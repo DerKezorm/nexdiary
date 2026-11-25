@@ -744,8 +744,7 @@
     },
     "password": {
       "submit": "Passwort ändern",
-      "done": "Passwort geändert. Alle anderen Geräte sind abgemeldet.",
-      "changedAt": "Zuletzt geändert: {{when}}"
+      "done": "Passwort geändert. Alle anderen Geräte sind abgemeldet."
     },
     "oidc": {
       "linkedNow": "Dein Konto ist jetzt mit {{name}} verknüpft."

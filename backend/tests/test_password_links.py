@@ -27,9 +27,9 @@ NEW = "a fresh and long password"
 PUBLIC = "https://diary.example.com"
 
 
-#: Links of one account by mail before it waits (``mail:<account>``, five free; konten 0.3.9 lets a sixth through), and
-#: requests of one sender (``forgot:<sender>``, ten free).
-PER_ACCOUNT = (FREE["mail"], FREE["mail"] + 1)
+#: Links of one account by mail before it waits (``mail:<account>``, exactly five free), and requests of one sender
+#: (``forgot:<sender>``, exactly ten free).
+PER_ACCOUNT = (FREE["mail"],)
 PER_ADDRESS = FREE["forgot"]
 
 
