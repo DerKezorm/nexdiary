@@ -20,6 +20,11 @@ export function longDate(day: string, language: string, withYear = false): strin
   }).format(new Date(Date.UTC(year, month - 1, date)))
 }
 
+/** A moment with its day and time, the year in full as in the other apps: "25.11.2026, 19:52", no seconds. */
+export function dayTime(moment: string, language: string): string {
+  return new Date(moment).toLocaleString(language, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
 /** "07:12": the hour of a moment in the person's time zone (the browser's while none is known). */
 export function timeOf(moment: string, timeZone?: string): string {
   try {

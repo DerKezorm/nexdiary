@@ -1,6 +1,6 @@
 /** Calendar days as the statistics and the page of a day read them: no clock, no time zone, no sliding. */
 
-import { addDays, monthName, weekdayName, weekdayOf, yearBefore } from './dates'
+import { addDays, dayTime, monthName, weekdayName, weekdayOf, yearBefore } from './dates'
 
 describe('a year before', () => {
   it('keeps the calendar day, also across a leap day', () => {
@@ -37,5 +37,11 @@ describe('days', () => {
     expect(monthName('2026-07-20', 'de')).toBe('Juli')
     expect(monthName('2025-07-20', 'de', true)).toBe('Juli 2025')
     expect(monthName('2026-01-01', 'en')).toBe('January')
+  })
+})
+
+describe('a moment with its time', () => {
+  it('writes the year in full, as the other apps do', () => {
+    expect(dayTime(new Date(2026, 10, 25, 19, 52).toISOString(), 'de')).toBe('25.11.2026, 19:52')
   })
 })

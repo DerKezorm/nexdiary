@@ -19,6 +19,7 @@ import { accountsApi, invitesApi, oidcAdminApi, type AccountRow, type FactorRese
 import { AccountButton } from '../../components/AccountButton'
 import { confirmOf } from '../../lib/accountButton'
 import { copyText } from '../../lib/copy'
+import { dayTime } from '../../lib/dates'
 import { useAuth } from '../../state/auth'
 import {
   ACCOUNT_LIST,
@@ -56,11 +57,6 @@ import { Feedback, useAction } from './ui'
 /** A day as nexdiary writes it in the list ("25.11.2026"). */
 function day(value: string, lang: string): string {
   return new Date(value).toLocaleDateString(lang)
-}
-
-/** A moment with its time ("25.11.26, 14:05"). */
-function moment(value: string, lang: string): string {
-  return new Date(value).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 /** The badges of a row or an invitation, in the kit's look; a day in nexdiary's way of writing it. */
@@ -238,7 +234,7 @@ function ManageDialog({ row, ownId, operatorHasPassword, mailLinks, onPermit, on
     label: t(fact.label),
     value: (
       <>
-        {fact.raw ?? (fact.date ? moment(fact.date, lang) : fact.text ? t(fact.text, fact.values) : '')}
+        {fact.raw ?? (fact.date ? dayTime(fact.date, lang) : fact.text ? t(fact.text, fact.values) : '')}
         {fact.state && <span className="text-[var(--nexui-text-muted)]"> · {t(fact.state)}</span>}
       </>
     ),

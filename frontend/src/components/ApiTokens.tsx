@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 
 import { apiTokensApi, type ApiToken } from '../api/client'
 import { copyText } from '../lib/copy'
+import { dayTime } from '../lib/dates'
 import { Button, Card, Feedback, Input, Segment, useAction } from '../pages/settings/ui'
 import { useAuth } from '../state/auth'
 
@@ -80,7 +81,7 @@ export function ApiTokens() {
     )
 
   const day = (value: string) => new Date(value).toLocaleDateString(i18n.language)
-  const moment = (value: string) => new Date(value).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
+  const moment = (value: string) => dayTime(value, i18n.language)
   const header = (secret: string) => `Authorization: Bearer ${secret}`
   const curl = (secret: string) => `curl -H "Authorization: Bearer ${secret}" ${window.location.origin}/api/v1/me`
   const copy = (what: string, text: string) => void copyText(text).then((done) => done && setCopied(what))

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 
 import { api, ApiError, apiTokensApi, passwordHeader, type AddressQuestion, type AnyApiToken } from '../../api/client'
 import i18n, { byName, forgetAddedLanguages, templateFile } from '../../i18n'
+import { dayTime } from '../../lib/dates'
 import { errorText } from '../../lib/errors'
 import { useAuth } from '../../state/auth'
 import { MAIL_FIELDS, mailErrorKey, portFor, SECURITY, SECURITY_LABELS, warnUnencrypted } from '../../vendor/nexpost/post'
@@ -144,7 +145,7 @@ export function ApiTokensCard({ server }: { server: Server }) {
               <span className="min-w-0 flex-1">
                 <code className="font-mono text-xs font-semibold">{token.prefix}…</code>
                 <span className="block text-xs text-muted">
-                  {token.account} · {token.last_used_at ? new Date(token.last_used_at).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' }) : t('apiTokens.unused')}
+                  {token.account} · {token.last_used_at ? dayTime(token.last_used_at, i18n.language) : t('apiTokens.unused')}
                 </span>
               </span>
               {token.blocked ? (
@@ -286,13 +287,13 @@ export function MailCard({ server }: { server: Server }) {
       <Feedback problem={test.problem} done={test.done} />
       {(s.mail_last_ok_at || s.mail_last_error) && (
         <p className="text-xs text-muted" data-testid="mail-last">
-          {s.mail_last_ok_at && t('mail.lastOk', { when: new Date(s.mail_last_ok_at).toLocaleString(shown.language, { dateStyle: 'short', timeStyle: 'short' }) })}
+          {s.mail_last_ok_at && t('mail.lastOk', { when: dayTime(s.mail_last_ok_at, shown.language) })}
           {s.mail_last_ok_at && s.mail_last_error && ' · '}
           {s.mail_last_error && (
             <span className="text-bad">
               {t('mail.lastError', {
                 error: mailErrorText(s.mail_last_error),
-                when: s.mail_last_error_at ? new Date(s.mail_last_error_at).toLocaleString(shown.language, { dateStyle: 'short', timeStyle: 'short' }) : '',
+                when: s.mail_last_error_at ? dayTime(s.mail_last_error_at, shown.language) : '',
               })}
             </span>
           )}
