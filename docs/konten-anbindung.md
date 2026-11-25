@@ -1,6 +1,6 @@
 # Anbindung der gemeinsamen Konto-Module an nexdiary
 
-Stand 25.11.2026, Zweig `konten` (ab `v0.12.0`, Schema 18). **Plan, noch nichts gebaut.** Zielstand der Module (aus
+Stand 25.11.2026, Zweig `konten` (ab `v0.12.0`, Schema 18). **Gebaut, Stand in Abschnitt 0;** darunter der Plan. Zielstand der Module (aus
 `bauplaene`, Zweig `konten`): **konten 0.3.9, oidc 1.1.0, post 0.1.1, ui 0.1.1**. Maßgeblich sind der Entwurf in nexlore
 (`Development/nexapps/Baupläne/Entwurf Konten, Einrichtung und Anmeldung.md`, Tabellen „Entscheidungen“, „Teil 2“,
 „Beim Bauen entschieden“), `bauplaene/konten/SCHNITTSTELLE.md` und `README.md` („Was ist neu“ bis 0.3.9),
@@ -20,7 +20,62 @@ hält dabei die Namen, an denen der Test „Bestand“ hängt. Neu für nexdiary
 E-Mail, Benutzername änderbar (selbst und Betreiber), Passwort vergessen nach Regel 3, Mails über `post` in der Sprache
 des Kontos, Kontenliste aus dem Modul.
 
-## 0. Das Wichtigste für den Umbau-Agenten
+## 0. Stand (25.11.2026): Backend und Oberfläche angebunden
+
+Backend und Oberfläche laufen auf **konten 0.3.9, oidc 1.1.0, post 0.1.1 und dem Bausatz ui 0.1.1** (Zweig `konten`,
+kopiert aus dem festen Abzug `bauplaene-0.3.9`, `sync.py check` ok). Die Abschnitte 1 bis 15 unten sind die
+Bestandsaufnahme und der Plan vor dem Umbau (sie stimmen), gebaut ist es wie in den Tabellen hier.
+
+| Teil | Wo | Was |
+|---|---|---|
+| Store | `services/konten_store.py` | `KontenStore` über `users`, `invites`, `auth_sessions`, `passkeys`, `api_tokens`, `password_resets` und die neuen Tabellen; alte Fehlerkennungen über `OLD_CODES` (`invalid_account_name`, `name_taken`, `invalid_email`, `sign_in_again`, `totp_code_wrong`, `totp_enrolment_expired`, `second_factor_required`); Sperre nach **10** Fehlversuchen (`LOCK_AFTER`), 15 Minuten, auf der Uhr der App |
+| Adresse | `users.email_confirmed` (zählt, Vorgabe 1: jede Adresse von 0.12.0 zählt), `users.email_proven` (Vorgabe 0), `users.email_source` (`provider` für Anbieteradressen von Konten ohne Passwort) | wartende Adresse in `email_changes` (Link `/email/<token>`), angebotene Anbieteradresse in `offered_email*`, „Nein, danke“ in `declined_email` |
+| Wanderung | `db.ADDITIONS` (`_additions_accounts`), **ohne neue Schemanummer** (Schema bleibt 18) | nur ergänzend: Spalten mit Vorgabe an `users`, `invites`, `password_resets`, `auth_sessions.kind`; Tabellen `former_names`, `email_changes`, `setup_claims`, `failed_unknown`, `mail_outbox`; Sicherung davor beim ersten Mal; `device_key` je Konto; eindeutiger Index `lower(name)` erst nach dem Zählen, `lower(email)` nicht eindeutig. **0.12.0 startet weiter auf dem Ergebnis** (Rückweg, Test `test_konten.py`). Aufzeichnung: `tests/schema/v18.sql` neu, `tests/schema/released/0.12.0.sql` ist der Stand von 0.12.0 |
+| Zweiter Faktor für alle | Einstellung `two_factor_required` | Vorgabe jetzt **aus**; eine Datenbank von 0.12.0 **mit Konten und ohne Zeile** bekommt beim ersten Start die Zeile `true` (sie hatte „an“ ab Werk); danach entscheidet der Betreiber |
+| Post | `services/post_store.py`, `services/kontenpost.py`, `mailer.send_letter` | alle Mails über das Konto (Einladung, Links, Bestätigung, neuer Benutzername, Adresse geändert, Faktor zurückgesetzt, neue Anmeldung, Testmail) sind Briefe von `post` in der Sprache des Kontos (sonst des ersten Betreibers, sonst Englisch) mit Logo (`assets/mail-logo.png`), gehen **sofort** durch `mailer._send` (die eine Stelle, die SMTP spricht; Test „Bestand“); was der Server nicht nimmt, wartet im Postausgang (Arbeiter in der Minutenrunde). Ausnahme „Passwort vergessen“: sofort, und scheitert die Mail, fällt der Link weg. Erinnerungen und „Verknüpfung gelöst“ bleiben nexdiarys eigene Mails |
+| Routen | `routers/auth.py` (Einrichtung, Anmelden, Profil, Adresse, Sitzungen, Zugänge, Betreiber), `invites.py`, `resets.py`, `totp.py`, `passkeys.py`, `oidc.py` (`/api/oidc/me/address`), `settings.py` | Feldnamen und Antworten von 0.12.0 bleiben (Antworten bekommen nur Felder dazu). Neu: `PUT /api/accounts/{id}/name`, `/display-name`, `DELETE /api/accounts/{id}/email`, `GET /api/accounts/{id}/remove-counts` (`{pages, photos}`), `GET /api/accounts/{id}/totp/reset`, `GET /api/auth/totp/setup`, `GET/POST /api/email/{token}`, `POST /api/me/email/resend`, `DELETE /api/me/email/pending`, `GET /api/auth/access`, `POST /api/auth/access/disconnect`, `/seen`, `PUT /api/me/new-sign-in-mail`, `POST /api/me/password-reset-notice/seen`; `/api/v1/me` mit `id`. Keine Route fällt weg (also kein 410) |
+| Sitzungen | `security.py` (eigene Schicht wie bisher, Cookie `nexdiary_session`, Stufen `setup`/`codes`), Merkzeichen bekannter Browser aus dem Modul (`sessions.mark`/`known_mark`) im Cookie `nexdiary_device`; das Format von 0.12.0 (`<id>.<nonce>.<mark>`) wird über `older=` eine Fassung lang gelesen | Bremse der Anmeldung über die Töpfe des Moduls (Absender 30, Konto/Eingabe 5, eigener Topf je bekanntem Browser); wartet nur der Konto- oder Eingabetopf, antwortet die Anmeldung wie „falsch“ (401 `wrong_credentials`), 429 nur bei vollem Absendertopf. Bestätigen mit Passwort zählt an `confirm:<Konto>`, Codes an `code:<Konto>` |
+| Zweiter Faktor | `routers/totp.py` über `factor` | Einrichten mit wartendem Geheimnis in der Datenbank (`totp_pending`), Bestätigen, Abschalten, neue Codes (10), Betreiber-Rücksetzen mit Übersicht und Haken „Passkeys auch entfernen“, „Geräte auch trennen“. Die wartende Anmeldung nach dem Passwort bleibt nexdiarys (`totp.start_pending`, Cookie `nexdiary_2fa`), Codes prüft das Modul (`factor.check_code`, schreibt `users.totp_last_step`); `h1:`-Codes von 0.12.0 gelten (gleicher Schlüssel) |
+| Passkeys | `routers/passkeys.py` über `nexkonten.passkeys` | Schalter „Passkeys erlaubt“; Hinzufügen mit Passwort am Anfang (neu) oder wie 0.12.0 mit der Antwort; Optionen bleiben JSON-Text wie 0.12.0; fehlgeschlagene Passkeys zählen weiter am Absender und am Konto; „Hauptschlüssel mit Passkey bestätigen“ bleibt nexdiarys eigener Weg (`services/passkeys.py`) |
+| Notfall | `python -m app.reset_link <Benutzername oder E-Mail> [--days 1\|7\|30]` | über `resets.server_reset_link` (`origin = server`), Aufruf und Name des Befehls wie bisher |
+| Nothammer | `NEXDIARY_SECOND_FACTOR_OFF` | Warnung beim Start, `second_factor_off` in `/api/auth/me`, Hinweis oben auf den Kontoseiten |
+| Verschlüsselung | unverändert | weder Name noch Passwort berühren `user_keys`; Test „Bestand“ und `test_konten.py` prüfen versiegelte Seiten nach neuem Passwort, beiden Linkarten und Umbenennen |
+
+### Oberfläche (Frontend)
+
+Aussehen aus dem Bausatz `frontend/src/vendor/nexui` mit nexdiarys Farben (`--nexui-*` in `index.css` über `--accent`,
+damit folgt der Bausatz allen fünf Paletten hell und dunkel; Avatar-Werte je hell und dunkel). Jeder Knopf der
+Kontoseiten über `components/AccountButton.tsx` (Art und Symbol aus `BUTTONS`). Wortlaute `account.*` und `mail.*` aus
+den Modulen (DE/EN/FR), Fehler über `accountErrorKey` mit `OLD_ACCOUNT_CODES` (`lib/errors.ts`).
+
+| Bildschirm | Wo | Was |
+|---|---|---|
+| Einrichten, Anmelden, Code, Passwort vergessen, Neues Passwort, Einladung, Adresse bestätigen | `pages/AuthPages.tsx` (`/setup`, `/login`, `/forgot`, `/reset/<token>`, `/invite/<token>`, `/email/<token>`) | Felder nach `SCREENS`, Anmelden mit „Benutzername oder E-Mail“ (`autoComplete: 'username webauthn'`), Passkey, Anbieter; nexdiarys Stufen `setup` und `codes` bleiben |
+| Sitzung abgelaufen | `components/SessionDialog.tsx`, `state/auth.tsx` | Dialog über der offenen Seite nach `sessionExpiredParts` |
+| Mein Konto › Profil, Sicherheit | `pages/AccountPage.tsx`, `pages/settings/SecurityCards.tsx`, `accountPages.ts` | Teile aus `PAGES`, Felder untereinander, ein „Speichern“ mit einer Passwort-Rückfrage; Sicherheit mit „zuletzt geändert“, QR erneut abrufbar, Passkeys, „Angemeldete Geräte“, „Mail bei neuer Anmeldung“ (vorher unter Erinnerungen), danach die Anbieter; Hinweise Nothammer, Link vom Betreiber, „Diese Geräte haben noch Zugriff“. Die Sprache steht jetzt im Profil |
+| Server › Konten | `pages/settings/AccountsTab.tsx`, `accountList.ts` | Liste nach `ACCOUNT_LIST`, Fenster „Verwalten“ nach `MANAGE_DIALOG` (`APP_CAPS`: alles außer `restore`); Haken **„KI erlaubt“** und **„Immich erlaubt“** als `OwnCheck` in **Rechte** (sofort, auch am eigenen Konto); „Überall abmelden“ und „Verknüpfung lösen“ nicht am eigenen Konto; Lösch-Rückfrage mit **Anzahl** der Tagebuchseiten und Fotos; darunter die Karten „Speicher je Person“, der Satz „Als Betreiber … siehst keine Einträge“ und „API-Tokens aller Konten“ |
+| Server › Anmeldung, Mail | `SignInCards.tsx`, `ServerCards.tsx` (`MailCard`) | „Zweiten Faktor für alle verlangen“ mit dem Hinweis des Moduls, „Passkeys erlaubt“; Mailserver mit Absendername, letztem Erfolg/Fehler und Warnung ohne Verschlüsselung |
+
+Tests: `nexkonten.test.ts`, `nexpost.test.ts`, `nexui.vendored.test.ts` (Vorlagen, ausgefüllt), `pages/accountPages.test.tsx`
+und die angepassten Seiten-Tests. Playwright (Python, `frontend/e2e/*.py`, zentral auszuführen): `draft_on_leave.py`,
+`nexoidc_e2e.py` auf die neuen Felder angepasst; die TS-Vorlage `nexoidc.spec.ts` ist entfernt (nexdiary hat kein
+TS-Playwright).
+
+### Läufe (25.11.2026, Ende)
+
+Backend `pytest -q -n 2`: **1967 bestanden, 6 übersprungen** (darin Vertrag nexkonten 223 + 2 übersprungen, nexoidc
+und nexpost 137, Bestand 28, nexdiarys eigene `test_konten.py` 12); `ruff` sauber; `sync.py check` für konten 0.3.9,
+oidc 1.1.0, post 0.1.1, ui 0.1.1 ok. Frontend `vitest --maxWorkers=2`: **989 bestanden** (87 Dateien); `npm run lint`
+und `npm run build` sauber.
+
+### Offen
+
+- Sichtprüfung im Browser, Playwright, Probe auf einer **Kopie** der Live-Datenbank samt Hauptschlüssel (Abschnitt 10).
+- Was das Modul 0.3.9 noch nicht kann und in der App gebaut ist (zieht mit 0.3.10 ins Modul): Antwort der Bremse wie
+  „falsch“, „Überall abmelden“/„Verknüpfung lösen“ nicht am eigenen Konto (Filter in `accountList.ts`), „zuletzt
+  geändert“ (`users.password_changed_at`), `expired` an den Einladungen, Zugänge `api_key`/`passkey`/`device`.
+
+## 0a. Das Wichtigste für den Umbau-Agenten (Plan)
 
 1. **Der Test „Bestand“ hängt an Namen der App, nicht nur an Routen.** `tests/test_bestand.py` importiert
    `app.security.SESSION_COOKIE` und `brake`, `app.services.brakes`, `mailer`, `totp`, `vault` und ruft
