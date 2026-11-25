@@ -12,7 +12,7 @@ import type { Me } from '../../api/client'
 import '../../i18n'
 import { changeLanguage } from '../../i18n'
 import { LOCAL_URL, MESSAGES_URL, PROVIDER_NAME } from '../../lib/aiProviders'
-import { AccountPage } from '../AccountPage'
+import { AccountArea } from '../AccountPage'
 import { AiCard } from './AiCard'
 import { PromptsCard } from './PromptsCard'
 import { idle } from '../../test/wait'
@@ -200,7 +200,7 @@ describe('the writing prompts under General', () => {
 
 describe('the AI under My account', () => {
   it('switches the AI off for oneself and says what the operator set up', async () => {
-    await show(<AccountPage />, '/konto?tab=ai')
+    await show(<AccountArea part="ki" />, '/einstellungen/ki')
     expect(box.textContent).toContain('Vom Betreiber eingestellt: Lokales Modell (llama3.1:8b)')
     expect(box.textContent).toContain('Ollama oder ein anderer Dienst im eigenen Netz. Nichts verlässt das Haus.')
     await click(box.querySelector<HTMLButtonElement>('[role=switch]')!)

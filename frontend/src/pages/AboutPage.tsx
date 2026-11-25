@@ -1,6 +1,6 @@
 /**
  * About nexdiary: version, licence, where it comes from, whether a newer one is out, and
- * what it is built with. Reached from the account menu.
+ * what it is built with. The last area of the settings, for every account.
  *
  * The switch for the daily check stands here, where its answer shows, and the page says what goes out. Every account
  * sees the answer; switching and asking now belong to the operator, because the question goes out for the whole
@@ -56,7 +56,7 @@ function code(error: unknown): string {
   return error instanceof ApiError ? error.code : 'internal_error'
 }
 
-export function AboutPage() {
+export function AboutArea() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const operator = me?.role === 'operator'
@@ -99,11 +99,11 @@ export function AboutPage() {
 
   const latest = updates?.latest?.replace(/^v/, '')
   return (
-    <div className="page space-y-6 pt-8 pb-28 lg:pb-12">
+    <div className="space-y-6">
       <div className="flex items-center gap-4">
         <LogoMark size={52} />
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">nexdiary</h1>
+          <h2 className="font-display text-2xl font-semibold tracking-tight">nexdiary</h2>
           <p className="text-sm text-ink-2">{t('about.subtitle')}</p>
         </div>
       </div>

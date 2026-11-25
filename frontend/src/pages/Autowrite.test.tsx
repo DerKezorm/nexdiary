@@ -12,7 +12,7 @@ import type { Me } from '../api/client'
 import '../i18n'
 import { changeLanguage } from '../i18n'
 import { AutoDraftCard, CatchUpCard } from '../components/CatchUp'
-import { AccountPage, AutoWrite } from './AccountPage'
+import { AccountArea, AutoWrite } from './AccountPage'
 import { AiCard } from './settings/AiCard'
 import { idle } from '../test/wait'
 
@@ -87,7 +87,7 @@ async function mount(element: React.ReactNode): Promise<void> {
   box = document.createElement('div')
   document.body.appendChild(box)
   root = createRoot(box)
-  await act(async () => root.render(<MemoryRouter initialEntries={['/konto?tab=ai']}>{element}</MemoryRouter>))
+  await act(async () => root.render(<MemoryRouter initialEntries={['/einstellungen/ki']}>{element}</MemoryRouter>))
   await idle()
 }
 
@@ -209,7 +209,7 @@ describe('where it shows', () => {
   const part = () => box.querySelector('[data-autowrite]')
 
   it('shows where the operator opened it, the AI works and the person has it on', async () => {
-    await mount(<AccountPage />)
+    await mount(<AccountArea part="ki" />)
     expect(part()).toBeTruthy()
   })
 
@@ -220,7 +220,7 @@ describe('where it shows', () => {
     ['the operator took the AI from the account', () => (auth.me = baseMe({}, { ai_allowed: false }))],
   ])('does not show where %s', async (_name, change) => {
     change()
-    await mount(<AccountPage />)
+    await mount(<AccountArea part="ki" />)
     expect(part()).toBeNull()
   })
 })

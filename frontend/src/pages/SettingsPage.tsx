@@ -1,90 +1,94 @@
 /**
- * Settings, for the operator only: the server in one row of tabs (accounts, sign-in, mail, AI, Immich, Web Push,
- * attachments, backups, languages, log, API). Everything personal is under "My account". The part is in the address
- * (`?tab=signin`), so a link can point at one. A member has no use for this page and is sent to their account;
- * the addresses of the time before the split (`?tab=server&sub=api`, `?tab=looks`, `?tab=general`) still lead
- * to the right place.
+ * Settings in areas, as in nexnotes: "My account" (Profile, Security, Appearance, Writing, Reminders, AI, Connections)
+ * for every account, "Server" (General, Sign-in, Mail, Storage and backups, AI provider, Immich, Web Push, Accounts,
+ * Log) for the operator, "About nexdiary" for everyone at the end. Each area has its own address
+ * (`/einstellungen/<slug>`, `settings/areas.ts`), `/einstellungen` is the profile. An area someone may not open, or an
+ * address of before (`/konto?tab=…`, `/einstellungen?tab=…`, `/ueber`), leads on with the address replaced, so the
+ * navigation always marks where one is. The cards themselves stay in their files; an area only picks them.
  */
-import { BellRing, HardDrive, Image, KeyRound, Languages, Mail, Paperclip, Plug, ScrollText, Sparkles, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { useAuth } from '../state/auth'
+import { AboutArea } from './AboutPage'
+import { AccountArea } from './AccountPage'
 import { AiCard } from './settings/AiCard'
+import { areaPath, findArea, formerAccountAddress, resolveArea, type AreaSlug, type ServerSlug } from './settings/areas'
 import { AttachmentsCard } from './settings/AttachmentsCard'
 import { ImmichServerCard } from './settings/ImmichCards'
 import { PushServerCard } from './settings/PushCards'
 import { EncryptionCard, ReadinessCard } from './settings/ReadinessCards'
 import { AccountsCard, ApiTokensCard, BackupsCard, LanguagesCard, LogCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
+import { SettingsJump, SettingsNav } from './settings/SettingsNav'
 import { SignInPart } from './settings/SignInCards'
-import { TabRow, type Tab } from './settings/ui'
-
-type Part = 'accounts' | 'signin' | 'mail' | 'ai' | 'immich' | 'push' | 'files' | 'backups' | 'languages' | 'log' | 'api'
-const PARTS: Part[] = ['accounts', 'signin', 'mail', 'ai', 'immich', 'push', 'files', 'backups', 'languages', 'log', 'api']
-const PART_ICON = { accounts: Users, signin: KeyRound, mail: Mail, ai: Sparkles, immich: Image, push: BellRing, files: Paperclip, backups: HardDrive, languages: Languages, log: ScrollText, api: Plug }
-
-/** Where an address of the old layout (`?tab=general`, `?tab=looks`) belongs now; the rest stays on this page. */
-function movedTo(params: URLSearchParams): string | null {
-  const tab = params.get('tab')
-  if (tab === 'looks') return '/konto?tab=looks'
-  if (tab === 'general') return '/konto?tab=writing'
-  return null
-}
 
 export function SettingsPage() {
   const { t } = useTranslation()
   const { me } = useAuth()
-  const [params, setParams] = useSearchParams()
+  const { area: asked } = useParams()
+  const { search } = useLocation()
   if (!me) return null
-  if (me.role !== 'operator') return <Navigate to="/konto" replace />
-  const moved = movedTo(params)
-  if (moved) return <Navigate to={moved} replace />
-  // `?tab=server&sub=api` was how a part was named before; `?tab=api` is now.
-  const asked = (params.get('tab') === 'server' ? params.get('sub') : params.get('tab')) as Part | null
-  const part: Part = asked && PARTS.includes(asked) ? asked : 'accounts'
-  const tabs: Tab<Part>[] = PARTS.map((value) => ({ value, label: t(`settings.parts.${value}`), icon: PART_ICON[value] }))
+  const where = resolveArea(asked, me.role, search)
+  if ('redirect' in where) return <Navigate to={where.redirect} replace />
+  const area = findArea(where.area)
+  if (!area) return null
   return (
-    <div className="page space-y-5 pt-8 pb-28 lg:pb-12">
-      <h1 className="font-display text-3xl font-semibold tracking-tight">{t('settings.title')}</h1>
-      <TabRow tabs={tabs} active={part} onChange={(value) => setParams(value === 'accounts' ? {} : { tab: value }, { replace: true })} label={t('settings.title')} />
-      <div className="space-y-6 pt-1">
-        <ServerPart part={part} />
+    <div className="page @container pt-8 pb-28 lg:pb-12">
+      <div className="flex flex-col gap-5 @min-[700px]:flex-row @min-[700px]:items-start @min-[700px]:gap-8">
+        <SettingsNav me={me} current={area.slug} />
+        <SettingsJump me={me} current={area.slug} />
+        <div className="min-w-0 flex-1 space-y-5" data-testid={`settings-area-${area.slug}`}>
+          <div>
+            <h1 className="font-display text-3xl font-semibold tracking-tight">{t(`settings.areas.${area.key}.title`)}</h1>
+            <p className="mt-1 text-sm text-ink-2">{t(`settings.areas.${area.key}.text`)}</p>
+          </div>
+          <div className="space-y-6">
+            <AreaContent key={area.slug} area={area.slug} />
+          </div>
+        </div>
       </div>
     </div>
   )
 }
 
-/** One part of the server, for the operator. */
-function ServerPart({ part }: { part: Part }) {
+function AreaContent({ area }: { area: AreaSlug }) {
+  switch (area) {
+    case 'profil':
+    case 'sicherheit':
+    case 'darstellung':
+    case 'schreiben':
+    case 'erinnerungen':
+    case 'ki':
+    case 'verbindungen':
+      return <AccountArea part={area} />
+    case 'ueber':
+      return <AboutArea />
+    default:
+      return <ServerArea area={area} />
+  }
+}
+
+/** One area of the server, for the operator. */
+function ServerArea({ area }: { area: ServerSlug }) {
   const server = useServerSettings()
-  switch (part) {
-    case 'accounts':
+  switch (area) {
+    case 'allgemein':
       return (
         <div className="space-y-6">
-          <AccountsCard />
-          <StorageCard server={server} />
+          <AttachmentsCard />
+          <LanguagesCard />
         </div>
       )
-    case 'signin':
+    case 'anmeldung':
       return (
         <div className="space-y-6">
           <ReadinessCard />
           <SignInPart server={server} />
         </div>
       )
-    case 'ai':
-      return <AiCard />
-    case 'push':
-      return <PushServerCard />
-    case 'files':
-      return <AttachmentsCard />
-    case 'immich':
-      return <ImmichServerCard />
     case 'mail':
       return <MailCard server={server} />
-    case 'api':
-      return <ApiTokensCard server={server} />
-    case 'backups':
+    case 'speicher':
       return (
         <div className="space-y-6">
           <EncryptionCard
@@ -94,10 +98,32 @@ function ServerPart({ part }: { part: Part }) {
           <BackupsCard server={server} />
         </div>
       )
-    case 'languages':
-      return <LanguagesCard />
+    case 'ki-anbieter':
+      return <AiCard />
+    case 'immich':
+      return <ImmichServerCard />
+    case 'web-push':
+      return <PushServerCard />
+    case 'konten':
+      return (
+        <div className="space-y-6">
+          <AccountsCard />
+          <StorageCard server={server} />
+          <ApiTokensCard server={server} />
+        </div>
+      )
     case 'log':
       return <LogCard />
   }
 }
 
+/** `/konto` of before: the server still sends people there (a new sign-in, the way back from a provider). */
+export function FormerAccountAddress() {
+  const { search } = useLocation()
+  return <Navigate to={formerAccountAddress(search)} replace />
+}
+
+/** `/ueber` of before: "About nexdiary" is an area of the settings now. */
+export function FormerAboutAddress() {
+  return <Navigate to={areaPath('ueber')} replace />
+}

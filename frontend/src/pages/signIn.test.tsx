@@ -12,7 +12,7 @@ import type { Me, OidcProvider } from '../api/client'
 import i18n, { changeLanguage } from '../i18n'
 import { idle } from '../test/wait'
 import { ApiTokens } from '../components/ApiTokens'
-import { AccountPage } from './AccountPage'
+import { AccountArea } from './AccountPage'
 import { ReadinessCard } from './settings/ReadinessCards'
 import { InvitePage, LoginPage } from './AuthPages'
 import { AccountsCard, type ServerSettings } from './settings/ServerCards'
@@ -190,7 +190,7 @@ describe('the own account', () => {
   it('has a row per provider: linked can be undone, not linked asks for the password and goes there', async () => {
     answers['POST /api/oidc/entra/link'] = { url: 'https://login.example.com/authorize?x=1' }
     answers['DELETE /api/oidc/authentik/link'] = 204
-    await show(<AccountPage />, '/konto?tab=security')
+    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit')
     const rows = [...box.querySelectorAll('[data-testid="my-providers"] li')].map((item) => item.textContent)
     expect(rows[0]).toContain('authentik')
     expect(rows[0]).toContain('Verknüpft')
@@ -206,18 +206,18 @@ describe('the own account', () => {
 
   it('an account through one provider only keeps its last link and says so', async () => {
     auth.me = { ...me, sign_in: 'oidc' }
-    await show(<AccountPage />, '/konto?tab=security')
+    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit')
     expect(box.textContent).toContain('Dieses Konto meldet sich nur über authentik an.')
     expect(button('Lösen: authentik')).toBeUndefined()
     expect(button('Verknüpfen: Microsoft')).toBeUndefined()
   })
 
   it('back from the provider: the confirmation, or what went wrong in the module\'s words', async () => {
-    await show(<AccountPage />, '/konto?linked=entra')
+    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit?linked=entra')
     expect(box.textContent).toContain('Dein Konto ist jetzt mit Microsoft verknüpft.')
     act(() => root.unmount())
     box.remove()
-    await show(<AccountPage />, '/konto?error=oidc_subject_taken')
+    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit?error=oidc_subject_taken')
     expect(box.textContent).toContain('Diese Identität ist schon mit einem anderen Konto verknüpft.')
   })
 })
@@ -268,7 +268,7 @@ async function showCards(
     values: {},
     run: vi.fn(),
   } as unknown as Parameters<typeof SignInPart>[0]['server']
-  await show(<SignInWithServer server={server} />, '/einstellungen?tab=signin')
+  await show(<SignInWithServer server={server} />, '/einstellungen/anmeldung')
   return { saved }
 }
 
@@ -393,10 +393,10 @@ describe('what a provider that checks the second factor leaves waiting', () => {
     auth.status = 'signedIn'
     answers['GET /api/api-tokens'] = { allowed: true, second_factor_pending: true, tokens: [
       { id: 1, name: 'Dashboard', level: 'read', prefix: 'nxd_ab', created_at: '2026-10-01T10:00:00Z', last_used_at: null, expires_at: null, blocked: false }] }
-    await show(<ApiTokens />, '/konto?tab=connections')
+    await show(<ApiTokens />, '/einstellungen/verbindungen')
     const note = box.querySelector('[data-testid="api-tokens-waits"]')
     expect(note?.textContent).toContain('Wirkt erst, wenn du einen zweiten Faktor einrichtest.')
-    expect(note?.querySelector('a')?.getAttribute('href')).toBe('/konto?tab=security')
+    expect(note?.querySelector('a')?.getAttribute('href')).toBe('/einstellungen/sicherheit')
     expect(box.querySelector('[data-testid="api-token-waits"]')).toBeTruthy()
   })
 

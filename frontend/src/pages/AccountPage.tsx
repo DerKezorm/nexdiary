@@ -1,15 +1,15 @@
 /**
- * The own account in tabs, everything personal in one place: Profile (picture, display name, name, role, mail
- * address, language), Security (password, second factor, the link to the provider, the notice of a new sign-in),
- * Look (colour, light or dark, the layout of "Today" and of the journal, where a phone starts), Writing (the values,
- * the writing prompts, the templates and taking part in the family question), Reminders (Web Push on this device and the others, when to remind), AI (the own switch,
- * and what the operator set up) and Connections (the own Immich, API tokens for programs). The tab stands in the
- * address (`?tab=`). Settings are the operator's.
+ * The areas of "My account" in the settings, everything personal: Profile (picture, display name, name, role, mail
+ * address, language, signing out), Security (password, second factor, the link to the provider, the devices),
+ * Appearance (colour, light or dark, the layout of "Today" and of the journal, where a phone starts), Writing (the
+ * goal, the values, the writing prompts, the templates and taking part in the family question), Reminders (Web Push on
+ * this device and the others, when to remind), AI (the own switch, and what the operator set up) and Connections (the
+ * own Immich, API tokens for programs). Which area shows is chosen by the settings page (`SettingsPage.tsx`).
  */
-import { Bell, Camera, Eye, KeyRound, PenLine, Plug, ShieldCheck, Sparkles, Trash2, User } from 'lucide-react'
+import { Camera, KeyRound, LogOut, ShieldCheck, Sparkles, Trash2, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { aiApi, api, authApi, type Autowrite, type Me, type MyProvider } from '../api/client'
 import { ApiTokens } from '../components/ApiTokens'
@@ -19,74 +19,81 @@ import { signInErrorText } from '../lib/errors'
 import { go } from '../lib/providers'
 import { useAiState } from '../state/ai'
 import { useAuth } from '../state/auth'
+import type { AccountSlug } from './settings/areas'
 import { ImmichCard } from './settings/ImmichCards'
 import { FamilyCard, GoalCard, JournalCard, LanguageCard, LayoutCard, LooksCard, PhoneCard } from './settings/PersonalCards'
 import { PromptsCard } from './settings/PromptsCard'
 import { RemindersPart } from './settings/PushCards'
 import { DevicesCard, PasskeysCard, SecondFactorCard } from './settings/SecurityCards'
 import { TemplatesCard } from './settings/TemplatesCard'
-import { Button, Card, Confirm, Feedback, Input, Segment, Select, TabRow, Toggle, useAction, type Tab } from './settings/ui'
+import { Button, Card, Confirm, Feedback, Input, Segment, Select, Toggle, useAction } from './settings/ui'
 import { ValuesCard } from './settings/ValuesCard'
 
-type Part = 'profile' | 'security' | 'looks' | 'writing' | 'reminders' | 'ai' | 'connections'
-const PARTS: Part[] = ['profile', 'security', 'looks', 'writing', 'reminders', 'ai', 'connections']
-
-export function AccountPage() {
-  const { t } = useTranslation()
+export function AccountArea({ part }: { part: AccountSlug }) {
   const { me } = useAuth()
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('tab') as Part | null
-  // Back from the provider (linking the account): its answer stands on the security tab.
-  const part: Part = asked && PARTS.includes(asked) ? asked : params.get('linked') || params.get('error') ? 'security' : 'profile'
   if (!me) return null
-  const tabs: Tab<Part>[] = [
-    { value: 'profile', label: t('me.tabs.profile'), icon: User },
-    { value: 'security', label: t('me.tabs.security'), icon: ShieldCheck },
-    { value: 'looks', label: t('me.tabs.looks'), icon: Eye },
-    { value: 'writing', label: t('me.tabs.writing'), icon: PenLine },
-    { value: 'reminders', label: t('me.tabs.reminders'), icon: Bell },
-    { value: 'ai', label: t('me.tabs.ai'), icon: Sparkles },
-    { value: 'connections', label: t('me.tabs.connections'), icon: Plug },
-  ]
+  switch (part) {
+    case 'profil':
+      return (
+        <>
+          <Profile me={me} />
+          <LanguageCard />
+          <SignOutCard />
+        </>
+      )
+    case 'sicherheit':
+      return <Security me={me} />
+    case 'darstellung':
+      return (
+        <>
+          <LooksCard />
+          <PhoneCard />
+          <LayoutCard />
+          <JournalCard />
+        </>
+      )
+    case 'schreiben':
+      return (
+        <>
+          <GoalCard />
+          <ValuesCard />
+          <PromptsCard />
+          <TemplatesCard />
+          <FamilyCard />
+        </>
+      )
+    case 'erinnerungen':
+      return <RemindersPart me={me} />
+    case 'ki':
+      return <AiPart me={me} />
+    case 'verbindungen':
+      return (
+        <>
+          <ImmichCard />
+          <ApiTokens />
+        </>
+      )
+  }
+}
+
+/** Signing out of this device: the last card of the profile, where the account menu had it before. */
+function SignOutCard() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { signOut } = useAuth()
+  const action = useAction()
   return (
-    <div className="page space-y-5 pt-8 pb-28 lg:pb-12">
-      <h1 className="font-display text-3xl font-semibold tracking-tight">{t('me.title')}</h1>
-      <TabRow tabs={tabs} active={part} label={t('me.title')} onChange={(value) => setParams(value === 'profile' ? {} : { tab: value }, { replace: true })} />
-      <div className="space-y-6 pt-1">
-        {part === 'profile' && (
-          <>
-            <Profile me={me} />
-            <LanguageCard />
-          </>
-        )}
-        {part === 'security' && <Security me={me} />}
-        {part === 'looks' && (
-          <>
-            <LooksCard />
-            <PhoneCard />
-            <LayoutCard />
-            <JournalCard />
-          </>
-        )}
-        {part === 'writing' && (
-          <>
-            <GoalCard />
-            <ValuesCard />
-            <PromptsCard />
-            <TemplatesCard />
-            <FamilyCard />
-          </>
-        )}
-        {part === 'reminders' && <RemindersPart me={me} />}
-        {part === 'ai' && <AiPart me={me} />}
-        {part === 'connections' && (
-          <>
-            <ImmichCard />
-            <ApiTokens />
-          </>
-        )}
+    <Card id="sign-out" icon={LogOut} title={t('me.signOut.title')} text={t('me.signOut.text')}>
+      <div>
+        <Button busy={action.busy} onClick={() => void action.run(async () => {
+          await signOut()
+          navigate('/login', { replace: true })
+        })}>
+          <LogOut size={16} /> {t('me.signOut.button')}
+        </Button>
       </div>
-    </div>
+      <Feedback problem={action.problem} />
+    </Card>
   )
 }
 
@@ -201,7 +208,7 @@ function Profile({ me }: { me: Me }) {
   const picker = useRef<HTMLInputElement>(null)
   const action = useAction()
   return (
-    <Card icon={User} title={t('me.tabs.profile')} text={t('me.profile.text')}>
+    <Card icon={User} title={t('settings.areas.profile.title')} text={t('me.profile.text')}>
       <div className="flex flex-wrap items-center gap-5">
         <Avatar person={me} size={72} />
         <div className="flex flex-wrap gap-2">

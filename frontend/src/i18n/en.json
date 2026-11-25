@@ -52,7 +52,8 @@
     "stats": "Statistics",
     "capsules": "Time capsules",
     "shared": "Shared",
-    "photos": "Photos"
+    "photos": "Photos",
+    "settings": "Settings"
   },
   "today": {
     "moreNote": "More for this note",
@@ -374,11 +375,6 @@
     "save": "Save",
     "done": "Done"
   },
-  "account": {
-    "menu": "Account menu of {{name}}",
-    "mine": "My account",
-    "signOut": "Sign out"
-  },
   "settings": {
     "family": {
       "title": "Family question",
@@ -391,19 +387,6 @@
     "title": "Settings",
     "saved": "Saved.",
     "ownPassword": "Your own password",
-    "parts": {
-      "files": "Attachments",
-      "accounts": "Accounts",
-      "signin": "Sign-in",
-      "mail": "Mail",
-      "api": "API",
-      "backups": "Backup",
-      "languages": "Languages",
-      "log": "Log",
-      "ai": "AI",
-      "immich": "Immich",
-      "push": "Web Push"
-    },
     "language": {
       "title": "Language",
       "text": "Applies to your account. The others in the family choose their own."
@@ -588,6 +571,81 @@
       "probedMore": "Connection checked: Immich {{version}}, more than {{count}} photos of today.",
       "saved": "Saved.",
       "disconnected": "Disconnected. The photos you took stay."
+    },
+    "groups": {
+      "account": "My account",
+      "server": "Server"
+    },
+    "jump": "Choose an area",
+    "areas": {
+      "profile": {
+        "title": "Profile",
+        "text": "Picture, display name and language of your account."
+      },
+      "security": {
+        "title": "Security",
+        "text": "Password, second factor, sign-in providers and your devices."
+      },
+      "appearance": {
+        "title": "Appearance",
+        "text": "Colours, light or dark, and the layout of Today and the journal."
+      },
+      "writing": {
+        "title": "Writing",
+        "text": "Goal, values, writing prompts, templates and the family question."
+      },
+      "reminders": {
+        "title": "Reminders",
+        "text": "When and on which devices nexdiary reminds you."
+      },
+      "ai": {
+        "title": "AI",
+        "text": "Whether AI helps you write, and what the operator set up."
+      },
+      "connections": {
+        "title": "Connections",
+        "text": "Your Immich and API tokens for programs."
+      },
+      "general": {
+        "title": "General",
+        "text": "Attachments and languages for everyone on this server."
+      },
+      "signIn": {
+        "title": "Sign-in",
+        "text": "How people sign in: password, second factor and providers."
+      },
+      "mail": {
+        "title": "Mail",
+        "text": "The mail server nexdiary sends invitations and links through."
+      },
+      "storage": {
+        "title": "Storage and backups",
+        "text": "Master key and backups of the server."
+      },
+      "aiServer": {
+        "title": "AI provider",
+        "text": "Which AI nexdiary uses for everyone, and who may use it."
+      },
+      "immich": {
+        "title": "Immich",
+        "text": "The connection to Immich for everyone on this server."
+      },
+      "push": {
+        "title": "Web Push",
+        "text": "Reminders on phones and in browsers, for everyone on this server."
+      },
+      "accounts": {
+        "title": "Accounts",
+        "text": "Who uses nexdiary, with role and storage, and the API tokens of all accounts."
+      },
+      "log": {
+        "title": "Log",
+        "text": "What happened on the server."
+      },
+      "about": {
+        "title": "About nexdiary",
+        "text": "Version, licence, updates and what nexdiary is built with."
+      }
     }
   },
   "auth": {
@@ -674,7 +732,6 @@
     "done": "Got it"
   },
   "about": {
-    "menu": "About nexdiary",
     "subtitle": "A diary for the family: gather during the day, write it down in the evening.",
     "version": "Version",
     "whatsNew": "What's new",
@@ -705,16 +762,6 @@
     }
   },
   "me": {
-    "title": "My account",
-    "tabs": {
-      "profile": "Profile",
-      "security": "Security",
-      "looks": "Look",
-      "writing": "Writing",
-      "connections": "Connections",
-      "ai": "AI",
-      "reminders": "Reminders"
-    },
     "profile": {
       "text": "How the others in the family see you when you share a day with them.",
       "displayName": "Display name",
@@ -840,6 +887,11 @@
       "unavailable": "Passkeys work only over https (or localhost) and in browsers that know them.",
       "noAddressOperator": "Enter the public address first (<settings>Settings → Sign-in</settings>).",
       "noAddressMember": "Your operator has to enter the public address first."
+    },
+    "signOut": {
+      "title": "Sign out",
+      "text": "Signs you out on this device. Your other devices stay signed in.",
+      "button": "Sign out"
     }
   },
   "twofactor": {
@@ -1009,7 +1061,11 @@
         "text": "The person chooses their password themselves. The link goes by mail to their address when mail is set up, otherwise you get it once to pass on. The second factor stays.",
         "button": "Send link"
       },
-      "unlinkProvider": {"title": "Remove the link of {{name}} to {{provider}}?", "text": "{{name}} then no longer signs in through {{provider}} until the account links itself again. {{name}} is told so.", "button": "Remove"}
+      "unlinkProvider": {
+        "title": "Remove the link of {{name}} to {{provider}}?",
+        "text": "{{name}} then no longer signs in through {{provider}} until the account links itself again. {{name}} is told so.",
+        "button": "Remove"
+      }
     },
     "signin": "Sign-in",
     "twoFactorRequired": "Require a second factor",
@@ -1182,7 +1238,10 @@
     "linkShown": "The link for {{name}}, shown only now, valid once and for 24 hours. Pass it on, the person chooses the password themselves:",
     "linkLabel": "Link to the password",
     "unlinkProvider": "Remove the link to {{name}}",
-    "providers": {"order": "Move {{name}}", "more": "More"}
+    "providers": {
+      "order": "Move {{name}}",
+      "more": "More"
+    }
   },
   "editor": {
     "tools": "Formatting",

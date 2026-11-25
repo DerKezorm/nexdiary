@@ -71,7 +71,7 @@ export function ApiTokens() {
         <p className="text-sm text-ink-2" data-testid="api-tokens-off">
           {operator ? t('apiTokens.offForOperator') : t('apiTokens.off')}{' '}
           {operator && (
-            <Link to="/einstellungen?tab=api" className="font-semibold text-accent underline decoration-accent/40 underline-offset-4">
+            <Link to="/einstellungen/konten" className="font-semibold text-accent underline decoration-accent/40 underline-offset-4">
               {t('apiTokens.offOperator')}
             </Link>
           )}
@@ -100,7 +100,7 @@ export function ApiTokens() {
       {waits && (
         <p role="note" className="rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn" data-testid="api-tokens-waits">
           {t('apiTokens.waitsForSecondFactor')}{' '}
-          <Link to="/konto?tab=security" className="font-semibold underline">
+          <Link to="/einstellungen/sicherheit" className="font-semibold underline">
             {t('apiTokens.setUpSecondFactor')}
           </Link>
         </p>

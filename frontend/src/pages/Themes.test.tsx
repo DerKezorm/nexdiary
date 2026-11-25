@@ -11,7 +11,7 @@ import type { Me } from '../api/client'
 import '../i18n'
 import { changeLanguage } from '../i18n'
 import { storedPalette } from '../lib/theme'
-import { AccountPage } from './AccountPage'
+import { AccountArea } from './AccountPage'
 import { idle } from '../test/wait'
 
 const setMe = vi.fn()
@@ -53,7 +53,7 @@ beforeEach(async () => {
   box = document.createElement('div')
   document.body.appendChild(box)
   root = createRoot(box)
-  await act(async () => root.render(<MemoryRouter initialEntries={['/konto?tab=looks']}><AccountPage /></MemoryRouter>))
+  await act(async () => root.render(<MemoryRouter initialEntries={['/einstellungen/darstellung']}><AccountArea part="darstellung" /></MemoryRouter>))
 })
 
 afterEach(async () => {

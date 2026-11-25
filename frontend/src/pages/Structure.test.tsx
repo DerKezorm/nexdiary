@@ -1,7 +1,7 @@
 /**
- * Who has what: everything personal is under "My account" (seven tabs), "Settings" is the operator's (one row of ten
- * tabs). A member who types the address is sent to their account, and the addresses of the time before the split still
- * lead to the right place.
+ * The settings in areas, as in nexnotes: a navigation with "My account" for everybody and "Server" for the operator,
+ * "About nexdiary" at the end. Every card of the tabs before (My account, Settings, the account menu) has exactly one
+ * place, nothing got lost on the way, and the addresses of before lead to the area that holds their cards now.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -10,9 +10,30 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { Me } from '../api/client'
 import '../i18n'
 import { changeLanguage } from '../i18n'
-import { AccountPage } from './AccountPage'
-import { SettingsPage } from './SettingsPage'
 import { idle } from '../test/wait'
+import { AREAS } from './settings/areas'
+import { FormerAboutAddress, FormerAccountAddress, SettingsPage } from './SettingsPage'
+
+vi.mock('./settings/AiCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AiCard') }))
+vi.mock('./settings/AttachmentsCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AttachmentsCard') }))
+vi.mock('./settings/ImmichCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ImmichCard', 'ImmichServerCard') }))
+vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('RemindersPart', 'PushServerCard') }))
+vi.mock('./settings/ReadinessCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ReadinessCard', 'EncryptionCard') }))
+vi.mock('./settings/ServerCards', async (original) => ({
+  ...(await original()),
+  ...(await import('../test/cardStubs')).cardStubs('AccountsCard', 'ApiTokensCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'MailCard', 'StorageCard'),
+}))
+vi.mock('./settings/SignInCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SignInPart') }))
+vi.mock('./settings/PersonalCards', async (original) => ({
+  ...(await original()),
+  ...(await import('../test/cardStubs')).cardStubs('FamilyCard', 'GoalCard', 'JournalCard', 'LanguageCard', 'LayoutCard', 'LooksCard', 'PhoneCard'),
+}))
+vi.mock('./settings/PromptsCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('PromptsCard') }))
+vi.mock('./settings/SecurityCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('DevicesCard', 'PasskeysCard', 'SecondFactorCard') }))
+vi.mock('./settings/TemplatesCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('TemplatesCard') }))
+vi.mock('./settings/ValuesCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ValuesCard') }))
+vi.mock('../components/ApiTokens', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ApiTokens') }))
+vi.mock('./AboutPage', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AboutArea') }))
 
 const asked = vi.hoisted(() => ({ role: 'operator' as 'operator' | 'member' }))
 const me = (): Me =>
@@ -21,7 +42,7 @@ const me = (): Me =>
     two_factor: true, totp: true, passkeys: 0, two_factor_recovery_left: 10, avatar: null, version: '0.1.0', whats_new_seen: '0.1.0',
     profile: { palette: 'salbei', mode: 'light', layout: 'page', quick_start: true, journal: 'blog', timezone: 'Europe/Berlin', timezone_source: 'browser', ai: true },
   }) as Me
-vi.mock('../state/auth', () => ({ useAuth: () => ({ me: me(), setMe: () => undefined }) }))
+vi.mock('../state/auth', () => ({ useAuth: () => ({ me: me(), setMe: () => undefined, signOut: async () => undefined }) }))
 
 let root: Root
 let box: HTMLDivElement
@@ -41,8 +62,10 @@ async function show(entry: string): Promise<void> {
       <MemoryRouter initialEntries={[entry]}>
         <Where />
         <Routes>
-          <Route path="/konto" element={<AccountPage />} />
           <Route path="/einstellungen" element={<SettingsPage />} />
+          <Route path="/einstellungen/:area" element={<SettingsPage />} />
+          <Route path="/konto" element={<FormerAccountAddress />} />
+          <Route path="/ueber" element={<FormerAboutAddress />} />
         </Routes>
       </MemoryRouter>,
     ),
@@ -50,112 +73,176 @@ async function show(entry: string): Promise<void> {
   await idle()
 }
 
+async function hide(): Promise<void> {
+  await act(async () => root.unmount())
+  box.remove()
+}
+
 const where = () => box.querySelector('[data-testid="where"]')!.textContent
-const tabs = () => [...box.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim())
-const selected = () => box.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()
+const nav = () => box.querySelector('[data-testid="settings-nav"]')!
+const groups = () => [...nav().querySelectorAll('p[id^="settings-group-"]')].map((group) => group.textContent)
+const entries = () => [...nav().querySelectorAll('a')].map((entry) => entry.textContent?.trim())
+const current = () => nav().querySelector('a[aria-current="page"]')?.textContent?.trim()
+const cards = () => [...box.querySelectorAll('[data-testid^="settings-area-"] [data-card]')].map((card) => card.getAttribute('data-card'))
+const heading = () => box.querySelector('h1')?.textContent
 
 beforeEach(async () => {
   asked.role = 'operator'
   await changeLanguage('de', false)
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => new Response(/accounts|backups|logs|locales/.test(url) ? '[]' : url.includes('readiness') ? '{"points":[],"open":0}' : '{}', { status: 200, headers: { 'Content-Type': 'application/json' } })),
+    vi.fn(async (url: string) => new Response(/oidc.me|sessions|passkeys/.test(url) ? '[]' : '{}', { status: 200, headers: { 'Content-Type': 'application/json' } })),
   )
 })
 
-afterEach(async () => {
-  await act(async () => root.unmount())
-  box.remove()
+afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('My account', () => {
-  it('has seven tabs, the same for everybody', async () => {
-    for (const role of ['member', 'operator'] as const) {
-      asked.role = role
-      await show('/konto')
-      expect(tabs(), role).toEqual(['Profil', 'Sicherheit', 'Aussehen', 'Schreiben', 'Erinnerungen', 'KI', 'Verbindungen'])
-      await act(async () => root.unmount())
-      box.remove()
-    }
-    await show('/konto')
+describe('the navigation', () => {
+  it('shows the operator both groups as in nexnotes, and About nexdiary at the end', async () => {
+    await show('/einstellungen')
+    expect(groups()).toEqual(['Mein Konto', 'Server'])
+    expect(entries()).toEqual([
+      'Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'Erinnerungen', 'KI', 'Verbindungen',
+      'Allgemein', 'Anmeldung', 'Mail', 'Speicher und Sicherung', 'KI-Anbieter', 'Immich', 'Web Push', 'Konten', 'Log',
+      'Über nexdiary',
+    ])
+    expect(nav().textContent).toContain('Jule')
+    expect(nav().textContent).toContain('Betreiber')
+    expect(current()).toBe('Profil')
+    expect(heading()).toBe('Profil')
+    await hide()
   })
 
-  it('keeps the colours and the layouts under Look and the values and the questions under Writing', async () => {
-    await show('/konto?tab=looks')
-    expect(selected()).toBe('Aussehen')
-    expect(box.textContent).toContain('Themes')
-    expect(box.textContent).toContain('Aufbau von „Heute“')
-    expect(box.textContent).toContain('Aufbau des Tagebuchs')
-    expect(box.textContent).toContain('Auf dem Handy')
-    await act(async () => root.unmount())
-    box.remove()
-    await show('/konto?tab=writing')
-    expect(selected()).toBe('Schreiben')
-    expect(box.textContent).toContain('Meine Werte')
-    expect(box.textContent).toContain('Schreibimpulse')
+  it('shows a member only their own account and About nexdiary', async () => {
+    asked.role = 'member'
+    await show('/einstellungen')
+    expect(groups()).toEqual(['Mein Konto'])
+    expect(entries()).toEqual(['Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'Erinnerungen', 'KI', 'Verbindungen', 'Über nexdiary'])
+    await hide()
   })
 
-  it('has the language beside the profile and Immich beside the tokens', async () => {
-    await show('/konto')
-    expect(box.textContent).toContain('Sprache')
-    await act(async () => root.unmount())
-    box.remove()
-    await show('/konto?tab=connections')
-    expect(box.textContent).toContain('Immich')
-    expect(box.textContent).toContain('API')
+  it('has the same areas in the choice of a narrow page', async () => {
+    await show('/einstellungen/mail')
+    const jump = box.querySelector<HTMLSelectElement>('[data-testid="settings-jump"]')!
+    expect([...jump.querySelectorAll('optgroup')].map((group) => group.label)).toEqual(['Mein Konto', 'Server'])
+    expect([...jump.options].map((option) => option.textContent)).toEqual(entries())
+    expect(jump.value).toBe('mail')
+    await hide()
   })
 
-  it('lets a phone reach every tab: the row scrolls sideways in its own line', async () => {
-    await show('/konto')
-    const row = box.querySelector('[role="tablist"]')!
-    expect(row.className).toContain('overflow-x-auto')
-    expect(row.className).toContain('sm:flex-wrap')
-    expect([...row.querySelectorAll('[role="tab"]')].every((tab) => tab.className.includes('shrink-0'))).toBe(true)
+  it('goes to an area by its link and marks it', async () => {
+    await show('/einstellungen')
+    const log = box.querySelector<HTMLAnchorElement>('[data-testid="settings-nav-log"]')!
+    await act(async () => log.click())
+    await idle()
+    expect(where()).toBe('/einstellungen/log')
+    expect(current()).toBe('Log')
+    expect(heading()).toBe('Log')
+    await hide()
   })
 })
 
-describe('Settings', () => {
-  it('has one row of eleven tabs for the operator', async () => {
-    await show('/einstellungen')
-    expect(tabs()).toEqual(['Konten', 'Anmeldung', 'Mail', 'KI', 'Immich', 'Web Push', 'Anhänge', 'Sicherung', 'Sprachen', 'Log', 'API'])
-    expect(box.querySelectorAll('[role="tablist"]')).toHaveLength(1)
-    expect(selected()).toBe('Konten')
+describe('nothing got lost', () => {
+  /** Every card of before: the seven tabs of My account, the eleven of Settings, About from the account menu. */
+  const BEFORE = [
+    // My account
+    'LanguageCard', 'SecondFactorCard', 'PasskeysCard', 'DevicesCard', 'LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard',
+    'GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard', 'RemindersPart', 'ImmichCard', 'ApiTokens',
+    // Settings
+    'AccountsCard', 'StorageCard', 'ReadinessCard', 'SignInPart', 'MailCard', 'AiCard', 'ImmichServerCard', 'PushServerCard',
+    'AttachmentsCard', 'EncryptionCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'ApiTokensCard',
+    // About
+    'AboutArea',
+  ]
+
+  it('gives every card of before exactly one place', async () => {
+    const seen: Record<string, string[]> = {}
+    for (const slug of [...AREAS.map((area) => area.slug), 'ueber']) {
+      await show(`/einstellungen/${slug}`)
+      expect(where(), slug).toBe(`/einstellungen/${slug}`)
+      seen[slug] = cards() as string[]
+      await hide()
+    }
+    expect(Object.values(seen).flat().sort()).toEqual([...BEFORE].sort())
+    expect(seen).toEqual({
+      profil: ['LanguageCard'],
+      sicherheit: ['SecondFactorCard', 'PasskeysCard', 'DevicesCard'],
+      darstellung: ['LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard'],
+      schreiben: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
+      erinnerungen: ['RemindersPart'],
+      ki: [],
+      verbindungen: ['ImmichCard', 'ApiTokens'],
+      allgemein: ['AttachmentsCard', 'LanguagesCard'],
+      anmeldung: ['ReadinessCard', 'SignInPart'],
+      mail: ['MailCard'],
+      speicher: ['EncryptionCard', 'BackupsCard'],
+      'ki-anbieter': ['AiCard'],
+      immich: ['ImmichServerCard'],
+      'web-push': ['PushServerCard'],
+      konten: ['AccountsCard', 'StorageCard', 'ApiTokensCard'],
+      log: ['LogCard'],
+      ueber: ['AboutArea'],
+    })
   })
 
-  it('sends a member to their account', async () => {
+  it('keeps the cards of the account page itself: profile, password, the own AI, and signing out from the menu', async () => {
+    await show('/einstellungen/profil')
+    expect(box.textContent).toContain('Anzeigename')
+    expect(box.querySelector('#sign-out')?.textContent).toContain('Abmelden')
+    await hide()
+    await show('/einstellungen/sicherheit')
+    expect(box.textContent).toContain('Passwort')
+    await hide()
+    await show('/einstellungen/ki')
+    expect(box.textContent).toContain('KI beim Schreiben')
+    await hide()
+  })
+})
+
+describe('the addresses of before', () => {
+  it.each([
+    ['/konto', '/einstellungen/profil'],
+    ['/konto?tab=security', '/einstellungen/sicherheit'],
+    ['/konto?tab=looks', '/einstellungen/darstellung'],
+    ['/konto?tab=writing', '/einstellungen/schreiben'],
+    ['/konto?tab=reminders', '/einstellungen/erinnerungen'],
+    ['/konto?tab=ai', '/einstellungen/ki'],
+    ['/konto?tab=connections', '/einstellungen/verbindungen'],
+    ['/konto?linked=entra', '/einstellungen/sicherheit?linked=entra'],
+    ['/konto?error=oidc_subject_taken', '/einstellungen/sicherheit?error=oidc_subject_taken'],
+    ['/einstellungen?tab=accounts', '/einstellungen/konten'],
+    ['/einstellungen?tab=signin', '/einstellungen/anmeldung'],
+    ['/einstellungen?tab=mail', '/einstellungen/mail'],
+    ['/einstellungen?tab=ai', '/einstellungen/ki-anbieter'],
+    ['/einstellungen?tab=immich', '/einstellungen/immich'],
+    ['/einstellungen?tab=push', '/einstellungen/web-push'],
+    ['/einstellungen?tab=files', '/einstellungen/allgemein'],
+    ['/einstellungen?tab=backups', '/einstellungen/speicher'],
+    ['/einstellungen?tab=languages', '/einstellungen/allgemein'],
+    ['/einstellungen?tab=log', '/einstellungen/log'],
+    ['/einstellungen?tab=api', '/einstellungen/konten'],
+    ['/einstellungen?tab=server&sub=mail', '/einstellungen/mail'],
+    ['/einstellungen?tab=looks', '/einstellungen/darstellung'],
+    ['/einstellungen?tab=general', '/einstellungen/schreiben'],
+    ['/einstellungen?tab=nonsense', '/einstellungen/profil'],
+    ['/einstellungen/nonsense', '/einstellungen/profil'],
+    ['/ueber', '/einstellungen/ueber'],
+  ])('%s leads to %s', async (from, to) => {
+    await show(from)
+    expect(where()).toBe(to)
+    await hide()
+  })
+
+  it('sends a member who asks for an area of the server to the profile', async () => {
     asked.role = 'member'
-    await show('/einstellungen')
-    expect(where()).toBe('/konto')
-    expect(tabs()).toContain('Profil')
-  })
-
-  it('knows the addresses of before: a part by its old name, the personal tabs at their new place', async () => {
-    await show('/einstellungen?tab=server&sub=mail')
-    expect(selected()).toBe('Mail')
-    await act(async () => root.unmount())
-    box.remove()
+    await show('/einstellungen/konten')
+    expect(where()).toBe('/einstellungen/profil')
+    await hide()
     await show('/einstellungen?tab=signin')
-    expect(selected()).toBe('Anmeldung')
-    await act(async () => root.unmount())
-    box.remove()
-    await show('/einstellungen?tab=looks')
-    expect(where()).toBe('/konto?tab=looks')
-    expect(selected()).toBe('Aussehen')
-    await act(async () => root.unmount())
-    box.remove()
-    await show('/einstellungen?tab=general')
-    expect(where()).toBe('/konto?tab=writing')
-    await act(async () => root.unmount())
-    box.remove()
-    await show('/einstellungen?tab=nonsense')
-    expect(selected()).toBe('Konten')
-  })
-
-  it('puts a changed tab in the address', async () => {
-    await show('/einstellungen')
-    const api = [...box.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent?.trim() === 'API')!
-    await act(async () => api.click())
-    expect(where()).toBe('/einstellungen?tab=api')
+    expect(where()).toBe('/einstellungen/profil')
+    expect(current()).toBe('Profil')
+    await hide()
   })
 })

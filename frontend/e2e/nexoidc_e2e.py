@@ -200,7 +200,7 @@ def main() -> int:
             page = operator.new_page()
             errors: list[str] = []
             page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
-            page.goto(app_url + "/einstellungen?tab=signin")
+            page.goto(app_url + "/einstellungen/anmeldung")
             expect(page.get_by_role("heading", name="Anmeldeanbieter")).to_be_visible(timeout=20000)
             expect(page.get_by_text("Noch kein Anbieter.")).to_be_visible(timeout=15000)
             check(True, "an empty list says so")

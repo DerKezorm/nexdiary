@@ -245,7 +245,7 @@ describe('the own account, Security', () => {
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
       await show(<PasskeysCard me={me} />, '/konto')
       expect(hint()!.textContent).toBe('Trag zuerst die öffentliche Adresse ein (Einstellungen → Anmeldung).')
-      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/einstellungen?tab=signin')
+      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/einstellungen/anmeldung')
       expect(hint()!.textContent).not.toContain('nur über https')
       expect(button('Passkey anlegen', box)!.disabled).toBe(true)
     })
@@ -264,7 +264,7 @@ describe('the own account, Security', () => {
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
       await show(<PasskeysCard me={me} />, '/konto')
       expect(hint()!.textContent).toBe('Enter the public address first (Settings → Sign-in).')
-      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/einstellungen?tab=signin')
+      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/einstellungen/anmeldung')
       act(() => root.unmount())
       box.remove()
       await show(<PasskeysCard me={{ ...me, role: 'member' }} />, '/konto')

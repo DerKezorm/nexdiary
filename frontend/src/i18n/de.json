@@ -52,7 +52,8 @@
     "stats": "Statistik",
     "capsules": "Zeitkapseln",
     "shared": "Geteilt",
-    "photos": "Fotos"
+    "photos": "Fotos",
+    "settings": "Einstellungen"
   },
   "today": {
     "moreNote": "Mehr zur Notiz",
@@ -374,11 +375,6 @@
     "save": "Speichern",
     "done": "Fertig"
   },
-  "account": {
-    "menu": "Kontomenü von {{name}}",
-    "mine": "Mein Konto",
-    "signOut": "Abmelden"
-  },
   "settings": {
     "family": {
       "title": "Familienfrage",
@@ -391,19 +387,6 @@
     "title": "Einstellungen",
     "saved": "Gespeichert.",
     "ownPassword": "Dein eigenes Passwort",
-    "parts": {
-      "files": "Anhänge",
-      "accounts": "Konten",
-      "signin": "Anmeldung",
-      "mail": "Mail",
-      "api": "API",
-      "backups": "Sicherung",
-      "languages": "Sprachen",
-      "log": "Log",
-      "ai": "KI",
-      "immich": "Immich",
-      "push": "Web Push"
-    },
     "language": {
       "title": "Sprache",
       "text": "Gilt für dein Konto. Die anderen in der Familie wählen ihre eigene."
@@ -588,6 +571,81 @@
       "probedMore": "Verbindung geprüft: Immich {{version}}, mehr als {{count}} Fotos von heute.",
       "saved": "Gespeichert.",
       "disconnected": "Getrennt. Die übernommenen Fotos bleiben."
+    },
+    "groups": {
+      "account": "Mein Konto",
+      "server": "Server"
+    },
+    "jump": "Bereich wählen",
+    "areas": {
+      "profile": {
+        "title": "Profil",
+        "text": "Bild, Anzeigename und Sprache deines Kontos."
+      },
+      "security": {
+        "title": "Sicherheit",
+        "text": "Passwort, zweiter Faktor, Anmeldeanbieter und deine Geräte."
+      },
+      "appearance": {
+        "title": "Darstellung",
+        "text": "Farben, hell oder dunkel und der Aufbau von „Heute“ und Tagebuch."
+      },
+      "writing": {
+        "title": "Schreiben",
+        "text": "Ziel, Werte, Schreibimpulse, Vorlagen und die Familienfrage."
+      },
+      "reminders": {
+        "title": "Erinnerungen",
+        "text": "Wann und auf welchen Geräten nexdiary dich erinnert."
+      },
+      "ai": {
+        "title": "KI",
+        "text": "Ob dir die KI beim Schreiben hilft, und was der Betreiber eingerichtet hat."
+      },
+      "connections": {
+        "title": "Verbindungen",
+        "text": "Dein Immich und API-Token für Programme."
+      },
+      "general": {
+        "title": "Allgemein",
+        "text": "Anhänge und Sprachen für alle auf diesem Server."
+      },
+      "signIn": {
+        "title": "Anmeldung",
+        "text": "Wie man sich anmeldet: Passwort, zweiter Faktor und Anbieter."
+      },
+      "mail": {
+        "title": "Mail",
+        "text": "Der Mailserver, über den nexdiary Einladungen und Links verschickt."
+      },
+      "storage": {
+        "title": "Speicher und Sicherung",
+        "text": "Hauptschlüssel und Sicherungen des Servers."
+      },
+      "aiServer": {
+        "title": "KI-Anbieter",
+        "text": "Welche KI nexdiary für alle nutzt, und wer sie nutzen darf."
+      },
+      "immich": {
+        "title": "Immich",
+        "text": "Die Verbindung zu Immich für alle auf diesem Server."
+      },
+      "push": {
+        "title": "Web Push",
+        "text": "Erinnerungen aufs Handy und in den Browser, für alle auf diesem Server."
+      },
+      "accounts": {
+        "title": "Konten",
+        "text": "Wer nexdiary nutzt, mit Rolle und Speicher, und die API-Token aller Konten."
+      },
+      "log": {
+        "title": "Log",
+        "text": "Was auf dem Server geschehen ist."
+      },
+      "about": {
+        "title": "Über nexdiary",
+        "text": "Version, Lizenz, Aktualisierungen und woraus nexdiary gebaut ist."
+      }
     }
   },
   "auth": {
@@ -674,7 +732,6 @@
     "done": "Verstanden"
   },
   "about": {
-    "menu": "Über nexdiary",
     "subtitle": "Ein Tagebuch für die Familie: tagsüber sammeln, abends aufschreiben.",
     "version": "Version",
     "whatsNew": "Was ist neu",
@@ -705,16 +762,6 @@
     }
   },
   "me": {
-    "title": "Mein Konto",
-    "tabs": {
-      "profile": "Profil",
-      "security": "Sicherheit",
-      "looks": "Aussehen",
-      "writing": "Schreiben",
-      "connections": "Verbindungen",
-      "ai": "KI",
-      "reminders": "Erinnerungen"
-    },
     "profile": {
       "text": "So sehen dich die anderen in der Familie, wenn du einen Tag mit ihnen teilst.",
       "displayName": "Anzeigename",
@@ -840,6 +887,11 @@
       "unavailable": "Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.",
       "noAddressOperator": "Trag zuerst die öffentliche Adresse ein (<settings>Einstellungen → Anmeldung</settings>).",
       "noAddressMember": "Dein Betreiber muss erst die öffentliche Adresse eintragen."
+    },
+    "signOut": {
+      "title": "Abmelden",
+      "text": "Meldet dich auf diesem Gerät ab. Deine anderen Geräte bleiben angemeldet.",
+      "button": "Abmelden"
     }
   },
   "twofactor": {
@@ -1009,7 +1061,11 @@
         "text": "Die Person wählt ihr Passwort selbst. Der Link geht per Mail an ihre Adresse, wenn Mail eingerichtet ist, sonst bekommst du ihn einmal zum Weitergeben. Der zweite Faktor bleibt.",
         "button": "Link schicken"
       },
-      "unlinkProvider": {"title": "Verknüpfung von {{name}} mit {{provider}} lösen?", "text": "{{name}} meldet sich danach nicht mehr über {{provider}} an, bis das Konto sich selbst neu verknüpft. {{name}} bekommt darüber Bescheid.", "button": "Lösen"}
+      "unlinkProvider": {
+        "title": "Verknüpfung von {{name}} mit {{provider}} lösen?",
+        "text": "{{name}} meldet sich danach nicht mehr über {{provider}} an, bis das Konto sich selbst neu verknüpft. {{name}} bekommt darüber Bescheid.",
+        "button": "Lösen"
+      }
     },
     "signin": "Anmeldung",
     "twoFactorRequired": "Zweiten Faktor verlangen",
@@ -1182,7 +1238,10 @@
     "linkShown": "Der Link für {{name}}, nur jetzt zu sehen, einmal und 24 Stunden gültig. Gib ihn weiter, die Person wählt das Passwort selbst:",
     "linkLabel": "Link zum Passwort",
     "unlinkProvider": "Verknüpfung mit {{name}} lösen",
-    "providers": {"order": "{{name}} verschieben", "more": "Mehr"}
+    "providers": {
+      "order": "{{name}} verschieben",
+      "more": "Mehr"
+    }
   },
   "editor": {
     "tools": "Formatieren",

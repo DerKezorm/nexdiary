@@ -293,7 +293,7 @@ export function PasskeysCard({ me }: { me: Me }) {
               {!inBrowser ? (
                 t('me.passkeys.unavailable')
               ) : me.role === 'operator' ? (
-                <Trans i18nKey="me.passkeys.noAddressOperator" components={{ settings: <Link to="/einstellungen?tab=signin" className="font-semibold text-accent underline-offset-2 hover:underline" /> }} />
+                <Trans i18nKey="me.passkeys.noAddressOperator" components={{ settings: <Link to="/einstellungen/anmeldung" className="font-semibold text-accent underline-offset-2 hover:underline" /> }} />
               ) : (
                 t('me.passkeys.noAddressMember')
               )}

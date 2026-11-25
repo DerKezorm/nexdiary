@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Heart, Hourglass, Images, PenLine, SquarePen } from 'lucide-react'
+import { BarChart3, BookOpen, Heart, Hourglass, Images, PenLine, Settings, SquarePen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
@@ -8,7 +8,7 @@ import { useAuth } from '../state/auth'
 import { CapsulesProvider, useCapsules } from '../state/capsules'
 import { SharedProvider, useShared } from '../state/shared'
 
-import { AccountMenu } from './AccountMenu'
+import { Avatar } from './Avatar'
 import { LightboxProvider } from './Lightbox'
 import { PhotoDeleteProvider } from './PhotoDelete'
 import { Wordmark } from './Logo'
@@ -23,10 +23,10 @@ const NAV = [
   { to: '/geteilt', label: 'nav.shared', icon: Heart },
 ]
 
-/** The bar at the bottom of a phone holds five: "My photos" is in the account menu there. */
+/** The bar at the bottom of a phone holds five: "My photos" is a button in the phone's header there. */
 const PHONE_NAV = NAV.filter((item) => item.to !== '/fotos')
 
-/** Whether the person has a photo at all: "My photos" shows in the menu from the first one. Asked again on each
+/** Whether the person has a photo at all: "My photos" shows from the first one. Asked again on each
  * page change (a photo may have come or gone), a single count. */
 function useHasPhotos(): boolean {
   const { pathname } = useLocation()
@@ -119,6 +119,40 @@ export function AppShell() {
   )
 }
 
+/**
+ * The way to the settings, as in nexnotes: at the foot of the sidebar the own picture, the name and a gear; in the
+ * phone's header the picture alone. No menu: everything, signing out too, is on the settings page.
+ */
+function SettingsLink({ phone = false }: { phone?: boolean }) {
+  const { t } = useTranslation()
+  const { me } = useAuth()
+  if (!me) return null
+  const shown = me.display_name || me.name
+  const label = `${shown} · ${t('nav.settings')}`
+  return (
+    <NavLink
+      to="/einstellungen"
+      aria-label={label}
+      title={label}
+      data-testid="settings-link"
+      className={({ isActive }) =>
+        phone
+          ? `block rounded-full ${isActive ? 'ring-2 ring-accent' : ''}`
+          : `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${isActive ? 'bg-accent-soft text-accent' : 'text-ink-2 hover:bg-sheet-2 hover:text-ink'}`
+      }
+    >
+      <Avatar person={me} size={phone ? 34 : 30} />
+      {!phone && (
+        <>
+          {/* The gear says "settings"; the word stays for screen readers and the tooltip. */}
+          <span className="min-w-0 flex-1 truncate">{shown}</span>
+          <Settings size={16} className="shrink-0" aria-hidden />
+        </>
+      )}
+    </NavLink>
+  )
+}
+
 function Frame() {
   const { t } = useTranslation()
   const { unseen } = useShared()
@@ -157,8 +191,8 @@ function Frame() {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto">
-          <AccountMenu up />
+        <div className="mt-auto border-t border-line pt-3">
+          <SettingsLink />
         </div>
       </aside>
 
@@ -169,7 +203,12 @@ function Frame() {
             <Link to="/schnell" className="rounded-full bg-accent p-2 text-accent-ink" aria-label={t('quick.open')}>
               <SquarePen size={18} aria-hidden />
             </Link>
-            <AccountMenu photos={hasPhotos} />
+            {hasPhotos && (
+              <NavLink to="/fotos" className={({ isActive }) => `rounded-full p-2 ${isActive ? 'bg-accent-soft text-accent' : 'text-ink-2 hover:bg-sheet-2'}`} aria-label={t('nav.photos')} title={t('nav.photos')}>
+                <Images size={18} aria-hidden />
+              </NavLink>
+            )}
+            <SettingsLink phone />
           </div>
         </div>
         <WhatsNewBanner />

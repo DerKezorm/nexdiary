@@ -155,7 +155,7 @@ describe('the menu', () => {
     )
     await until(() => entries().includes('Fotos'), 'the entry')
     expect(entries()).toEqual(['Heute', 'Tagebuch', 'Fotos', 'Statistik', 'Zeitkapseln', 'Geteilt'])
-    // The bar of a phone holds five: there "Fotos" is in the account menu of the header.
+    // The bar of a phone holds five: there "Fotos" is a button in the header.
     expect([...box.querySelectorAll('main ~ nav a')].map((link) => link.getAttribute('href'))).toEqual(['/', '/tagebuch', '/statistik', '/zeitkapseln', '/geteilt'])
     // Five equal parts that may shrink, each word cut rather than pushing the bar wider than the phone.
     for (const link of box.querySelectorAll('main ~ nav a')) {
@@ -163,8 +163,7 @@ describe('the menu', () => {
       expect(link.className).toMatch(/\bflex-1\b/)
       expect(link.querySelector('span.truncate')).not.toBeNull()
     }
-    await act(async () => box.querySelector<HTMLButtonElement>('main button[aria-haspopup]')!.click())
-    expect(box.querySelector('main a[href="/fotos"]')?.textContent?.trim()).toBe('Fotos')
+    expect(box.querySelector('main a[href="/fotos"]')?.getAttribute('aria-label')).toBe('Fotos')
   })
 
   it('has no such entry without a photo', async () => {
@@ -180,7 +179,32 @@ describe('the menu', () => {
     await idle()
     expect(entries()).toEqual(['Heute', 'Tagebuch', 'Statistik', 'Zeitkapseln', 'Geteilt'])
     expect(box.querySelector('a[href="/fotos"]')).toBeNull()
-    await act(async () => box.querySelector<HTMLButtonElement>('main button[aria-haspopup]')!.click())
-    expect(box.querySelector('a[href="/fotos"]')).toBeNull()
+  })
+
+  it('leads to the settings from the own picture, as in nexnotes: no menu, the whole page', async () => {
+    await show(
+      <Routes>
+        <Route path="/" element={<AppShell />}>
+          <Route index element={<p>Heute</p>} />
+          <Route path="einstellungen" element={<p>Einstellungen hier</p>} />
+        </Route>
+      </Routes>,
+      '/',
+    )
+    await idle()
+    expect(box.querySelector('[aria-haspopup]')).toBeNull()
+    const [sidebar, phone] = [...box.querySelectorAll<HTMLAnchorElement>('[data-testid="settings-link"]')]
+    // At the foot of the sidebar picture, name and gear; in the phone's header the picture alone.
+    expect(sidebar.closest('aside')).not.toBeNull()
+    expect(sidebar.getAttribute('href')).toBe('/einstellungen')
+    expect(sidebar.getAttribute('aria-label')).toBe('Jule · Einstellungen')
+    expect(sidebar.textContent).toBe('JJule')
+    expect(sidebar.querySelector('svg.lucide-settings')).not.toBeNull()
+    expect(phone.closest('main')).not.toBeNull()
+    expect(phone.getAttribute('href')).toBe('/einstellungen')
+    expect(phone.textContent).toBe('J')
+    await act(async () => sidebar.click())
+    expect(box.textContent).toContain('Einstellungen hier')
+    expect(sidebar.getAttribute('aria-current')).toBe('page')
   })
 })
