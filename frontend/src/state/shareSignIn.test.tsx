@@ -157,8 +157,8 @@ describe('photos shared while nobody is signed in', () => {
     auth.status = 'signedIn'
     auth.me = { ...ME, second_factor_setup_required: true }
     await keepShare(storage, ID, Date.now(), [new Blob([new Uint8Array(9)], { type: 'image/jpeg' })])
-    await show('/konto')
-    expect(address).toBe('/konto')
+    await show('/einstellungen/sicherheit')
+    expect(address).toBe('/einstellungen/sicherheit')
     expect(storage.addresses()).toHaveLength(2)
   })
 })
