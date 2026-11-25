@@ -81,14 +81,14 @@ def make(db: Session, account: Account, name: str, level: str, days: int | None 
                    expires_at=None if days is None else now + timedelta(days=days))
     db.add(row)
     db.flush()
-    row.name_enc = vault.seal_text(dek, name.strip()[:100] or "API", _bound(row))
+    row.name_enc = vault.seal_text(dek, name.strip()[:100] or "API", bound(row))
     db.commit()
     db.refresh(row)
     logger.info("API token made token_id=%s level=%s days=%s", row.id, level, days or "never")
     return row, token
 
 
-def _bound(row: ApiToken) -> bytes:
+def bound(row: ApiToken) -> bytes:
     return vault.aad(row.account_id, "api_tokens", "name_enc", str(row.id))
 
 
@@ -97,7 +97,7 @@ def name_of(row: ApiToken, dek: bytes | None = None) -> str:
     if row.name_enc is None:
         return row.name
     try:
-        return vault.open_text(dek or vault.dek_of(row.account_id), row.name_enc, _bound(row))
+        return vault.open_text(dek or vault.dek_of(row.account_id), row.name_enc, bound(row))
     except vault.SealError:
         logger.warning("The name of an API token did not open token_id=%s", row.id)
         return ""
@@ -118,7 +118,7 @@ def seal_legacy_names() -> int:
             row = db.get(ApiToken, token_id)
             if row is None or row.name_enc is not None or not row.name:
                 continue
-            row.name_enc = vault.seal_text(dek, row.name, _bound(row))
+            row.name_enc = vault.seal_text(dek, row.name, bound(row))
             row.name = ""
             db.commit()
             done += 1
