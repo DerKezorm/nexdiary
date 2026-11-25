@@ -50,7 +50,8 @@ ENROLMENT_SECONDS = 600
 PENDING_SECONDS = 300
 #: Wrong codes before a pending sign-in is thrown away and the password has to be given again.
 MAX_ATTEMPTS = 5
-RECOVERY_CODES = 8
+#: New codes come ten at a time (the shared account module); the eight of 0.12.0 keep working.
+RECOVERY_CODES = 10
 #: No 0, o, 1, l, i: the codes get typed from paper.
 RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 RECOVERY_LENGTH = 10
@@ -140,9 +141,14 @@ def _cleaned(code: str) -> str:
     return code.strip().replace("-", "").replace(" ", "").lower()
 
 
+def recovery_key() -> bytes:
+    """The key of the recovery codes, derived from the server's secret (the shared account module asks for it)."""
+    return hashlib.sha256(b"nexdiary-recovery-codes:" + server_key()).digest()
+
+
 def hash_recovery(code: str) -> str:
     """The form a recovery code is stored in: an HMAC-SHA256 with a key derived from the server's secret."""
-    key = hashlib.sha256(b"nexdiary-recovery-codes:" + server_key()).digest()
+    key = recovery_key()
     return RECOVERY_MARK + hmac.new(key, _cleaned(code).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
@@ -197,7 +203,12 @@ def provider_checks(_db: Session, account: Account) -> bool:
 
 def factor_missing(db: Session, account: Account) -> bool:
     """The operator requires a second factor, and this password account has none of its own yet, whatever session it
-    is in. An API token never has a session: it waits until the account has one."""
+    is in. An API token never has a session: it waits until the account has one. Never while the emergency hammer
+    holds (``NEXDIARY_SECOND_FACTOR_OFF``)."""
+    from ..vendor.nexkonten import factor
+
+    if factor.switched_off():
+        return False
     return (
         bool(settings_service.get(db, "two_factor_required"))
         and password_account(account)
@@ -371,7 +382,10 @@ def sweep() -> int:
 
 
 def forget() -> None:
-    """For the tests: nothing waits."""
+    """For the tests: nothing waits, here nor in the shared account module (enrolments, waiting sign-ins)."""
+    from ..vendor.nexkonten import factor
+
     with _store.lock:
         _store.enrolments.clear()
         _store.pending.clear()
+    factor.forget()

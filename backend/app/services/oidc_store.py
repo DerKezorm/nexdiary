@@ -18,7 +18,7 @@ flushes where the module commits: its caller commits once, together with what it
 from __future__ import annotations
 
 import logging
-import re
+import secrets
 import threading
 import unicodedata
 
@@ -59,9 +59,6 @@ APP_NAME = "nexdiary"
 LOGIN_PAGE = "/login"
 ACCOUNT_PAGE = "/konto"
 HOME = "/"
-#: Longest account name (``accounts.NAME_PATTERN``).
-NAME_MAX = 64
-_NUMBERED = re.compile(r"^(.*?)(-\d+)$")
 
 
 def _public_url() -> str:
@@ -99,15 +96,12 @@ def configure() -> None:
 
 
 def clean_name(raw: str) -> str:
-    """An account name from what the provider suggests: lower case, nexdiary's characters, at most 64; a number at the
-    end (``max-2``) survives the cut. Empty when nothing usable is left."""
-    cleaned = re.sub(r"[^a-z0-9._-]", "-", raw.strip().lower()).strip("-._")
-    if len(cleaned) > NAME_MAX:
-        numbered = _NUMBERED.match(cleaned)
-        suffix = numbered.group(2) if numbered else ""
-        stem = numbered.group(1) if numbered else cleaned
-        cleaned = stem[: NAME_MAX - len(suffix)].rstrip("-._") + suffix
-    return cleaned if accounts.NAME_PATTERN.match(cleaned) else ""
+    """Since ``oidc`` 1.1.0 the naming rules of the shared account module (the same in every app): lower case,
+    ``a-z 0-9 . _ -``, umlauts written out (``Müller`` becomes ``mueller``), a number at the end survives the cut; ""
+    when nothing usable is left."""
+    from ..vendor import nexkonten
+
+    return nexkonten.names.clean_username(raw)
 
 
 def provider_only(account: Account) -> bool:
@@ -132,18 +126,24 @@ def address_taken(db: Session, address: str, own_id: int) -> bool:
     return found is not None
 
 
-def from_provider(db: Session, account: Account, raw: str | None) -> None:
-    """What a provider says about the address at a sign-in (the caller commits). ``email_verified`` is never read and
-    the address finds nobody: it is only where the account is mailed. An account through
-    providers only follows it, never to an address another account has; an account with a password keeps its own."""
+def from_provider(db: Session, account: Account, raw: str | None, provider: str = "") -> None:
+    """What a provider says about the address at a sign-in (the caller commits), through the shared account module
+    (``profiles.provider_email``). ``email_verified`` is never read and the address finds nobody. An account through
+    providers only follows it while it has no address of its own (it follows, it does not count, it is not proven),
+    never to an address another account has; an account with a password is only offered it ("Use the address from
+    <provider>?" in the profile)."""
+    from ..vendor import nexkonten
+    from .konten_store import KontenStore
+
     address = clean_address(raw)
-    if not address or not provider_only(account) or account.email.lower() == address.lower():
+    if not address or account.email.lower() == address.lower():
         return
     if address_taken(db, address, account.id):
         logger.warning("Provider address not taken, another account has it name=%s address=%s",
                        account.name, protocol.masked(address))
         return
-    account.email = address
+    db.flush()
+    nexkonten.profiles.provider_email(KontenStore(db), account.id, address, provider=provider)
 
 
 #: Set on a session when the entry ``oidc`` or a link changed: the way back to 0.6 is written before its commit.
@@ -289,7 +289,8 @@ class SqlStore:
         )
         account = self.db.get(Account, account_id) if account_id is not None else None
         if account is not None:
-            from_provider(self.db, account, email)
+            provider = self.db.get(OidcProvider, provider_id)
+            from_provider(self.db, account, email, provider.label if provider is not None else "")
 
     # --- Accounts --------------------------------------------------------------------------------------------------
 
@@ -310,22 +311,55 @@ class SqlStore:
         return clean_name(raw)
 
     def name_taken(self, name: str) -> bool:
-        return accounts.by_name(self.db, name) is not None
+        """Taken: another account has the name now or had it, it belonged to an account deleted for good, or it is
+        somebody else's display name (the shared account module)."""
+        from ..vendor import nexkonten
+        from .konten_store import KontenStore
 
-    def create_account(self, name: str, *, invite: Invite | None, email: str | None) -> int:
-        """A new account through a provider only. The address an invitation went to comes first (the operator chose
-        it); else the provider's, never one another account has. Its diary's data key is made with its first page, as
-        for every account, wrapped with the master key."""
-        row = Account(name=name, role=MEMBER, sign_in=SIGN_IN_OIDC, password_hash="", whats_new_seen=__version__)
+        return nexkonten.names.username_taken(KontenStore(self.db), name)
+
+    def create_account(
+        self, name: str, *, invite: Invite | None, email: str | None, display_name: str = "", picture: str = ""
+    ) -> int:
+        """A new account through a provider only (no password).
+
+        - **Display name:** the provider's (claim ``name``), else the invitation's, else empty; one another account
+          shows stays empty (unique, the account module).
+        - **Address:** the invitation's (it counts; proven when the link went by mail), else the provider's when no
+          other account has it: then it follows the provider and does not count. It never finds an account.
+        - **Picture:** comes through ``provider_picture``, not here.
+
+        Its diary's data key is made with its first page, as for every account, wrapped with the master key."""
+        from ..vendor import nexkonten
+        from .konten_store import KontenStore
+
+        del picture
+        store = KontenStore(self.db)
+        invitation = invite.rights if invite is not None and isinstance(invite.rights, InviteRow) else None
+        shown = nexkonten.names.provider_display_name(store, display_name or "")
+        if not shown and invitation is not None:
+            shown = nexkonten.names.provider_display_name(store, invitation.display_name or "")
+        address = ""
+        if invitation is not None and invitation.email and not address_taken(self.db, invitation.email, 0):
+            address = invitation.email
+        row = Account(
+            name=name, display_name=shown, role=MEMBER, sign_in=SIGN_IN_OIDC, password_hash="",
+            whats_new_seen=__version__, email=address, email_confirmed=bool(address),
+            email_proven=bool(address and invitation is not None and invitation.mailed),
+            device_key=secrets.token_hex(16),
+        )
         self.db.add(row)
         self.db.flush()
-        invitation = invite.rights if invite is not None and isinstance(invite.rights, InviteRow) else None
-        if invitation is not None and invitation.email:
-            row.email = invitation.email
-        else:
+        if not address:
             from_provider(self.db, row, email)
         logger.info("Account created name=%s role=%s sign_in=oidc", row.name, MEMBER)
         return row.id
+
+    def provider_picture(self, account_id: int, picture: str, issuer: str) -> None:
+        """After the sign-in is committed: the provider's picture for an account without one, in a worker."""
+        from .konten_store import provider_picture
+
+        provider_picture(account_id, picture, issuer)
 
     # --- Invitations -----------------------------------------------------------------------------------------------
 

@@ -1,8 +1,9 @@
-"""Invitation mail through the operator's SMTP server.
+"""Mail through the operator's SMTP server.
 
-Off until the operator enters a server: the link to copy is always enough. The mail
-is English like everything nexdiary sends out; it names who invites and carries the link. The notice of a
-new sign-in (``services/notices.py``) goes the same way.
+Off until the operator enters a server: the link to copy is always enough. ``_send`` is the one place that speaks
+SMTP. The mails about an account (invitation, links, notices of a new sign-in, a new username, a changed address, a
+reset second factor) are letters of the shared post module, in the account's language with the logo
+(``services/kontenpost.py``, ``send_letter``); nexdiary's own (reminders, a removed provider link) stay English.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
-from email.utils import formataddr, formatdate, make_msgid
+from email.utils import formatdate, make_msgid
 
 from sqlalchemy.orm import Session
 
@@ -42,8 +43,11 @@ def _send(db: Session, message: EmailMessage) -> None:
     host = str(values["smtp_host"])
     port = int(values["smtp_port"])
     security = str(values["smtp_security"])
-    message["From"] = str(values["smtp_from"])
-    message["Message-ID"] = make_msgid(domain=str(values["smtp_from"]).rpartition("@")[2] or None)
+    # A letter of the shared post module brings its own sender (with the sender's name) and id.
+    if "From" not in message:
+        message["From"] = str(values["smtp_from"])
+    if "Message-ID" not in message:
+        message["Message-ID"] = make_msgid(domain=str(values["smtp_from"]).rpartition("@")[2] or None)
     # Required by RFC 5322. smtplib does not add it; without it iCloud, Outlook and Gmail drop the mail silently.
     if "Date" not in message:
         message["Date"] = formatdate(localtime=True)
@@ -60,45 +64,39 @@ def _send(db: Session, message: EmailMessage) -> None:
             if user:
                 server.login(user, decrypt_secret(str(values["smtp_password_enc"])))
             server.send_message(message)
-    except (smtplib.SMTPException, OSError, ssl.SSLError) as exc:
+    except (smtplib.SMTPException, OSError, ssl.SSLError, UnicodeError) as exc:
         # The reason goes to the log by its kind only: an SMTP answer can quote the address or the credentials.
         logger.warning("Mail not sent host=%s reason=%s", host, type(exc).__name__)
         raise MailError("mail_failed", "The mail server did not take the mail.") from exc
     logger.info("Mail sent host=%s", host)
 
 
-def send_invite(db: Session, to: str, link: str, *, by: str, until: str = "") -> None:
-    message = EmailMessage()
-    message["To"] = to
-    message["Subject"] = f"{by} invites you to nexdiary"
-    runs = f"until {until}" if until else "for a few days"
-    message.set_content(
-        f"{by} invites you to nexdiary, a diary for the family.\n\n"
-        f"Open this link to accept:\n{link}\n\n"
-        f"The link works once, {runs}. If you did not expect this mail, ignore it.\n"
-    )
+def send_letter(db: Session, letter: object) -> None:
+    """A letter of the shared post module (``nexpost.Letter``: the account's mails in its language, with the logo),
+    at once through ``_send``, the one place that speaks SMTP. ``MailError`` with ``mail_off``, ``invalid_email`` or
+    ``mail_failed``."""
+    from ..vendor import nexpost
+    from .post_store import PostStore
+
+    settings = PostStore(db).mail_settings()
+    if not settings.configured:
+        raise MailError("mail_off", "No mail server is set up.")
+    try:
+        message = nexpost.send.message(settings, letter)  # type: ignore[arg-type]
+    except (nexpost.MailError, ValueError) as exc:
+        raise MailError("invalid_email", "This is not a mail address.") from exc
     _send(db, message)
 
 
-def send_reset(db: Session, to: str, link: str, *, name: str, hours: int) -> None:
-    message = EmailMessage()
-    message["To"] = to
-    message["Subject"] = "Set a new password for nexdiary"
-    message.set_content(
-        f"A link was asked for to set a new password for your nexdiary account {name}.\n\n"
-        f"Open it to choose the new password:\n{link}\n\n"
-        f"The link works once and for {hours} hours. If you did not ask for it, ignore this mail: your password "
-        "stays as it is.\n"
-    )
-    _send(db, message)
+def send_test(db: Session, to: str, language: str = "en") -> None:
+    """The operator's test mail, as the shared post module writes it (with the sender's name and the logo)."""
+    from ..vendor import nexpost
 
-
-def send_test(db: Session, to: str) -> None:
-    message = EmailMessage()
-    message["To"] = formataddr(("", to))
-    message["Subject"] = "nexdiary test mail"
-    message.set_content("The mail server in nexdiary works.\n")
-    _send(db, message)
+    try:
+        letter = nexpost.letters.compose("test", to, language=language, values={})
+    except (nexpost.MailError, ValueError) as exc:
+        raise MailError("invalid_email", "This is not a mail address.") from exc
+    send_letter(db, letter)
 
 
 def send_message(db: Session, message: EmailMessage) -> None:

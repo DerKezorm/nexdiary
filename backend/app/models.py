@@ -132,7 +132,7 @@ class Account(Base):
     # Added on top of 0.12.0 without a new schema version (``db.ADDITIONS``): 0.12.0 still opens the database and
     # leaves these columns alone (each has a default for the rows it writes).
     #: The address **counts**: signing in with it, "Forgot your password?", notices. Every address of 0.12.0 counts.
-    email_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("1"))
+    email_confirmed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     #: The address was **proven** by a link sent there (nexdiary knew no such link before: 0 for the Bestand).
     email_proven: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     #: ``provider`` for an address that follows a sign-in provider, "" for an own one.

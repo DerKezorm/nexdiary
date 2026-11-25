@@ -57,6 +57,9 @@ Reader = Annotated[Caller, Depends(caller)]
 @router.get("/me", summary="Who the token speaks for, and what it may")
 def me(found: Reader) -> dict[str, Any]:
     return {
+        # The account's id stays when its name changes (the shared account module lets people rename themselves):
+        # a program that keeps an account apart keeps it by the id.
+        "id": found.account.id,
         "name": found.account.name,
         "display_name": found.account.display_name,
         "level": found.level,

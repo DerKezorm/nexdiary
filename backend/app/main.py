@@ -64,6 +64,7 @@ from .services import (
     notices,
     oidc_store,
     pictures,
+    post_store,
     reminders,
     settings_service,
     totp,
@@ -74,6 +75,7 @@ from .services import book as book_service
 from .services import capsules as capsules_service
 from .services import passkeys as passkeys_service
 from .vendor import nexoidc
+from .vendor.nexkonten import factor as konten_factor
 
 logger = logging.getLogger("nexdiary")
 
@@ -105,6 +107,11 @@ async def _sweep_forever(stop: asyncio.Event) -> None:
         totp.sweep()
         passkeys_service.sweep()
         book_service.sweep()
+        try:
+            # System mail waiting in the outbox of the shared post module (in a thread: SMTP blocks).
+            await asyncio.to_thread(post_store.run_due)
+        except Exception:
+            logger.exception("Outbox round failed")
         if rounds % 60 == 0:
             with SessionLocal() as db:
                 purge_sessions(db)
@@ -160,6 +167,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger.info("nexdiary %s started", __version__)
     with SessionLocal() as db:
         accounts.announce_setup_code(db)
+    # NEXDIARY_SECOND_FACTOR_OFF: a warning in the log while the emergency hammer holds.
+    konten_factor.announce_switched_off()
     try:
         yield
     finally:

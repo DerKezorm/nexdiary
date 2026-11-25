@@ -25,6 +25,8 @@ from .models import OPERATOR, SIGN_IN_PASSWORD, STAGE_CODES, STAGE_FULL, STAGE_S
 from .models import Account as AccountRow
 from .security import SESSION_COOKIE, brake, current_session
 from .services import accounts, logs, totp
+from .vendor.nexkonten.brake import BRAKE, DOOR_CONFIRM, door_key
+from .vendor.nexkonten.common import FRESH_SIGN_IN_MINUTES
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -118,13 +120,14 @@ def client_ip(request: Request) -> str:
 #: What a session that must still set up the second factor may reach: itself, the way out, and the setup (a code
 #: from an app or a passkey). Nothing else, checked here for every route there is and every route still to come.
 SETUP_ONLY_PATHS = frozenset({
-    "/api/auth/me", "/api/auth/logout", "/api/auth/totp/begin", "/api/auth/totp/confirm", "/api/auth/passkeys",
-    "/api/auth/passkeys/begin",
+    "/api/auth/me", "/api/auth/logout", "/api/auth/totp/begin", "/api/auth/totp/setup", "/api/auth/totp/confirm",
+    "/api/auth/passkeys", "/api/auth/passkeys/begin",
 })
 #: What a session may reach between setting up the second factor and confirming the recovery codes are kept.
 CODES_ONLY_PATHS = frozenset({"/api/auth/me", "/api/auth/logout", "/api/auth/setup/done", "/api/auth/setup/codes"})
-#: How long after a sign-in through the provider an account without a password may change its own second factor.
-FRESH_MINUTES = 10
+#: How long after a sign-in through the provider an account without a password may confirm an act with that sign-in
+#: (the shared account module: five minutes).
+FRESH_MINUTES = FRESH_SIGN_IN_MINUTES
 
 
 @dataclass(frozen=True)
@@ -196,49 +199,84 @@ OperatorAccount = Annotated[AccountRow, Depends(require_operator)]
 # --- The password once more, while signed in ------------------------------------------------------------------------
 #
 # Changing the password or linking the account to a provider asks for the password again, and a wrong answer counts
-# the way it does at sign-in: otherwise a stolen cookie would be a place to guess without limit.
+# the way it does at sign-in: otherwise a stolen cookie would be a place to guess without limit. The count is the
+# shared module's (``confirm:<account>``, five free), the same its own doors use: a route of nexdiary's own and one of
+# the module never count apart.
 
 
-def _reauth_key(request: Request) -> str:
-    return "reauth:" + client_ip(request)
+def _reauth_keys(account: AccountRow) -> tuple[str, ...]:
+    return (door_key(DOOR_CONFIRM, account.id),)
 
 
 def reauth_guard(request: Request, account: AccountRow) -> None:
+    """One password typed to confirm: refused while the account is locked or its count waits; counted as a failure
+    until ``reauth_succeeded`` takes it back."""
     if accounts.is_locked(account):
         raise error("account_locked", "Too many failed attempts. Try again later.", 429)
-    wait = brake.wait_seconds(_reauth_key(request))
-    if wait:
-        raise HTTPException(
-            status_code=429,
-            detail=detail("too_many_attempts", "Too many attempts. Try again later.", retry_after=wait),
-            headers={"Retry-After": str(wait)},
-        )
+    wait = BRAKE.claim(_reauth_keys(account))
+    if wait > 0:
+        raise too_many(max(1, int(wait + 0.999)))
+
+
+def reauth_check(request: Request, account: AccountRow) -> None:
+    """Refused while the account is locked or its count waits, without counting (a second look in one request)."""
+    if accounts.is_locked(account):
+        raise error("account_locked", "Too many failed attempts. Try again later.", 429)
+    wait = BRAKE.wait(_reauth_keys(account))
+    if wait > 0:
+        raise too_many(max(1, int(wait + 0.999)))
 
 
 def reauth_failed(request: Request, db: Session, account: AccountRow) -> None:
-    brake.failed(_reauth_key(request))
     accounts.note_failure(db, account)
 
 
 def reauth_succeeded(request: Request, db: Session, account: AccountRow) -> None:
-    brake.succeeded(_reauth_key(request))
+    BRAKE.succeeded(_reauth_keys(account))
     accounts.note_success(db, account)
+
+
+def fresh_session(request: Request) -> bool:
+    """The session of this request began within ``FRESH_MINUTES``: a fresh sign-in (the shared module's window)."""
+    session = session_of(request)
+    return clock.now() - session.created_at <= timedelta(minutes=FRESH_MINUTES)
+
+
+def fresh_from_provider(request: Request) -> None:
+    """An account without a password of its own confirms by a fresh sign-in at its provider: refused with
+    ``sign_in_again`` when the session is older (a session that sets up the second factor right after the sign-in is
+    one)."""
+    if session_of(request).stage != STAGE_FULL or fresh_session(request):
+        return
+    raise error("sign_in_again", "Sign in again through the provider, then try once more.", 403,
+                minutes=FRESH_MINUTES)
+
+
+def has_password(row: AccountRow) -> bool:
+    return row.sign_in == SIGN_IN_PASSWORD and bool(row.password_hash)
+
+
+def confirmed_without_password(request: Request, row: AccountRow) -> bool:
+    """For the module's ``actor_confirmed``: an account with a password confirms with it (False here, the module
+    checks); one without proves it is still them by a fresh sign-in at its provider (True, or refused)."""
+    if has_password(row):
+        return False
+    fresh_from_provider(request)
+    return True
 
 
 def confirm_self(request: Request, db: Session, row: AccountRow, password: str) -> None:
     """The person once more, before a change to their own way in: the password, counted like a sign-in. An account
     without a password (it comes through the provider) shows itself by a sign-in of the last few minutes instead; a
     session right after the sign-in, still setting up its second factor, is that."""
-    if row.sign_in == SIGN_IN_PASSWORD:
+    if has_password(row):
         reauth_guard(request, row)
         if not accounts.check_password(row, password):
             reauth_failed(request, db, row)
             raise error("wrong_password", "The current password is wrong.", 401)
         reauth_succeeded(request, db, row)
         return
-    session = session_of(request)
-    if session.stage == STAGE_FULL and clock.now() - session.created_at > timedelta(minutes=FRESH_MINUTES):
-        raise error("sign_in_again", "Sign in again through the provider, then try once more.", 403)
+    fresh_from_provider(request)
 
 
 # --- The brake per address --------------------------------------------------------------------------------------------
@@ -291,15 +329,17 @@ def confirm_operator(
     request: Request, db: Session, operator: AccountRow, password: str, *, settle: bool = True
 ) -> None:
     """The operator's password once more, before an act a stolen session must not be enough for: carrying a backup
-    away, giving another account a password, taking its second factor, changing a role, deleting an account. An
-    operator who signs in through the provider has no password here and is not asked.
+    away, making another account a link for a new password, taking its second factor, changing a role or a name,
+    deleting an account. An operator who signs in through the provider has no password here and confirms with a fresh
+    sign-in there (the shared module's five minutes).
 
     A right password counts as a success (the failures so far are forgotten) only when ``settle`` is set. An act that
     asks for a second factor on top passes ``settle=False`` and calls ``reauth_succeeded`` itself once the factor
     passed too: else a right password would wipe the count before each guess at the code."""
     row = db.get(AccountRow, operator.id)
     assert row is not None
-    if row.sign_in != SIGN_IN_PASSWORD:
+    if not has_password(row):
+        fresh_from_provider(request)
         return
     reauth_guard(request, row)
     if not accounts.check_password(row, password):

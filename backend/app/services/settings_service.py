@@ -24,9 +24,12 @@ DEFAULTS: dict[str, Any] = {
     #: Members may sign in with a password. The operator always may: the emergency exit when a provider fails. Off
     #: only while a sign-in provider is on.
     "password_login": True,
-    #: Every account needs a second factor (a code from an app or a passkey), on from the start: right after the
-    #: password, an account without one sets it up before it gets anywhere. Turning it off asks for the password.
-    "two_factor_required": True,
+    #: Every account needs a second factor (a code from an app or a passkey): right after the password, an account
+    #: without one sets it up before it gets anywhere. Off from the start since the shared account module (draft, part
+    #: 2); an installation of 0.12.0 keeps the "on" it had as a row (``db._additions_accounts``).
+    "two_factor_required": False,
+    #: Passkeys may be added and used to sign in (the shared account module): on from the start.
+    "passkeys_allowed": True,
     #: Before the provider list: "the provider checks a second factor itself" for the one provider of the settings.
     #: The entry ``oidc`` took its value over (``trusts_second_factor``); it stays for one version as the way back to
     #: 0.6 and is written from the entry (``services/oidc_store.mirror_way_back``).
@@ -61,6 +64,12 @@ DEFAULTS: dict[str, Any] = {
     "smtp_user": "",
     "smtp_password_enc": "",
     "smtp_from": "",
+    #: The name system mail goes out under; empty: "nexdiary" (the shared post module).
+    "smtp_sender_name": "",
+    #: The last mail the server took and the last failure (an error code), as ISO times: shown at the mail server.
+    "mail_last_ok_at": None,
+    "mail_last_error": "",
+    "mail_last_error_at": None,
     #: What one person may keep in photos and drafts, in GB; 0: no limit.
     "storage_per_person_gb": 5,
     #: The AI that writes a day up from its notes (``services/ai.py``), one for everybody, set up by the operator only:

@@ -1,9 +1,9 @@
 """Accounts: the first is the operator, the others come by invitation or through OIDC.
 
-An invitation is a link with an end date, made by the operator: whoever follows it makes an account.
-
-After nextrmnl's accounts: the name is checked before the password, and an unknown name costs the same time as a
-wrong password, so that neither answer nor timing tells which names exist.
+Setup, signing in, invitations and links for a new password are the shared account module's since it came
+(``vendor/nexkonten``, ``services/konten_store.py``, ``routers/auth.py``); what stays here is what nexdiary's own
+routes and tests still use: the count, the lock of an account, changing the own password, and the setup code in the
+log (the module's).
 """
 
 from __future__ import annotations
@@ -11,18 +11,15 @@ from __future__ import annotations
 import logging
 import re
 import secrets
-import threading
 from datetime import timedelta
-from functools import lru_cache
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from .. import __version__, clock
-from ..config import get_settings
-from ..models import MEMBER, OPERATOR, ROLES, SIGN_IN_PASSWORD, Account, Invite, utcnow
-from ..security import LOCK_MINUTES, MAX_FAILURES, hash_password, hash_token, verify_password
+from ..models import MEMBER, ROLES, SIGN_IN_PASSWORD, Account, Invite, utcnow
+from ..security import hash_password, hash_token, verify_password
 
 logger = logging.getLogger("nexdiary.auth")
 
@@ -64,7 +61,9 @@ def create_with_password(db: Session, name: str, password: str, role: str = MEMB
         role=role,
         sign_in=SIGN_IN_PASSWORD,
         password_hash=hash_password(password),
+        password_changed_at=utcnow(),
         whats_new_seen=__version__,
+        device_key=secrets.token_hex(16),
     )
     db.add(account)
     if commit:
@@ -75,46 +74,20 @@ def create_with_password(db: Session, name: str, password: str, role: str = MEMB
     return account
 
 
-#: One setup at a time: two at once each counted no account yet and made two operators.
-_setup_lock = threading.Lock()
-_generated_code: str | None = None
-
-
 def setup_code() -> str:
-    """What the first account must bring: ``NEXDIARY_SETUP_TOKEN``, else a code made at start and written to the log.
-    Whoever reaches a fresh instance first would otherwise become its operator."""
-    global _generated_code
-    given = get_settings().setup_token.strip()
-    if given:
-        return given
-    if _generated_code is None:
-        _generated_code = "-".join(secrets.token_hex(2).upper() for _ in range(3))
-    return _generated_code
+    """What the first account must bring: ``NEXDIARY_SETUP_TOKEN`` (at least 16 characters), else a code made once per
+    process and written to the log (the shared account module's ``setup.setup_code``)."""
+    from ..vendor.nexkonten import setup
+
+    return setup.setup_code()
 
 
 def announce_setup_code(db: Session) -> None:
     """At start, while nobody has set nexdiary up: the code in the log, where only whoever runs the server reads it."""
-    if count(db) == 0:
-        if get_settings().setup_token.strip():
-            logger.warning("nexdiary is not set up yet. Open it and give NEXDIARY_SETUP_TOKEN as the setup code.")
-        else:
-            logger.warning("nexdiary is not set up yet. The setup code is %s (new at every start until set up).",
-                           setup_code())
+    from ..vendor.nexkonten import setup
+    from .konten_store import KontenStore
 
-
-def create_operator(db: Session, name: str, password: str, code: str) -> Account:
-    with _setup_lock:
-        if count(db) > 0:
-            raise AccountError("already_set_up", "nexdiary is already set up.", 409)
-        if not secrets.compare_digest(code.strip().upper().encode(), setup_code().upper().encode()):
-            raise AccountError("setup_code_wrong", "The setup code is wrong. It is in the server's log.", 403)
-        return create_with_password(db, name, password, OPERATOR)
-
-
-@lru_cache(maxsize=1)
-def _dummy_hash() -> str:
-    """A hash to verify against for an unknown name: the answer takes as long as for a wrong password."""
-    return hash_password(secrets.token_urlsafe(24))
+    setup.announce_setup(KontenStore(db))
 
 
 def is_locked(account: Account) -> bool:
@@ -122,16 +95,11 @@ def is_locked(account: Account) -> bool:
 
 
 def note_failure(db: Session, account: Account) -> None:
-    """A wrong password: counted per account, locked after too many, whoever the sender is."""
-    account.failed_logins += 1
-    if account.failed_logins >= MAX_FAILURES:
-        account.locked_until = clock.now() + timedelta(minutes=LOCK_MINUTES)
-        account.failed_logins = 0
-        logger.warning("Account locked after %s failures name=%s minutes=%s", MAX_FAILURES, account.name, LOCK_MINUTES)
-    else:
-        logger.warning(
-            "Check failed name=%s (%s of %s before lockout)", account.name, account.failed_logins, MAX_FAILURES
-        )
+    """A wrong password or code: counted per account, locked after ten, whoever the sender is (the store of the
+    shared account module counts the same, ``KontenStore.note_failure``)."""
+    from .konten_store import KontenStore
+
+    KontenStore(db).note_failure(account.id)
     db.commit()
 
 
@@ -142,50 +110,6 @@ def note_success(db: Session, account: Account) -> None:
     db.commit()
 
 
-_account_locks: dict[int, threading.Lock] = {}
-_account_locks_guard = threading.Lock()
-
-
-def _one_check_at_a_time(account_id: int) -> threading.Lock:
-    """Checks of one account's password in turn: 60 wrong ones at once all passed the lock test before the first
-    failure was counted, and 46 were checked instead of 10."""
-    with _account_locks_guard:
-        return _account_locks.setdefault(account_id, threading.Lock())
-
-
-def authenticate(db: Session, name: str, password: str, devices: frozenset[int] = frozenset()) -> Account:
-    """Checks name and password; counts failures and locks the account after too many.
-
-    A locked account answers like a wrong password (no hint that the name exists), except to a browser that signed in
-    as it before (``devices``, the accounts its cookie names): a stranger guessing can lock the account against the
-    world, not against its owner.
-    Failures from that browser do not count towards the lock.
-    """
-    account = by_name(db, name)
-    if account is None or account.sign_in != SIGN_IN_PASSWORD or account.blocked_at is not None:
-        verify_password(password, _dummy_hash())
-        logger.warning("Sign-in failed for an unknown account")
-        raise AccountError("wrong_credentials", "Name or password is wrong.", 401)
-    known_device = account.id in devices
-    with _one_check_at_a_time(account.id):
-        db.refresh(account)
-        if is_locked(account) and not known_device:
-            verify_password(password, _dummy_hash())
-            logger.warning("Sign-in refused, account locked name=%s", account.name)
-            raise AccountError("wrong_credentials", "Name or password is wrong.", 401)
-        if not verify_password(password, account.password_hash):
-            if not known_device:
-                note_failure(db, account)
-            raise AccountError("wrong_credentials", "Name or password is wrong.", 401)
-        from . import totp
-
-        if not totp.has_second_factor(db, account):
-            # With a second factor, only the code resets the count of failures: otherwise whoever knows the password
-            # could guess codes forever, a new password step before each lockout.
-            note_success(db, account)
-    return account
-
-
 def check_password(account: Account, password: str) -> bool:
     return account.sign_in == SIGN_IN_PASSWORD and verify_password(password, account.password_hash)
 
@@ -194,6 +118,7 @@ def change_password(db: Session, account: Account, current: str, new: str) -> No
     if not verify_password(current, account.password_hash):
         raise AccountError("wrong_password", "The current password is wrong.", 401)
     account.password_hash = hash_password(new)
+    account.password_changed_at = utcnow()
     db.commit()
     logger.info("Password changed name=%s", account.name)
 
@@ -237,27 +162,37 @@ def consume(db: Session, invite: Invite) -> bool:
         return False
 
 
-def accept_invite(db: Session, token: str, name: str, password: str) -> Account:
-    invite = find_invite(db, token)
-    if invite is None:
-        raise AccountError("invite_invalid", "This invitation is not valid any more.", 404)
-    check_name(db, name)
-    # The invitation goes before the account comes, in one transaction: two requests with the same link at the same
-    # moment make one account, not two.
-    if not consume(db, invite):
-        db.rollback()
-        raise AccountError("invite_invalid", "This invitation is not valid any more.", 404)
-    try:
-        account = create_with_password(db, name, password, commit=False)
-    except AccountError:
-        db.rollback()
-        raise
-    if invite.email and not account.email:
-        account.email = invite.email
-    db.commit()
-    logger.info("Invite used name=%s", account.name)
-    return account
-
-
 def open_invites(db: Session) -> list[Invite]:
     return list(db.scalars(select(Invite).where(Invite.expires_at > utcnow()).order_by(Invite.created_at)))
+
+
+def delete_account(db: Session, account_id: int) -> str:
+    """An account goes for good, with everything that belongs to it; its name stays reserved (the draft: nobody takes
+    over the name of somebody else, ever). Gives the name it had."""
+    from ..models import FormerName
+    from ..vendor.nexkonten import factor
+    from . import attachments, book, capsules, conversions, photos, totp, vault
+
+    row = db.get(Account, account_id)
+    if row is None:
+        return ""
+    name = row.name
+    # The database takes the days, notes, values, photos and the data key with it (ON DELETE CASCADE): without the
+    # key, any copy of what the person wrote is unreadable for good. The photo files go after the rows.
+    gone = photos.uids_of(db, account_id) + capsules.files_of(db, account_id)
+    attached = attachments.files_of(db, account_id)
+    db.add(FormerName(account_id=None, name=name))
+    db.delete(row)
+    db.commit()
+    # Time capsules stay with the people they are for; only those nobody is left to receive go, with their photos.
+    gone += capsules.tidy_after_deletion(db)
+    photos.remove_files(gone)
+    # The attachments went with the rows; a conversion of one of them stops, their files go.
+    conversions.cancel_account(account_id)
+    attachments.remove_disk_files(attached)
+    vault.shred_leftovers()
+    totp.forget_account(account_id)
+    factor.drop_waiting(account_id)
+    # A book of the person being set stops, a finished one goes with its file.
+    book.forget_account(account_id)
+    return name

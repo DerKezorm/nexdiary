@@ -25,7 +25,7 @@ from typing import Any
 
 from .. import clock
 from ..models import Account
-from . import diary, mailer, push, settings_service
+from . import diary, mailer, push
 
 logger = logging.getLogger("nexdiary.notices")
 
@@ -204,8 +204,7 @@ def _send(account_id: int, address: str, agent: str, moment: datetime) -> None:
             if account is None:
                 return
             db.expunge(account)
-            mail_to = account.email if mailer.configured(db) else ""
-            base = settings_service.public_url(db)
+            mail_to = account.email if mailer.configured(db) and account.email_confirmed else ""
 
         def for_lang(lang: str) -> push.Message:
             chosen = language_of(lang or account.language)
@@ -218,36 +217,24 @@ def _send(account_id: int, address: str, agent: str, moment: datetime) -> None:
         result = push.send_to_person(account_id, for_lang)
         logger.info("Sign-in notice pushed name=%s devices=%s", account.name, result.sent)
         if mail_to:
-            _mail(account, mail_to, base, agent, address, moment)
+            _mail(account, agent)
     except Exception:
         # A notice that fails never touches the sign-in.
         logger.exception("A sign-in notice failed")
 
 
-def _mail(account: Account, to: str, base: str, agent: str, address: str, moment: datetime) -> None:
-    """The mail, English like everything nexdiary mails. The link only with the public address the operator set: an
-    address taken from the request could be one a stranger chose."""
+def _mail(account: Account, agent: str) -> None:
+    """The mail "New sign-in" of the shared post module, in the account's language with the browser on its system
+    (``nexpost.letters``), to an address that counts; a server that does not take it leaves it in the outbox."""
     from ..db import SessionLocal
+    from ..vendor import nexkonten
+    from . import kontenpost
 
-    message = EmailMessage()
-    message["To"] = to
-    message["Subject"] = "New sign-in to nexdiary"
-    where = f"Open {base}{SECURITY_PATH}" if base else "Open nexdiary, then Account, Security,"
-    message.set_content(
-        f"Someone signed in to your nexdiary account {account.name}.\n\n"
-        f"Device: {device_name(agent, 'en')}\n"
-        f"When: {when_of(moment, account, 'en')} ({diary.zone_of(account)})\n"
-        f"From: {network_of(address, 'en')}\n\n"
-        "If this was you, there is nothing to do.\n"
-        f"If it was not you: {where} and change your password.\n"
-    )
+    mail = nexkonten.Mail(nexkonten.MAIL_NEW_SIGN_IN, account.email, account.id, account.name,
+                          account.display_name or "")
     with SessionLocal() as db:
-        try:
-            mailer.send_message(db, message)
-        except mailer.MailError:
-            logger.warning("Sign-in notice not mailed name=%s", account.name)
-            return
-    logger.info("Sign-in notice mailed name=%s", account.name)
+        if kontenpost.send_now(db, mail, where=agent):
+            logger.info("Sign-in notice mailed name=%s", account.name)
 
 
 # --- The operator took the second factor --------------------------------------------------------------------------
@@ -280,7 +267,7 @@ def _send_reset(account_id: int, by: str) -> None:
             if account is None:
                 return
             db.expunge(account)
-            mail_to = account.email if mailer.configured(db) else ""
+            mail_to = account.email if mailer.configured(db) and account.email_confirmed else ""
 
         def for_lang(lang: str) -> push.Message:
             title, body = RESET_TEXTS[language_of(lang or account.language)]
@@ -290,21 +277,14 @@ def _send_reset(account_id: int, by: str) -> None:
         result = push.send_to_person(account_id, for_lang)
         logger.info("Second factor reset notice pushed name=%s devices=%s", account.name, result.sent)
         if mail_to:
-            message = EmailMessage()
-            message["To"] = mail_to
-            message["Subject"] = "Your second factor in nexdiary was reset"
-            message.set_content(
-                f"The operator ({by}) reset the second factor of your nexdiary account {account.name}.\n\n"
-                "At your next sign-in you set it up again.\n"
-                "If you did not ask for this, tell the operator and change your password.\n"
-            )
+            from ..vendor import nexkonten
+            from . import kontenpost
+
+            mail = nexkonten.Mail(nexkonten.MAIL_FACTOR_RESET, mail_to, account.id, account.name,
+                                  account.display_name or "")
             with SessionLocal() as db:
-                try:
-                    mailer.send_message(db, message)
-                except mailer.MailError:
-                    logger.warning("Second factor reset notice not mailed name=%s", account.name)
-                    return
-            logger.info("Second factor reset notice mailed name=%s", account.name)
+                if kontenpost.send_now(db, mail, by=by):
+                    logger.info("Second factor reset notice mailed name=%s", account.name)
     except Exception:
         logger.exception("A notice of a second factor reset failed")
 

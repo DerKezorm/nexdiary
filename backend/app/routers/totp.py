@@ -1,12 +1,16 @@
 """The second factor: enrol, confirm, turn off, new recovery codes, the code step of a sign-in, the operator's reset.
 
+The work is the shared account module's (``nexkonten.factor``: the seed waits sealed in the database while it is set
+up, codes after RFC 6238, recovery codes, the operator's reset with the passkeys and the devices); the routes and
+their fields are nexdiary's of 0.12.0.
+
 The password step of a sign-in lives in ``routers/auth.py``; when the account has a second factor it answers
 ``{"second_factor": true}`` and leaves a short-lived cookie. The code step here turns that into the session.
 
 Right after signing in, a session that may only set up the second factor (``STAGE_SETUP``) enrols without giving the
 password again: it was given a moment ago. Confirming the code moves that session on to ``STAGE_CODES``, where it shows
 the recovery codes and waits for "I have kept them" (``/api/auth/setup/done``). From the account page a full session
-enrols with the password (``deps.confirm_self``).
+enrols with the password (an account without one: a fresh sign-in at its provider).
 """
 
 from __future__ import annotations
@@ -18,22 +22,17 @@ from fastapi import APIRouter, Path, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import update
 
-from ..deps import (
-    Account,
-    DbSession,
-    OperatorAccount,
-    address_failed,
-    address_guard,
-    confirm_operator,
-    confirm_self,
-    session_of,
-)
+from ..deps import Account, DbSession, OperatorAccount, confirm_operator, confirmed_without_password, session_of
 from ..errors import error
 from ..models import STAGE_CODES, STAGE_SETUP, AuthSession
 from ..models import Account as AccountRow
-from ..security import DEVICE_COOKIE, SESSION_COOKIE, devices_of, end_all_sessions, hash_token
-from ..services import accounts, notices, passkeys, settings_service, totp
-from .auth import PENDING_COOKIE, OperatorConfirmIn, account_view, sign_in
+from ..security import SESSION_COOKIE, hash_token
+from ..services import accounts, notices, totp
+from ..services.konten_store import KontenStore
+from ..vendor import nexkonten
+from ..vendor.nexkonten import factor
+from ..vendor.nexkonten import login as konten_login
+from .auth import PENDING_COOKIE, OperatorConfirmIn, account_view, browser_mark, fail, sign_in
 
 logger = logging.getLogger("nexdiary.auth")
 
@@ -56,6 +55,12 @@ class CodeIn(BaseModel):
     remember: bool | None = None
 
 
+class ResetIn(OperatorConfirmIn):
+    #: "Remove the passkeys too" and "Disconnect the devices too" (the module's dialog; ticked from the start).
+    remove_passkeys: bool = True
+    disconnect_devices: bool = True
+
+
 def _row(db: DbSession, account: AccountRow) -> AccountRow:
     row = db.get(AccountRow, account.id)
     if row is None:
@@ -67,18 +72,21 @@ def _clear_pending_cookie(response: Response) -> None:
     response.delete_cookie(PENDING_COOKIE, path="/api/auth")
 
 
-def last_factor_guard(db: DbSession, row: AccountRow) -> None:
-    """The operator asks for a second factor: the last one of an account with a password cannot go (whatever way this
-    session came in: its next sign-in with the password would have to set one up again)."""
-    if settings_service.get(db, "two_factor_required") and totp.password_account(row):
-        raise error("second_factor_required", "The operator requires a second factor; it cannot be turned off.", 409)
+def _confirmed(request: Request, row: AccountRow) -> bool:
+    """``actor_confirmed`` for the module: a session that sets up the second factor right after the sign-in is
+    confirmed; an account without a password by a fresh sign-in at its provider; one with a password gives it."""
+    if session_of(request).stage == STAGE_SETUP:
+        return True
+    return confirmed_without_password(request, row)
 
 
-def enrolled(request: Request, db: DbSession, row: AccountRow) -> list[str] | None:
-    """After a new second factor: the recovery codes when this was the account's first (or it had none left), and a
-    session that was setting up moves on to showing them. Gives the codes, or None when the old ones stay."""
-    codes = None
-    if not totp.load_recovery(row.totp_recovery) or session_of(request).stage == STAGE_SETUP:
+def enrolled(request: Request, db: DbSession, row: AccountRow, made: list[str] | None = None) -> list[str] | None:
+    """After a new second factor: the recovery codes when this was the account's first (or it had none left; ``made``
+    when the module made them already), and a session that was setting up moves on to showing them. Gives the codes,
+    or None when the old ones stay."""
+    codes = made or None
+    db.refresh(row)
+    if codes is None and (not totp.load_recovery(row.totp_recovery) or session_of(request).stage == STAGE_SETUP):
         codes = totp.generate_recovery_codes()
         row.totp_recovery = totp.recovery_hashes(codes)
     db.commit()
@@ -96,32 +104,37 @@ def enrolled(request: Request, db: DbSession, row: AccountRow) -> list[str] | No
 # --- Enrolment --------------------------------------------------------------------------------------------------------
 
 
+def _enrolment_view(enrolment: factor.Enrolment) -> dict[str, Any]:
+    return {"secret": enrolment.seed, "uri": enrolment.uri, "qr_svg": totp.qr_svg(enrolment.uri),
+            "expires_at": enrolment.expires_at.isoformat() if enrolment.expires_at else None}
+
+
 @router.post("/auth/totp/begin", summary="Start enrolling an authenticator app; the seed is shown once")
-def begin(account: Account) -> dict[str, Any]:
-    if account.totp_secret_enc:
-        raise error("totp_enabled", "The second factor is on already. Turn it off first.", 409)
-    seed = totp.begin_enrolment(account.id)
-    uri = totp.provisioning_uri(seed, account.name)
-    return {"secret": seed, "uri": uri, "qr_svg": totp.qr_svg(uri)}
+def begin(account: Account, db: DbSession) -> dict[str, Any]:
+    """The seed waits ten minutes for its first code, sealed in the database (a restart in between loses nothing).
+    Replacing an authenticator that is set up already is asked at the confirmation (the password)."""
+    try:
+        enrolment = factor.begin_totp(KontenStore(db), account.id, issuer=totp.ISSUER)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    return _enrolment_view(enrolment)
+
+
+@router.get("/auth/totp/setup", summary="The authenticator that waits for its first code, once more (or nothing)")
+def pending_setup(account: Account, db: DbSession) -> dict[str, Any] | None:
+    held = factor.pending_setup(KontenStore(db), account.id, issuer=totp.ISSUER)
+    return _enrolment_view(held) if held is not None else None
 
 
 @router.post("/auth/totp/confirm", summary="Finish enrolling: a code from the app (and the password, later on)")
 def confirm(payload: ConfirmIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
     row = _row(db, account)
-    if row.totp_secret_enc:
-        raise error("totp_enabled", "The second factor is on already. Turn it off first.", 409)
-    seed = totp.pending_seed(row.id)
-    if seed is None:
-        raise error("totp_enrolment_expired", "The enrolment timed out. Start again.", 410)
-    if session_of(request).stage != STAGE_SETUP:
-        confirm_self(request, db, row, payload.password)
-    step = totp.verify_code(seed, payload.code)
-    if step is None:
-        raise error("totp_code_wrong", "The code is not right. Check the time on your phone and try again.", 422)
-    row.totp_secret_enc = totp.seal_seed(seed)
-    row.totp_last_step = step
-    codes = enrolled(request, db, row)
-    totp.drop_enrolment(row.id)
+    try:
+        done = factor.confirm_totp(KontenStore(db), row.id, payload.code, password=payload.password,
+                                   actor_confirmed=_confirmed(request, row))
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    codes = enrolled(request, db, row, done.codes)
     logger.info("Second factor turned on name=%s", row.name)
     return {"recovery_codes": codes, "account": account_view(row)}
 
@@ -131,16 +144,13 @@ def disable(payload: PasswordIn, request: Request, account: Account, db: DbSessi
     row = _row(db, account)
     if not row.totp_secret_enc:
         raise error("totp_not_enabled", "The second factor is not on.", 409)
-    confirm_self(request, db, row, payload.password)
-    if totp.passkey_count(db, row.id) == 0:
-        last_factor_guard(db, row)
-    row.totp_secret_enc = ""
-    row.totp_last_step = 0
-    if totp.passkey_count(db, row.id) == 0:
-        # The last factor went; recovery codes for nothing would only be a way around it.
-        row.totp_recovery = ""
-    db.commit()
+    try:
+        factor.disable_totp(KontenStore(db), row.id, password=payload.password,
+                            actor_confirmed=confirmed_without_password(request, row))
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
     totp.forget_account(row.id)
+    db.refresh(row)
     logger.info("Second factor turned off name=%s", row.name)
     return account_view(row)
 
@@ -148,24 +158,51 @@ def disable(payload: PasswordIn, request: Request, account: Account, db: DbSessi
 @router.post("/auth/totp/recovery", summary="New recovery codes; the old ones stop working")
 def new_recovery_codes(payload: PasswordIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
     row = _row(db, account)
-    if not totp.has_second_factor(db, row):
-        raise error("totp_not_enabled", "The second factor is not on.", 409)
-    confirm_self(request, db, row, payload.password)
-    codes = totp.generate_recovery_codes()
-    row.totp_recovery = totp.recovery_hashes(codes)
-    db.commit()
+    try:
+        codes = factor.new_codes(KontenStore(db), row.id, password=payload.password,
+                                 actor_confirmed=confirmed_without_password(request, row))
+    except nexkonten.AccountError as exc:
+        if exc.code == "factor_missing":
+            raise error("totp_not_enabled", "The second factor is not on.", 409) from exc
+        raise fail(exc) from exc
+    db.refresh(row)
     logger.info("Recovery codes renewed name=%s", row.name)
     return {"recovery_codes": codes, "account": account_view(row)}
+
+
+# --- The operator's reset ---------------------------------------------------------------------------------------------
+
+
+@router.get("/accounts/{account_id}/totp/reset", summary="Operator: what a reset of the second factor would take")
+def reset_overview(account_id: Annotated[int, Path(ge=1)], operator: OperatorAccount, db: DbSession) -> dict[str, Any]:
+    try:
+        overview = factor.reset_overview(KontenStore(db), account_id, actor_id=operator.id)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    return {
+        "authenticator": overview.authenticator,
+        "recovery_codes": overview.recovery_codes,
+        "passkeys": [
+            {"uid": key.uid, "name": key.name, "created_at": key.created_at.isoformat(),
+             "last_used_at": key.last_used_at.isoformat() if key.last_used_at else None}
+            for key in overview.passkeys
+        ],
+        "devices": len(overview.devices),
+        "parts": list(overview.parts),
+    }
 
 
 @router.post("/accounts/{account_id}/totp/reset", summary="Operator: take the second factor of a locked-out account")
 def operator_reset(
     account_id: Annotated[int, Path(ge=1)],
-    payload: OperatorConfirmIn,
+    payload: ResetIn,
     request: Request,
     operator: OperatorAccount,
     db: DbSession,
 ) -> dict[str, Any]:
+    """A reset is what happens after a lost phone or a suspected intruder: the authenticator, the recovery codes and
+    (ticked from the start) the passkeys go, every session of the account ends; the person hears of it by push and
+    by mail, and sets the second factor up again at the next sign-in where the operator asks for one."""
     confirm_operator(request, db, operator, payload.current_password)
     if account_id == operator.id:
         raise error("use_disable", "Turn your own second factor off on your account page, with your password.", 409)
@@ -174,16 +211,15 @@ def operator_reset(
         raise error("not_found", "No such account.", 404)
     if not totp.has_second_factor(db, row):
         raise error("totp_not_enabled", "The second factor is not on.", 409)
-    row.totp_secret_enc = ""
-    row.totp_recovery = ""
-    row.totp_last_step = 0
-    db.commit()
-    passkeys.remove_all(db, row.id)
+    try:
+        factor.operator_reset(KontenStore(db), row.id, actor_id=operator.id, actor_confirmed=True,
+                              disconnect_devices=payload.disconnect_devices, remove_passkeys=payload.remove_passkeys)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
     totp.forget_account(row.id)
-    # A reset is what happens after a lost phone or a suspected intruder: whoever holds a session of that account
-    # is thrown out, and signs in afresh, setting the second factor up again where the operator asks for one.
-    end_all_sessions(db, row.id)
-    notices.factor_reset(row, operator.name)
+    db.refresh(row)
+    # The push to the person's devices and the mail of the shared post module (``notices.factor_reset``).
+    notices.factor_reset(row, operator.display_name or operator.name)
     logger.warning("Second factor reset by the operator name=%s by=%s, all sessions ended", row.name, operator.name)
     return account_view(row)
 
@@ -207,59 +243,45 @@ def login_code(payload: CodeIn, request: Request, response: Response, db: DbSess
     pending = totp.get_pending(token)
     if token is None or pending is None:
         raise _expired(response, None)
-    address_guard(request)
     row = db.get(AccountRow, pending.account_id)
     if row is None or not totp.has_second_factor(db, row) or row.blocked_at is not None:
         raise _expired(response, token)
+    if row.totp_secret_enc and KontenStore(db).totp_seed(row.id) is None:
+        # A different secret.key than the one that sealed the seed. Failing closed is the only safe answer; the
+        # operator resets the second factor and the person enrols again.
+        raise _expired(response, token, "The second factor cannot be checked on this installation. Ask the "
+                       "operator to reset it.", "second_factor_unavailable")
     # A browser that signed in as this account before is not kept out by a lock that strangers caused, here as at the
-    # password step. What holds for it all the same: five codes per sign-in and the brake per address.
-    known_device = row.id in devices_of(request.cookies.get(DEVICE_COOKIE))
+    # password step. What holds for it all the same: five codes per sign-in and the brake at the account's codes.
+    known_device = bool(browser_mark(db, request, row.id))
     if accounts.is_locked(row) and not known_device:
         # Wrong codes count against the account like wrong passwords, whatever address they come from.
         totp.finish_pending(token)
         _clear_pending_cookie(response)
         raise error("account_locked", "Too many failed sign-ins. Try again later.", 429)
-
-    typed = totp.normalize_code(payload.code)
-    used_recovery = False
-    accepted = False
-    if len(typed) == totp.DIGITS and typed.isdigit():
-        if row.totp_secret_enc:
-            try:
-                seed = totp.open_seed(row.totp_secret_enc)
-            except totp.SeedUnreadable:
-                # A different secret.key than the one that sealed the seed. Failing closed is the only safe answer;
-                # the operator resets the second factor and the person enrols again.
-                logger.error("Second factor seed unreadable name=%s (secret.key changed?)", row.name)
-                raise _expired(response, token, "The second factor cannot be checked on this installation. Ask the "
-                               "operator to reset it.", "second_factor_unavailable") from None
-            step = totp.verify_code(seed, typed, after_step=row.totp_last_step)
-            # Checked and written in one: the same code twice, even at the same moment, lets in once.
-            accepted = step is not None and totp.claim_step(db, row.id, step)
-    else:
-        before = row.totp_recovery
-        remaining = totp.use_recovery(before, typed)
-        accepted = remaining is not None and totp.claim_recovery(db, row.id, before, remaining)
-        used_recovery = accepted
-    if not accepted:
-        address_failed(request)
+    try:
+        method = factor.check_code(KontenStore(db), row.id, payload.code)
+    except nexkonten.AccountError as exc:
+        if exc.code == "too_many_attempts":
+            raise fail(exc) from exc
         db.refresh(row)
         if not known_device:
-            # Failures of a browser the account knows do not count towards the lock (see ``accounts.authenticate``).
+            # Failures of a browser the account knows do not count towards the lock (as at the password step).
             accounts.note_failure(db, row)
         still_pending = totp.fail_pending(token) and (known_device or not accounts.is_locked(row))
         logger.warning("Second factor failed name=%s", row.name)
         if not still_pending:
-            raise _expired(response, token, "Too many wrong codes. Start again with your password.")
-        raise error("totp_code_wrong", "The code is not right.", 401)
-
+            raise _expired(response, token, "Too many wrong codes. Start again with your password.") from exc
+        raise error("totp_code_wrong", "The code is not right.", 401) from exc
     if totp.finish_pending(token) is None:
         # Another request with this sign-in finished it a moment ago.
         raise _expired(response, None)
     _clear_pending_cookie(response)
     db.refresh(row)
-    accounts.note_success(db, row)
-    if used_recovery:
+    konten_login.succeeded(KontenStore(db), row.id)
+    db.commit()
+    db.refresh(row)
+    if method == "recovery":
         logger.warning("Recovery code used name=%s left=%s", row.name, len(totp.load_recovery(row.totp_recovery)))
     else:
         logger.info("Second factor passed name=%s", row.name)

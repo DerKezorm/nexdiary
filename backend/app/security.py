@@ -142,7 +142,7 @@ def current_session(db: Session, token: str | None, ip: str | None = None) -> tu
     if not token:
         return None
     session = db.scalar(select(AuthSession).where(AuthSession.token_hash == hash_token(token)))
-    if session is None:
+    if session is None or session.kind != "browser":
         return None
     now = clock.now()
     if session.expires_at <= now:
@@ -258,9 +258,13 @@ class Brake:
             self._fails.pop(key, None)
 
     def forget(self) -> None:
-        """For the tests."""
+        """For the tests: this brake and the one of the shared account module (sign-in, forgotten password, setup
+        code, the doors)."""
+        from .vendor.nexkonten.brake import BRAKE
+
         with self._lock:
             self._fails.clear()
+        BRAKE.forget()
 
 
 brake = Brake()
@@ -302,9 +306,10 @@ def _entry_account(entry: str) -> int | None:
 
 
 def device_token(account_id: int, current: str | None = None) -> str:
-    """A browser that signed in as this account (and as the others it signed in as before, ``current``): it may
-    still sign in while the account is locked against the rest of the world, and signing in from it again is no
-    "new sign-in" (``services/notices.py``). Signed with the server's key; nothing about it is stored."""
+    """The cookie of 0.12.0 for a browser that signed in as this account (``<id>.<nonce>.<mark>``, with the account
+    id in the clear). Since the shared account module the cookie holds the module's marks (random per account, no id;
+    ``routers/auth.remember_device``); this form is still read for one version (``devices_of``), and the tests make
+    one to prove it."""
     kept: list[str] = []
     for entry in (current or "")[:2000].split("~")[: DEVICE_ACCOUNTS_MAX * 2]:
         account = _entry_account(entry)

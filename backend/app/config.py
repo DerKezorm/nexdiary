@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     #: The code the first account must bring. Empty: nexdiary makes one at every start until set up and writes it to
     #: the log, so that whoever reaches a fresh instance first does not become its operator.
     setup_token: str = ""
+    #: The emergency hammer (the shared account module): set, nobody is asked for a second factor, and the pages say
+    #: so plainly. For an operator locked out with a lost phone; nothing is deleted, without it every factor counts.
+    second_factor_off: bool = False
     #: Addresses or networks the operator's settings may be changed from, comma separated (e.g. 192.168.0.0/16).
     #: Empty: from anywhere. Behind a reverse proxy only with ``trusted_proxies`` set.
     operator_networks: str = ""

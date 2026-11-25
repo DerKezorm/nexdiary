@@ -19,8 +19,8 @@ from ..deps import (
     OperatorAccount,
     behind_unknown_proxy,
     confirm_operator,
+    reauth_check,
     reauth_failed,
-    reauth_guard,
     reauth_succeeded,
     session_of,
 )
@@ -40,6 +40,7 @@ class SettingsOut(BaseModel):
     public_url: str
     password_login: bool
     two_factor_required: bool
+    passkeys_allowed: bool
     master_key_saved_at: str | None
     backup_schedule: str
     backup_keep: int
@@ -49,6 +50,10 @@ class SettingsOut(BaseModel):
     smtp_user: str
     smtp_password_set: bool
     smtp_from: str
+    smtp_sender_name: str
+    mail_last_ok_at: str | None
+    mail_last_error: str
+    mail_last_error_at: str | None
     api_tokens_allowed: bool
     update_check: bool
     storage_per_person_gb: float
@@ -61,6 +66,8 @@ class SettingsIn(BaseModel):
     confirm_address: bool = False
     password_login: bool | None = None
     two_factor_required: bool | None = None
+    #: "Passkeys allowed" (the shared account module): on from the start.
+    passkeys_allowed: bool | None = None
     #: The operator's password once more: asked when a change makes signing in weaker.
     current_password: str = Field(default="", max_length=200)
     backup_schedule: Literal["off", "daily", "weekly"] | None = None
@@ -72,6 +79,8 @@ class SettingsIn(BaseModel):
     #: Empty removes the password; left out keeps it.
     smtp_password: str | None = Field(default=None, max_length=500)
     smtp_from: str | None = Field(default=None, max_length=255)
+    #: The name system mail goes out under; empty: "nexdiary".
+    smtp_sender_name: str | None = Field(default=None, max_length=120)
     api_tokens_allowed: bool | None = None
     update_check: bool | None = None
     #: What one person may keep in photos and drafts; 0: no limit.
@@ -88,6 +97,7 @@ def _view(db: DbSession) -> SettingsOut:
         public_url=values["public_url"],
         password_login=values["password_login"],
         two_factor_required=bool(values["two_factor_required"]),
+        passkeys_allowed=bool(values["passkeys_allowed"]),
         master_key_saved_at=values["master_key_saved_at"],
         backup_schedule=values["backup_schedule"],
         backup_keep=values["backup_keep"],
@@ -97,6 +107,10 @@ def _view(db: DbSession) -> SettingsOut:
         smtp_user=values["smtp_user"],
         smtp_password_set=bool(values["smtp_password_enc"]),
         smtp_from=values["smtp_from"],
+        smtp_sender_name=str(values.get("smtp_sender_name") or ""),
+        mail_last_ok_at=values.get("mail_last_ok_at") or None,
+        mail_last_error=str(values.get("mail_last_error") or ""),
+        mail_last_error_at=values.get("mail_last_error_at") or None,
         api_tokens_allowed=bool(values["api_tokens_allowed"]),
         update_check=bool(values["update_check"]),
         storage_per_person_gb=float(values["storage_per_person_gb"] or 0),
@@ -153,6 +167,8 @@ def save(payload: SettingsIn, request: Request, operator: OperatorAccount, db: D
         elif key == "smtp_password":
             changes["smtp_password_enc"] = encrypt_secret(value)
             continue
+        elif key == "smtp_sender_name":
+            value = " ".join(str(value).split())[:120]
         elif isinstance(value, str):
             value = value.strip()
         changes[key] = value
@@ -200,7 +216,7 @@ def master_key(payload: MasterKeyIn, request: Request, operator: OperatorAccount
     confirm_operator(request, db, row, payload.current_password, settle=False)
     if not totp.has_second_factor(db, row):
         raise error("own_second_factor_first", "Set up your own second factor first.", 409)
-    reauth_guard(request, row)
+    reauth_check(request, row)
     passed = False
     if payload.credential is not None:
         passed = passkeys.confirm(db, row, session_of(request).uid, payload.credential)

@@ -52,9 +52,11 @@ from pydantic import BaseModel, Field
 from ..db import SessionLocal
 from ..deps import (
     Account,
+    DbSession,
     OperatorAccount,
     client_ip,
     confirm_operator,
+    confirmed_without_password,
     reauth_failed,
     reauth_guard,
     reauth_succeeded,
@@ -360,6 +362,48 @@ def unlink(slug: Annotated[str, Path(max_length=40)], account: Account) -> None:
             oidc_accounts.unlink(s, account.id, entry.id)
         except OidcError as exc:
             raise error(exc.code, exc.message, 409) from exc
+
+
+class TakeAddressIn(BaseModel):
+    #: The own password (an account without one: a fresh sign-in at its provider).
+    password: str = Field(default="", max_length=200)
+
+
+@router.post("/me/address", summary="Take the address a provider knows the own account by")
+def take_offered_address(
+    request: Request, account: Account, db: DbSession, payload: TakeAddressIn | None = None
+) -> dict[str, Any]:
+    """A change of address through the shared account module (``profiles.take_offered_email``): with the own
+    password, and with a mail server the address waits for its link."""
+    from ..services import kontenpost
+    from ..services.konten_store import KontenStore, offered
+    from ..vendor import nexkonten
+    from ..vendor.nexkonten import profiles
+
+    row = db.get(AccountRow, account.id)
+    assert row is not None
+    if not offered(row):
+        raise error("no_offer", "There is no address to take.", 409)
+    try:
+        fresh = confirmed_without_password(request, row)
+        changed = profiles.take_offered_email(KontenStore(db), row.id, password=payload.password if payload else "",
+                                              actor_confirmed=fresh, mail=kontenpost.can_mail(db))
+    except nexkonten.AccountError as exc:
+        db.rollback()
+        raise auth_router.fail(exc) from exc
+    kontenpost.send_later(changed.mail)
+    kontenpost.send_later(changed.notice)
+    logger.info("Account took its provider's address name=%s", row.name)
+    db.refresh(row)
+    return auth_router.account_view(row)
+
+
+@router.delete("/me/address", status_code=204, summary="Do not offer the provider's address any more")
+def decline_offered_address(account: Account, db: DbSession) -> None:
+    from ..services.konten_store import KontenStore
+    from ..vendor.nexkonten import profiles
+
+    profiles.dismiss_offered_email(KontenStore(db), account.id)
 
 
 @router.delete("/admin/accounts/{account_id}/links/{provider_id}", status_code=204,
