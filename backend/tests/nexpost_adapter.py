@@ -35,6 +35,30 @@ class Adapter(StandardAdapter):
         with SessionLocal() as db:
             yield PostStore(db)
 
+    # --- post 1.1.0 ------------------------------------------------------------------------------------------
+
+    mail_prefix = "/api/server/mail"
+
+    def account(self, address: str, *, language: str, name: str, confirmed: bool) -> Any:
+        from app.db import SessionLocal
+        from app.models import Account
+
+        with SessionLocal() as db:
+            row = Account(name=name.lower().replace(" ", "-") or "kim", display_name=name, email=address,
+                          email_confirmed=confirmed, language=language)
+            db.add(row)
+            db.commit()
+            return row.id
+
+    def client(self, role: str) -> Any:
+        from app.models import MEMBER, OPERATOR
+        from tests.conftest import make_account, new_client
+
+        if role == "anonymous":
+            return new_client()
+        return new_client(make_account("postboss" if role == "operator" else "postmember",
+                                       OPERATOR if role == "operator" else MEMBER))
+
     def new_sign_in_letter(self, where: str, sender: str) -> Any:
         """An account with a confirmed address signs in through nexdiary's route ``POST /api/auth/login`` from a
         browser it does not know (not its very first sign-in); the letter nexdiary sends for it at once

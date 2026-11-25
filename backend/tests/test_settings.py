@@ -29,12 +29,19 @@ class FakeSmtp:
     fail = False
 
     def __init__(self, host: str, port: int, timeout: float = 0, context: Any = None) -> None:
+        # The shared post module connects without ``with``: a server that says no does it at once, as smtplib does.
+        if FakeSmtp.fail:
+            raise smtplib.SMTPConnectError(421, b"mail.example.com says no to secret@example.com")
         self.host, self.port = host, port
 
     def __enter__(self) -> Self:
-        if FakeSmtp.fail:
-            raise smtplib.SMTPConnectError(421, b"mail.example.com says no to secret@example.com")
         return self
+
+    def quit(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
 
     def __exit__(self, *_: object) -> None:
         pass

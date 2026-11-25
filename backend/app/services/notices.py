@@ -20,7 +20,6 @@ from collections import deque
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from datetime import datetime
-from email.message import EmailMessage
 from typing import Any
 
 from .. import clock
@@ -301,6 +300,23 @@ UNLINKED_TEXTS = {
 }
 
 
+#: The mail of a removed provider link (post 1.1.0: a letter of the module in the account's language; before, English
+#: only): subject and paragraphs, with ``{by}``, ``{name}``, ``{provider}``.
+UNLINKED_MAIL = {
+    "de": ("Eine Anmeldeverknüpfung deines nexdiary-Kontos wurde gelöst", (
+        "Der Betreiber ({by}) hat die Verknüpfung zwischen deinem nexdiary-Konto {name} und {provider} gelöst.",
+        ("Über {provider} meldest du dich erst wieder an, wenn du dein Konto in deinen Kontoeinstellungen neu "
+         "verknüpfst."),
+        "Hast du damit nicht gerechnet? Frag den Betreiber.",
+    )),
+    "en": ("A sign-in link of your nexdiary account was removed", (
+        "The operator ({by}) removed the link between your nexdiary account {name} and {provider}.",
+        "You sign in through {provider} again only once you link your account anew in your account settings.",
+        "If you did not expect this, ask the operator.",
+    )),
+}
+
+
 def provider_unlinked(account: Account, by: str, provider: str) -> None:
     """Tells the person that the operator took their account's link to a sign-in provider (never unseen): by push to
     their devices and by mail. In the background; a failure touches nothing."""
@@ -329,21 +345,21 @@ def _send_unlinked(account_id: int, by: str, provider: str) -> None:
         result = push.send_to_person(account_id, for_lang)
         logger.info("Provider unlinked notice pushed name=%s devices=%s", account.name, result.sent)
         if mail_to:
-            message = EmailMessage()
-            message["To"] = mail_to
-            message["Subject"] = "A sign-in link of your nexdiary account was removed"
-            message.set_content(
-                f"The operator ({by}) removed the link between your nexdiary account {account.name} and "
-                f"{provider}.\n\n"
-                f"You sign in through {provider} again only once you link your account anew in your account "
-                "settings.\nIf you did not expect this, ask the operator.\n"
-            )
+            from ..vendor import nexpost
+            from . import kontenpost
+
             with SessionLocal() as db:
+                lang = kontenpost.language_for(db, account)
+                subject, paragraphs = UNLINKED_MAIL[language_of(lang)]
                 try:
-                    mailer.send_message(db, message)
-                except mailer.MailError:
+                    letter = nexpost.app_letters.write(
+                        mail_to, kind="sign_in_way_removed", subject=subject, language=lang,
+                        paragraphs=[part.format(by=by, name=account.name, provider=provider) for part in paragraphs])
+                except (nexpost.MailError, ValueError):
                     logger.warning("Provider unlinked notice not mailed name=%s", account.name)
                     return
+                # Through the outbox: tried again when the server does not take it at once (post 1.1.0).
+                kontenpost.queue(db, letter)
             logger.info("Provider unlinked notice mailed name=%s", account.name)
     except Exception:
         logger.exception("A notice of a removed provider link failed")

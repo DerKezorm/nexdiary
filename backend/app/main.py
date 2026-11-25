@@ -49,6 +49,7 @@ from .routers import avatars as avatars_router
 from .routers import backups as backups_router
 from .routers import locales as locales_router
 from .routers import logs as logs_router
+from .routers import mail as mail_router
 from .routers import server as server_router
 from .routers import settings as settings_router
 from .routers import totp as totp_router
@@ -83,7 +84,7 @@ logger = logging.getLogger("nexdiary")
 ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, oidc, invites, settings_router, backups_router,
     avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, ai, prompts, immich, push, passkeys,
-    stats, resets, templates, capsules, family, review, book, server_router,
+    stats, resets, templates, capsules, family, review, book, server_router, mail_router,
 ]
 
 

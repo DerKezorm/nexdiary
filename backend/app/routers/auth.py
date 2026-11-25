@@ -265,6 +265,8 @@ def account_view(account: AccountRow) -> dict[str, Any]:
         pending = store._pending(account.id)
         former = _former_name(db, account.id)
         state = nexkonten.factor.state(store, account.id)
+        listed = store.get_account(account.id)
+        needs_proof = listed is not None and profiles.needs_proof(listed, mail_server=kontenpost.can_mail(db))
     on = bool(account.totp_secret_enc) or keys > 0
     offer = offered(account)
     return {
@@ -282,6 +284,9 @@ def account_view(account: AccountRow) -> dict[str, Any]:
         "email_confirmed": bool(account.email) and bool(account.email_confirmed),
         "email_proven": bool(account.email) and bool(account.email_proven),
         "email_source": account.email_source or "",
+        # konten 1.1.0 (E23): an address entered since the update, never proven by a link, with a mail server there:
+        # the profile shows "Address not confirmed yet" with "Send link".
+        "email_needs_proof": needs_proof,
         "pending_email": pending,
         "former_name": former,
         # The address a sign-in provider knows the account by, offered on the profile.
@@ -747,6 +752,21 @@ def set_profile(payload: ProfileIn, request: Request, account: Account, db: DbSe
 def resend_email_link(account: Account, db: DbSession) -> dict[str, Any]:
     try:
         mail = profiles.resend_email_link(KontenStore(db), account.id)
+        kontenpost.send_now(db, mail, keep=False)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    except mailer.MailError as exc:
+        raise error(exc.code, "The mail server did not take the mail.", 409 if exc.code == "mail_off" else 502) \
+            from exc
+    row = db.get(AccountRow, account.id)
+    assert row is not None
+    return account_view(row)
+
+
+@router.post("/me/email/prove", summary="Send a link that proves the own address (konten 1.1.0)")
+def prove_email_link(account: Account, db: DbSession) -> dict[str, Any]:
+    try:
+        mail = profiles.prove_email(KontenStore(db), account.id)
         kontenpost.send_now(db, mail, keep=False)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc

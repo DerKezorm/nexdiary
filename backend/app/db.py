@@ -487,6 +487,8 @@ def accounts_missing(connection: Connection) -> bool:
     """The database still lacks something of the shared account module (made by 0.12.0 or before)."""
     if not _has_column(connection, "users", "email_proven"):
         return True
+    if not _has_column(connection, "mail_outbox", "key"):
+        return True
     return any(not _has_column(connection, table, column) for table, column, _ in _ACCOUNT_COLUMNS)
 
 
@@ -541,6 +543,10 @@ def _additions_accounts(connection: Connection) -> None:
                     "UPDATE users SET storage_limit = ? WHERE storage_limit IS NULL", (_person_limit(connection),))
     for statement in _ACCOUNT_TABLES:
         connection.exec_driver_sql(statement)
+    # post 1.1.0: a letter of the app goes out once (its key), the table of 0.12.0's additions without it gets it.
+    if not _has_column(connection, "mail_outbox", "key"):
+        connection.exec_driver_sql('ALTER TABLE mail_outbox ADD COLUMN "key" VARCHAR(120)')
+    connection.exec_driver_sql('CREATE UNIQUE INDEX IF NOT EXISTS ix_mail_outbox_key ON mail_outbox ("key")')
     if first:
         accounts = connection.exec_driver_sql("SELECT count(*) FROM users").scalar() or 0
         row = connection.exec_driver_sql("SELECT 1 FROM settings WHERE key = 'two_factor_required'").first()

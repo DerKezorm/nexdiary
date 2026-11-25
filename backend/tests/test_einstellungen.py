@@ -156,3 +156,28 @@ def test_a_database_of_0_12_0_gives_every_account_the_limit_it_had(scratch: Path
     with closing(sqlite3.connect(scratch)) as connection:
         rows = connection.execute("SELECT storage_limit, deleted_at FROM users ORDER BY name").fetchall()
     assert rows == [(3 * quota.GB, None), (3 * quota.GB, None)]
+
+
+def test_the_notice_of_a_removed_provider_link_is_a_letter_in_the_accounts_language(client: TestClient,
+                                                                                    operator: Account) -> None:
+    import json
+
+    from app.models import MailOutbox
+    from app.services import notices, settings_service
+
+    with SessionLocal() as db:
+        settings_service.save(db, {"smtp_host": "mail.example.com", "smtp_from": "diary@example.com"})
+        anna = Account(name="anna", email="anna@example.com", email_confirmed=True, language="de")
+        db.add(anna)
+        db.commit()
+        db.refresh(anna)
+        db.expunge(anna)
+    notices.provider_unlinked(anna, "tester", "Pocket ID")
+    notices.settle()
+    with SessionLocal() as db:
+        [row] = db.query(MailOutbox).all()
+    letter = json.loads(row.letter)
+    assert letter["to"] == "anna@example.com" and letter["kind"] == "sign_in_way_removed"
+    assert letter["subject"] == "Eine Anmeldeverknüpfung deines nexdiary-Kontos wurde gelöst"
+    assert "Pocket ID" in letter["text"] and "cid:logo" in letter["html"]
+    assert ["Content-Language", "de"] in letter["headers"]

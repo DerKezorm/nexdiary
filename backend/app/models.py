@@ -394,6 +394,10 @@ class MailOutbox(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     error: Mapped[str] = mapped_column(String(500), default="")
+    #: A letter of the app sent only once (post 1.1.0, ``Letter.key``); None for every other letter.
+    key: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
+
+    __table_args__ = (Index("ix_mail_outbox_key", "key", unique=True),)
 
 
 class ApiToken(Base):

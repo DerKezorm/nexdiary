@@ -31,7 +31,8 @@ function leaves(tree: Tree, prefix = ''): [string, string][] {
   })
 }
 
-const values = { email: 'kim@example.com', when: 'today', error: 'mail_unreachable' }
+// `count` for "Wartende Mails: {{count}}" (post 1.1.0); the module's template does not name it yet.
+const values = { email: 'kim@example.com', when: 'today', error: 'mail_unreachable', count: '3' }
 const fill: Record<string, string> = { ...postVariables(APP_NAME), ...values }
 
 describe('the post texts', () => {

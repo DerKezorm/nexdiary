@@ -2,28 +2,32 @@
 (``smtp_*`` as 0.12.0 kept them, the password sealed as before) and the table ``mail_outbox``, and the worker that
 sends what waits.
 
-System mail about an account (``services/kontenpost.py``) goes out at once, in the background where nobody waits for
-it; a mail the server does not take waits in the outbox and is tried again after 1, 5, 15, 60 and 180 minutes, then
-given up (``run_due``, from the minute loop in ``main``). nexdiary's own mails (reminders, the notice of a removed
-provider link) keep going through ``services/mailer.py``.
+Every system mail goes through the module (post 1.1.0): the mails about an account (``services/kontenpost.py``) at
+once, in the background where nobody waits for it, nexdiary's own letters (the notice of a removed provider link,
+``services/notices.py``) through the outbox in the account's language. A mail the server does not take waits in the
+outbox and is tried again after 1, 5, 15, 60 and 180 minutes, then given up; a letter put in the outbox is sent right
+after the commit (``run_due`` as the module's ``outbox_runner``), and the minute loop in ``main`` takes what is left.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, event, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..models import MailOutbox, utcnow
 from ..security import decrypt_secret, encrypt_secret
 from ..vendor import nexpost
 from ..vendor.nexpost import Letter, MailSettings, MailStatus, OutboxItem
+from ..vendor.nexpost.model import Recipient
 from . import settings_service
 
 logger = logging.getLogger("nexdiary.mail")
@@ -41,8 +45,12 @@ def _logo() -> bytes | None:
 
 
 def configure() -> None:
+    from ..config import get_settings
+
+    # Without the background (the tests) a letter waits for the next round instead of a thread of its own.
+    runner = None if get_settings().disable_background else (lambda: run_due())
     nexpost.configure(nexpost.AppConfig(app_name="nexdiary", display_name="nexdiary", logo=_logo(),
-                                        logger_name="nexdiary.mail"))
+                                        logger_name="nexdiary.mail", outbox_runner=runner))
 
 
 configure()
@@ -66,6 +74,8 @@ class PostStore:
 
     def __init__(self, db: Session) -> None:
         self.db = db
+        self._pending: list[Callable[[], None]] = []
+        self._listening = False
 
     def mail_settings(self) -> MailSettings:
         values = settings_service.get_all(self.db)
@@ -92,17 +102,35 @@ class PostStore:
             changes["smtp_password_enc"] = encrypt_secret(password) if password else ""
         settings_service.save(self.db, changes, commit=False)
 
+    def _keyed(self, key: str) -> int | None:
+        return self.db.scalar(select(MailOutbox.id).where(MailOutbox.key == key))
+
     def add_to_outbox(self, letter: Letter, now: datetime) -> int:
-        row = MailOutbox(letter=json.dumps(letter.__dict__), created_at=now, next_at=now)
-        self.db.add(row)
-        self.db.flush()
+        """The whole letter (headers and key with it, post 1.1.0); a key the outbox holds already is taken once."""
+        if letter.key:
+            held = self._keyed(letter.key)
+            if held is not None:
+                return held
+        row = MailOutbox(letter=json.dumps(nexpost.model.letter_data(letter)), created_at=now, next_at=now,
+                         key=letter.key or None)
+        try:
+            # Two requests with the same key at once: the unique index lets one in, the other takes its row.
+            with self.db.begin_nested():
+                self.db.add(row)
+                self.db.flush()
+        except IntegrityError:
+            held = self._keyed(letter.key)
+            if held is None:
+                raise
+            return held
         return row.id
 
     @staticmethod
     def _item(row: MailOutbox) -> OutboxItem:
         return OutboxItem(
             id=row.id,
-            letter=Letter(**json.loads(row.letter)),
+            # The JSON of before (``Letter.__dict__`` of post 1.0.0) reads too.
+            letter=nexpost.model.letter_from(json.loads(row.letter)),
             created_at=_aware(row.created_at) or utcnow(),
             next_at=_aware(row.next_at) or utcnow(),
             attempts=row.attempts,
@@ -150,6 +178,41 @@ class PostStore:
             last_error=str(values.get("mail_last_error") or ""),
             last_error_at=_moment(values.get("mail_last_error_at")),
         )
+
+    # --- post 1.1.0 ---------------------------------------------------------------------------------------------
+    def waiting(self) -> int:
+        return int(self.db.scalar(select(func.count()).select_from(MailOutbox).where(
+            MailOutbox.sent_at.is_(None), MailOutbox.next_at.is_not(None))) or 0)
+
+    def on_commit(self, callback: Callable[[], None]) -> None:
+        """Once, after this transaction's commit; a rollback drops it (the module's nudge of the outbox)."""
+        if not self._listening:
+            event.listen(self.db, "after_commit", self._committed)
+            event.listen(self.db, "after_soft_rollback", self._rolled_back)
+            self._listening = True
+        self._pending.append(callback)
+
+    def _committed(self, session: Session) -> None:
+        pending, self._pending = self._pending, []
+        for callback in pending:
+            callback()
+
+    def _rolled_back(self, session: Session, previous: Any) -> None:
+        if not getattr(previous, "nested", False):  # a savepoint's rollback leaves the transaction alive
+            self._pending = []
+
+    def recipient(self, account: object) -> Recipient | None:
+        """Where nexdiary writes to an account: its address when it counts, in its language (else the first
+        operator's), with its name and time zone."""
+        from ..models import Account
+        from . import diary, kontenpost
+
+        row = self.db.get(Account, int(account)) if str(account).isdigit() else None  # type: ignore[call-overload]
+        if row is None or not row.email or not row.email_confirmed:
+            return None
+        zone = diary.zone_of(row)
+        return Recipient(row.email, kontenpost.language_for(self.db, row), row.display_name or row.name,
+                         getattr(zone, "key", "") or "")
 
     def commit(self) -> None:
         self.db.commit()
