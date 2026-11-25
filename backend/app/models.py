@@ -128,6 +128,35 @@ class Account(Base):
     #: belong to. Only read while that night lasts.
     night_for: Mapped[str | None] = mapped_column(String(10), nullable=True)
     night_day: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # --- Since the shared account module (``vendor/nexkonten``, ``services/konten_store.py``) ---------------------
+    # Added on top of 0.12.0 without a new schema version (``db.ADDITIONS``): 0.12.0 still opens the database and
+    # leaves these columns alone (each has a default for the rows it writes).
+    #: The address **counts**: signing in with it, "Forgot your password?", notices. Every address of 0.12.0 counts.
+    email_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("1"))
+    #: The address was **proven** by a link sent there (nexdiary knew no such link before: 0 for the Bestand).
+    email_proven: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    #: ``provider`` for an address that follows a sign-in provider, "" for an own one.
+    email_source: Mapped[str] = mapped_column(String(16), default="", server_default=text("''"))
+    #: The address a provider knows an account with a password by, only offered ("Use the address from <provider>?");
+    #: the provider's name as on its button; the address the person said "No, thanks" to, for good.
+    offered_email: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
+    offered_email_provider: Mapped[str] = mapped_column(String(80), default="", server_default=text("''"))
+    declined_email: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
+    #: "" for a picture the person set (and every picture of 0.12.0), ``provider`` for one taken from a provider.
+    avatar_source: Mapped[str] = mapped_column(String(16), default="", server_default=text("''"))
+    #: What the marks of known browsers are signed with: random per account, new with a new password, a block, a
+    #: deletion. Filled at the start for accounts of 0.12.0 (``db._additions_accounts``).
+    device_key: Mapped[str] = mapped_column(String(64), default="", server_default=text("''"))
+    #: An authenticator being set up: its seed sealed in a context of its own, waiting ten minutes for its first code.
+    totp_pending: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    totp_pending_until: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: The password was set through a link: where it came from (``self``, ``operator``, ``server``); the account page
+    #: lists the ways in that stayed ("These devices still have access") until put away.
+    new_password_origin: Mapped[str] = mapped_column(String(16), default="", server_default=text("''"))
+    #: The password was set through the operator's link or the emergency command: the page says so once.
+    password_reset_notice: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    #: When the password was last set ("Last changed" under Security); None for passwords of 0.12.0.
+    password_changed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     #: Not stored. True on the account of a session that came through a provider which checks the second factor
     #: itself (``AuthSession.provider_checked``): "Require a second factor" does not send that session to set one up.
     provider_checked: ClassVar[bool] = False
@@ -169,6 +198,9 @@ class AuthSession(Base):
     #: operator's "Require a second factor" does not send it to set one up, whatever the account is. The same account
     #: signing in with its password is asked as before. ``server_default``: 0.6 writes sessions without it.
     provider_checked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    #: ``browser`` (every session nexdiary starts); ``device`` the shared account module knows for a paired device,
+    #: which nexdiary has none of. Added on top of 0.12.0 (``db.ADDITIONS``).
+    kind: Mapped[str] = mapped_column(String(8), default="browser", server_default=text("'browser'"))
 
 
 class OidcProvider(Base):
@@ -260,6 +292,10 @@ class Invite(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    #: What the operator gave as the display name (the form shows it); invitations of 0.12.0 have none.
+    display_name: Mapped[str] = mapped_column(String(80), default="", server_default=text("''"))
+    #: The link went by mail to ``email``: whoever comes through it with that address proved it.
+    mailed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
 
 
 class PasswordReset(Base):
@@ -275,6 +311,71 @@ class PasswordReset(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    #: ``self`` ("Forgot your password?"), ``operator`` (under Accounts) or ``server`` (the emergency command). Links
+    #: of 0.12.0: ``operator`` where an operator made them, else ``self``.
+    origin: Mapped[str] = mapped_column(String(16), default="self", server_default=text("'self'"))
+
+
+class FormerName(Base):
+    """A username an account had before, or the name of an account deleted for good (``account_id`` None): nobody
+    else takes it, ever (the draft: old usernames are reserved for good)."""
+
+    __tablename__ = "former_names"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+                                                   index=True)
+    name: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+
+class EmailChange(Base):
+    """A new address waiting for the link sent there (``/email/<token>``); only the hash of the token is kept. One
+    per account: a new one replaces the one before."""
+
+    __tablename__ = "email_changes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    address: Mapped[str] = mapped_column(String(255))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class SetupClaim(Base):
+    """The setup, once per database: one row with id 1; a second setup fails at the primary key, also from another
+    process."""
+
+    __tablename__ = "setup_claims"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+
+class FailedUnknown(Base):
+    """Wrong sign-ins that named no account, one counter row: written as costly as a failure at an account, so that
+    the time of an answer tells nobody which names exist."""
+
+    __tablename__ = "failed_unknown"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class MailOutbox(Base):
+    """System mail waiting to go out (``vendor/nexpost``, ``services/post_store.py``): the letter as JSON, tries and
+    the next one, the last error. What went out or was given up stays a while for the operator's page."""
+
+    __tablename__ = "mail_outbox"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    letter: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    next_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    error: Mapped[str] = mapped_column(String(500), default="")
 
 
 class ApiToken(Base):
@@ -788,10 +889,14 @@ __all__ = [
     "CapsuleUpload",
     "Day",
     "Draft",
+    "EmailChange",
+    "FailedUnknown",
     "FamilyAnswer",
+    "FormerName",
     "Heart",
     "ImmichLink",
     "Invite",
+    "MailOutbox",
     "Note",
     "OidcLink",
     "OidcProvider",
@@ -800,6 +905,7 @@ __all__ = [
     "PushDevice",
     "ReminderMark",
     "Setting",
+    "SetupClaim",
     "Share",
     "ShareSeen",
     "UserKey",

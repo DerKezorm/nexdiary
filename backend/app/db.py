@@ -10,6 +10,14 @@ There is no Alembic. The database carries the version of its schema in SQLite's 
 
 Whoever changes a table in ``models.py`` raises ``SCHEMA_VERSION``, writes the step, and records the new schema in
 ``tests/schema/`` (``test_schema.py`` says how).
+
+One exception, ``ADDITIONS`` (as nexpaper has them): new tables and new columns with a default that the released
+version before opens without knowing them. They are made at every start when missing (a backup first, the first time)
+and do not raise the version, so that version can still start on this database (it refuses one of a higher version):
+the way back for one version (the shared account module, back to 0.12.0). The record of the current version holds
+them; ``tests/schema/released/`` keeps what the released version made. Like a step, each is written out as its tables
+stood, not taken from the models; from ``ADDITIONS_ON`` on they run before every later step too, so that a step finds
+their tables.
 """
 
 from __future__ import annotations
@@ -420,6 +428,115 @@ def _v18_attachments(connection: Connection) -> None:
 
 
 #: ``MIGRATIONS[n]`` brings a database from version ``n - 1`` to ``n``. Version 1 is the first schema; it has no step.
+def _has_column(connection: Connection, table: str, column: str) -> bool:
+    rows = connection.exec_driver_sql(f'PRAGMA table_info("{table}")').all()
+    return any(row[1] == column for row in rows)
+
+
+#: What the shared account module adds to ``users``, ``invites`` and ``password_resets`` (column, its declaration).
+#: Every one has a default that describes the Bestand: 0.12.0 writes rows without naming them.
+_ACCOUNT_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("users", "email_confirmed", "BOOLEAN DEFAULT 1 NOT NULL"),
+    ("users", "email_proven", "BOOLEAN DEFAULT 0 NOT NULL"),
+    ("users", "email_source", "VARCHAR(16) DEFAULT '' NOT NULL"),
+    ("users", "offered_email", "VARCHAR(255) DEFAULT '' NOT NULL"),
+    ("users", "offered_email_provider", "VARCHAR(80) DEFAULT '' NOT NULL"),
+    ("users", "declined_email", "VARCHAR(255) DEFAULT '' NOT NULL"),
+    ("users", "avatar_source", "VARCHAR(16) DEFAULT '' NOT NULL"),
+    ("users", "device_key", "VARCHAR(64) DEFAULT '' NOT NULL"),
+    ("users", "totp_pending", "TEXT DEFAULT '' NOT NULL"),
+    ("users", "totp_pending_until", "DATETIME"),
+    ("users", "new_password_origin", "VARCHAR(16) DEFAULT '' NOT NULL"),
+    ("users", "password_reset_notice", "BOOLEAN DEFAULT 0 NOT NULL"),
+    ("users", "password_changed_at", "DATETIME"),
+    ("invites", "display_name", "VARCHAR(80) DEFAULT '' NOT NULL"),
+    ("invites", "mailed", "BOOLEAN DEFAULT 0 NOT NULL"),
+    ("password_resets", "origin", "VARCHAR(16) DEFAULT 'self' NOT NULL"),
+    ("auth_sessions", "kind", "VARCHAR(8) DEFAULT 'browser' NOT NULL"),
+)
+
+_ACCOUNT_TABLES: tuple[str, ...] = (
+    (
+        "CREATE TABLE IF NOT EXISTS former_names ( id INTEGER NOT NULL, account_id INTEGER, name VARCHAR(64) NOT NULL, "
+        "created_at DATETIME NOT NULL, PRIMARY KEY (id), FOREIGN KEY(account_id) REFERENCES users (id) "
+        "ON DELETE SET NULL )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_former_names_account_id ON former_names (account_id)",
+    (
+        "CREATE TABLE IF NOT EXISTS email_changes ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, "
+        "address VARCHAR(255) NOT NULL, token_hash VARCHAR(64) NOT NULL, created_at DATETIME NOT NULL, "
+        "expires_at DATETIME NOT NULL, PRIMARY KEY (id), UNIQUE (token_hash), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_email_changes_account_id ON email_changes (account_id)",
+    "CREATE TABLE IF NOT EXISTS setup_claims ( id INTEGER NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id) )",
+    "CREATE TABLE IF NOT EXISTS failed_unknown ( id INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (id) )",
+    (
+        "CREATE TABLE IF NOT EXISTS mail_outbox ( id INTEGER NOT NULL, letter TEXT NOT NULL, "
+        "created_at DATETIME NOT NULL, next_at DATETIME, attempts INTEGER NOT NULL, sent_at DATETIME, "
+        "error VARCHAR(500) NOT NULL, PRIMARY KEY (id) )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_mail_outbox_next_at ON mail_outbox (next_at)",
+)
+
+
+def accounts_missing(connection: Connection) -> bool:
+    """The database still lacks something of the shared account module (made by 0.12.0 or before)."""
+    if not _has_column(connection, "users", "email_proven"):
+        return True
+    return any(not _has_column(connection, table, column) for table, column, _ in _ACCOUNT_COLUMNS)
+
+
+def _additions_accounts(connection: Connection) -> None:
+    """The shared account module (``vendor/nexkonten``, ``services/konten_store.py``), on top of 0.12.0: the columns
+    and tables above, then what a database of 0.12.0 needs once (only the first time, when the columns came):
+
+    - an address that followed a provider is marked so (``email_source``); every address counts (column default);
+    - links of 0.12.0 made by an operator are the operator's (``origin``);
+    - "Require a second factor" was on from the start without a row in ``settings``; the default is off now (draft,
+      part 2), so a database **with accounts** and without the row gets the row with the value it had: on.
+
+    At every start: accounts without the key of their known browsers get one, and the expression indexes (unique
+    usernames without regard to case only when no two names differ in case alone; addresses never unique, 0.12.0 let
+    two accounts share one)."""
+    import secrets as _secrets
+
+    first = not _has_column(connection, "users", "email_proven")
+    for table, column, declaration in _ACCOUNT_COLUMNS:
+        if not _has_column(connection, table, column):
+            connection.exec_driver_sql(f'ALTER TABLE "{table}" ADD COLUMN {column} {declaration}')
+            if (table, column) == ("users", "email_source"):
+                connection.exec_driver_sql(
+                    "UPDATE users SET email_source = 'provider' WHERE sign_in = 'oidc' AND email <> ''")
+            if (table, column) == ("password_resets", "origin"):
+                connection.exec_driver_sql(
+                    "UPDATE password_resets SET origin = 'operator' WHERE created_by IS NOT NULL")
+    for statement in _ACCOUNT_TABLES:
+        connection.exec_driver_sql(statement)
+    if first:
+        accounts = connection.exec_driver_sql("SELECT count(*) FROM users").scalar() or 0
+        row = connection.exec_driver_sql("SELECT 1 FROM settings WHERE key = 'two_factor_required'").first()
+        if accounts and row is None:
+            connection.exec_driver_sql("INSERT INTO settings (key, value) VALUES ('two_factor_required', 'true')")
+            logger.info("Second factor stays required as before the update (the default is off from now on)")
+    for (account_id,) in connection.exec_driver_sql("SELECT id FROM users WHERE device_key = ''").all():
+        connection.exec_driver_sql("UPDATE users SET device_key = ? WHERE id = ?", (_secrets.token_hex(16), account_id))
+    doubles = connection.exec_driver_sql(
+        "SELECT lower(name) FROM users GROUP BY lower(name) HAVING count(*) > 1").first()
+    if doubles is None:
+        connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS uq_users_name_lower ON users (lower(name))")
+    else:
+        logger.warning("Two accounts have names that differ only in case; the unique index waits until one is renamed")
+    connection.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_users_email_lower ON users (lower(email))")
+    connection.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_former_names_lower ON former_names (lower(name))")
+
+
+ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts]
+
+#: The schema the additions are made on: the one of 0.12.0. From there on they run before every later step too.
+ADDITIONS_ON = 18
+
+
 MIGRATIONS: dict[int, Callable[[Connection], None]] = {
     2: _v2_diary, 3: _v3_photos_and_drafts, 4: _v4_sharing, 5: _v5_writing_prompts, 6: _v6_immich, 7: _v7_push,
     8: _v8_security, 9: _v9_recovery, 10: _v10_nights_and_locks, 11: _v11_automatic_writing,
@@ -534,8 +651,16 @@ def _init(schema: Engine) -> None:
             _set_version(connection, SCHEMA_VERSION)
     if fresh:
         logger.info("Database created schema=%s", SCHEMA_VERSION)
+        _run_additions(schema)
         return
     check_version(current)
+    with schema.begin() as connection:
+        missing = accounts_missing(connection)
+    if missing and current >= SCHEMA_VERSION:
+        # The additions change the database of the version before: the backup is the way back, as before a step.
+        from .services import backups
+
+        backups.create(kind=backups.UPDATE, note="before the account module")
     if current < SCHEMA_VERSION:
         # A schema change is the moment a backup is worth most: the way back if the new version goes wrong.
         from .services import backups
@@ -545,6 +670,8 @@ def _init(schema: Engine) -> None:
             step = MIGRATIONS.get(target)
             if step is None:
                 raise RuntimeError(f"No migration to schema {target}.")
+            if target - 1 >= ADDITIONS_ON:
+                _run_additions(schema)
             with schema.begin() as connection:
                 # Read again under the lock: another process may have taken this step since the first read. A step
                 # that is not idempotent (an added column, moved rows) must never run twice.
@@ -553,6 +680,14 @@ def _init(schema: Engine) -> None:
                 step(connection)
                 _set_version(connection, target)
             logger.info("Database migrated schema=%s", target)
+    _run_additions(schema)
+
+
+def _run_additions(schema: Engine) -> None:
+    for addition in ADDITIONS:
+        # Under the write lock, like a step; idempotent, so another process that did it first changes nothing here.
+        with schema.begin() as connection:
+            addition(connection)
 
 
 def check_version(version: int) -> None:
