@@ -193,11 +193,42 @@ export type Me = {
   /** What the operator allows this account (on from the start): the AI, a connection to Immich. */
   ai_allowed?: boolean
   immich_allowed?: boolean
+  /** The account has a password of its own (else it signs in through a provider only). */
+  has_password?: boolean
+  /** The address counts (signing in, a forgotten password); proven by a link; where it came from. */
+  email_confirmed?: boolean
+  email_proven?: boolean
+  email_source?: string
+  /** A new address waiting for its link; the username before the last change. */
+  pending_email?: string
+  former_name?: string
+  /** The address a sign-in provider knows the account by, offered on the profile, and whose it is. */
+  provider_email?: string
+  provider_email_from?: string
+  /** The module's state of the second factor (`factor.state`): none, active, required, passkey. */
+  factor_state?: 'none' | 'active' | 'required' | 'passkey'
+  /** NEXDIARY_SECOND_FACTOR_OFF holds: no second factor is asked of anybody. */
+  second_factor_off?: boolean
+  /** A password set through a link: the page lists what still has access, until put away. */
+  new_password_origin?: string
+  /** The password was set through the operator's (or the server's) link: the page says so until put away. */
+  password_reset_notice?: boolean
+  password_changed_at?: string | null
+  created_at?: string
+  last_seen_at?: string | null
+  /** A link for a new address can go out (a mail server and the public address); without, an address counts at once. */
+  mail_links?: boolean
+  /** The operator allows passkeys (on from the start). */
+  passkeys_allowed?: boolean
+  min_password?: number
+  /** Signed in at a provider within the last minutes: an account without a password may confirm with that. */
+  fresh_sign_in?: boolean
 }
 
 export type SessionStage = 'full' | 'setup' | 'codes'
-/** The first step went through and the account has a second factor: which kinds it may give. */
-export type SecondFactorWaiting = { second_factor: true; totp: boolean; passkey: boolean }
+/** The first step went through and the account has a second factor: which kinds it may give. `code: false`: the
+ * passkey is the only second step (no code to ask). */
+export type SecondFactorWaiting = { second_factor: true; totp: boolean; passkey: boolean; code?: false }
 
 export type SetupState = { needs_setup: boolean; code_required: boolean; signed_in: boolean; version: string; min_password: number }
 /** A button of the sign-in page: an active provider (the shared sign-in module, vendor/nexoidc). */
@@ -256,16 +287,35 @@ export type AuthentikResult = {
 }
 /** What saving the public address would leave behind (409 `public_url_change`, module `public_url_change`). */
 export type AddressQuestion = { count: number; hand: number; address: string }
-export type SignedSession = { id: string; device: string; phone: boolean; network: string; created_at: string; last_seen_at: string; remember: boolean; here: boolean }
-export type Passkey = { id: string; name: string; created_at: string; last_used_at: string | null; credential: string }
+/** A browser in "Signed-in devices": the module's fields (`uid`, `label`, `current`) and those of 0.12.0 beside. */
+export type SignedSession = {
+  uid: string
+  id: string
+  kind?: string
+  label: string
+  device: string
+  address?: string
+  network: string
+  phone: boolean
+  remember: boolean
+  created_at: string
+  last_seen_at: string | null
+  current: boolean
+  here: boolean
+}
+export type Passkey = { uid: string; id: string; name: string; created_at: string; last_used_at: string | null; credential: string }
+/** What still has access after a password set through a link: devices, API tokens, passkeys. */
+export type AccessEntry = { id: string; kind: string; label: string; last_used_at: string | null }
+/** An authenticator that waits for its first code: the seed to scan or type. */
+export type Enrolment = { secret: string; uri: string; qr_svg: string; expires_at?: string | null }
 export type Readiness = { points: { key: string; state: 'ok' | 'warn' | 'bad'; values: Record<string, unknown> }[]; open: number }
 
 // ---- Calls ----------------------------------------------------------------------------------------------------------
 
 export const authApi = {
   setupState: () => api<SetupState>('/api/setup'),
-  setup: (name: string, password: string, code: string, language: string) =>
-    api<Me>('/api/setup', { method: 'POST', body: { name, password, code, language } }),
+  setup: (body: { display_name: string; name: string; email: string; password: string; password_confirm: string; code: string; language: string }) =>
+    api<Me>('/api/setup', { method: 'POST', body }),
   methods: () => api<Methods>('/api/auth/methods'),
   login: (name: string, password: string, remember = true) => api<Me | SecondFactorWaiting>('/api/auth/login', { method: 'POST', body: { name, password, remember } }),
   code: (code: string, remember?: boolean) => api<Me>('/api/auth/login/totp', { method: 'POST', body: { code, remember } }),
@@ -281,10 +331,40 @@ export const authApi = {
   me: () => api<Me>('/api/auth/me'),
   language: (language: string) => api<Me>('/api/me/language', { method: 'PUT', body: { language } }),
   preferences: (change: Partial<Profile>) => api<Profile>('/api/me/preferences', { method: 'PUT', body: change }),
-  profile: (display_name: string) => api<Me>('/api/me/profile', { method: 'PUT', body: { display_name } }),
-  password: (current: string, next: string) => api<void>('/api/auth/password', { method: 'PUT', body: { current, new: next } }),
+  /** Display name, username and address with one "Save"; a new username or address with the own password. */
+  profile: (change: { display_name?: string; name?: string; email?: string; password?: string }) =>
+    api<Me>('/api/me/profile', { method: 'PUT', body: change }),
+  /** The link for the waiting address once more, or the waiting address withdrawn. */
+  resendEmail: () => api<Me>('/api/me/email/resend', { method: 'POST' }),
+  withdrawEmail: () => api<Me>('/api/me/email/pending', { method: 'DELETE' }),
+  newSignInMail: (on: boolean) => api<Me>('/api/me/new-sign-in-mail', { method: 'PUT', body: { on } }),
+  avatar: (picture: Blob) => api<Me>('/api/auth/avatar', { method: 'PUT', raw: picture }),
+  removeAvatar: () => api<Me>('/api/auth/avatar', { method: 'DELETE' }),
+  access: () => api<{ origin: string; access: AccessEntry[] }>('/api/auth/access'),
+  disconnectAll: () => api<{ disconnected: number }>('/api/auth/access/disconnect', { method: 'POST' }),
+  accessSeen: () => api<Me>('/api/auth/access/seen', { method: 'POST' }),
+  resetNoticeSeen: () => api<Me>('/api/me/password-reset-notice/seen', { method: 'POST' }),
+  password: (current: string, next: string, confirm: string) =>
+    api<void>('/api/auth/password', { method: 'PUT', body: { current, new: next, password_confirm: confirm } }),
+  /** An authenticator: begin (the seed), the one that waits for its first code (or null), confirm, off, new codes. */
+  totpBegin: () => api<Enrolment>('/api/auth/totp/begin', { method: 'POST' }),
+  totpWaiting: () => api<Enrolment | null>('/api/auth/totp/setup'),
+  totpConfirm: (code: string, password = '') =>
+    api<{ recovery_codes: string[] | null; account: Me }>('/api/auth/totp/confirm', { method: 'POST', body: { code, password } }),
+  totpDisable: (password: string) => api<Me>('/api/auth/totp/disable', { method: 'POST', body: { password } }),
+  recoveryCodes: (password: string) => api<{ recovery_codes: string[]; account: Me }>('/api/auth/totp/recovery', { method: 'POST', body: { password } }),
+  /** Takes the address a provider knows the account by, or stops the page from offering it. */
+  takeProviderEmail: (password = '') => api<Me>('/api/oidc/me/address', { method: 'POST', body: { password } }),
+  declineProviderEmail: () => api<void>('/api/oidc/me/address', { method: 'DELETE' }),
   /** "Forgot your password?": a link to the address on record, if there is one; the answer is the same either way. */
   forgot: (name: string) => api<{ ok: true }>('/api/auth/forgot', { method: 'POST', body: { name } }),
+  /** A link for a new password: whether it holds, and setting the password with it. */
+  resetState: (token: string) => api<{ name: string; display_name: string; min_password: number }>(`/api/reset/${encodeURIComponent(token)}`),
+  reset: (token: string, password: string, confirm: string) =>
+    api<void>(`/api/reset/${encodeURIComponent(token)}`, { method: 'POST', body: { password, password_confirm: confirm } }),
+  /** A link for a new address: which address it confirms, and confirming it. */
+  emailLink: (token: string) => api<{ email: string }>(`/api/email/${encodeURIComponent(token)}`),
+  confirmEmail: (token: string) => api<{ email: string; confirmed: boolean }>(`/api/email/${encodeURIComponent(token)}`, { method: 'POST' }),
   whatsNewSeen: () => api<Me>('/api/me/whats-new/seen', { method: 'POST' }),
   myProviders: () => api<MyProvider[]>('/api/oidc/me'),
   linkStart: (slug: string, password: string) =>
@@ -316,9 +396,10 @@ export const oidcAdminApi = {
 
 export const passkeyApi = {
   list: () => api<Passkey[]>('/api/auth/passkeys'),
-  begin: () => api<{ options: string }>('/api/auth/passkeys/begin', { method: 'POST' }),
-  add: (credential: unknown, name: string, password: string) =>
-    api<{ passkey: Passkey; recovery_codes: string[] | null; account: Me }>('/api/auth/passkeys', { method: 'POST', body: { credential, name, password } }),
+  /** The password (or a fresh sign-in at the provider) first; the options come as JSON text. */
+  begin: (password = '') => api<{ options: string; token: string }>('/api/auth/passkeys/begin', { method: 'POST', body: { password } }),
+  add: (token: string, credential: unknown, name: string) =>
+    api<{ passkey: Passkey; recovery_codes: string[] | null; account: Me }>('/api/auth/passkeys', { method: 'POST', body: { token, credential, name } }),
   remove: (id: string, password: string) => api<Me>(`/api/auth/passkeys/${encodeURIComponent(id)}/remove`, { method: 'POST', body: { password } }),
   signInBegin: () => api<{ options: string }>('/api/auth/passkey/begin', { method: 'POST' }),
   signIn: (credential: unknown, remember: boolean) => api<Me>('/api/auth/passkey', { method: 'POST', body: { credential, remember } }),
@@ -348,6 +429,72 @@ export const apiTokensApi = {
   remove: (id: number) => api<void>(`/api/api-tokens/${id}`, { method: 'DELETE' }),
   every: () => api<AnyApiToken[]>('/api/admin/api-tokens'),
   block: (id: number) => api<AnyApiToken>(`/api/admin/api-tokens/${id}/block`, { method: 'POST' }),
+}
+
+/** An invitation's form (`GET /api/invite/{token}`): the fields of a new account as the shared module fills them. */
+export type InviteForm = { min_password: number; signed_in_as: string | null; display_name: string; name: string; email: string }
+
+/** An invitation not used yet, as the operator's list shows it; an expired one stays until withdrawn. */
+export type Invite = { id: number; email: string; display_name: string; by: string | null; created_at: string; expires_at: string; expired: boolean }
+
+export const invitesApi = {
+  form: (token: string) => api<InviteForm>(`/api/invite/${encodeURIComponent(token)}`),
+  accept: (token: string, body: { display_name: string; name: string; email: string; password: string; password_confirm: string }) =>
+    api<Me>(`/api/invite/${encodeURIComponent(token)}`, { method: 'POST', body }),
+  list: () => api<Invite[]>('/api/invites'),
+  make: (body: { days: number; email: string; display_name: string; send: boolean }) =>
+    api<Invite & { link: string; sent: boolean }>('/api/invites', { method: 'POST', body }),
+  withdraw: (id: number) => api<void>(`/api/invites/${id}`, { method: 'DELETE' }),
+}
+
+/** One account of the operator's list (`GET /api/accounts`): the own view without the private parts, and what the
+ * list needs (its state, its providers, a doubled address, whether it is the operator's own). */
+export type AccountRow = Omit<Me, 'profile'> & {
+  locked: boolean
+  blocked: boolean
+  blocked_at: string | null
+  has_password: boolean
+  providers?: LinkedProvider[]
+  email_duplicate?: boolean
+  self?: boolean
+  ai_allowed: boolean
+  immich_allowed: boolean
+}
+
+/** What a reset of the second factor would take away (the shared module's `factor.reset_overview`). */
+export type FactorResetOverview = {
+  authenticator: boolean
+  recovery_codes: number
+  passkeys: { uid: string; name: string; created_at: string; last_used_at: string | null }[]
+  devices: number
+  parts: string[]
+}
+
+export const accountsApi = {
+  list: () => api<AccountRow[]>('/api/accounts'),
+  /** What deleting takes: how many diary pages and photos, never what is in them. */
+  removeCounts: (id: number) => api<{ pages: number; photos: number }>(`/api/accounts/${id}/remove-counts`),
+  remove: (id: number, current_password: string) => api<void>(`/api/accounts/${id}`, { method: 'DELETE', body: { current_password } }),
+  block: (id: number, current_password: string) => api<void>(`/api/accounts/${id}/block`, { method: 'POST', body: { current_password } }),
+  unblock: (id: number, current_password: string) => api<void>(`/api/accounts/${id}/unblock`, { method: 'POST', body: { current_password } }),
+  role: (id: number, role: 'operator' | 'member', current_password: string) => api<Me>(`/api/accounts/${id}/role`, { method: 'PUT', body: { role, current_password } }),
+  rename: (id: number, name: string, current_password: string) => api<Me>(`/api/accounts/${id}/name`, { method: 'PUT', body: { name, current_password } }),
+  displayName: (id: number, display_name: string, current_password: string) =>
+    api<Me>(`/api/accounts/${id}/display-name`, { method: 'PUT', body: { display_name, current_password } }),
+  removeEmail: (id: number, current_password: string) => api<Me>(`/api/accounts/${id}/email`, { method: 'DELETE', body: { current_password } }),
+  /** "AI allowed", "Immich allowed": saved at once, no question. */
+  permissions: (id: number, change: { ai_allowed?: boolean; immich_allowed?: boolean }) =>
+    api<{ ai_allowed: boolean; immich_allowed: boolean }>(`/api/accounts/${id}/permissions`, { method: 'PUT', body: change }),
+  signOut: (id: number) => api<void>(`/api/accounts/${id}/sign-out`, { method: 'POST' }),
+  resetOverview: (id: number) => api<FactorResetOverview>(`/api/accounts/${id}/totp/reset`),
+  resetSecondFactor: (id: number, current_password: string, disconnect_devices: boolean, remove_passkeys: boolean) =>
+    api<Me>(`/api/accounts/${id}/totp/reset`, { method: 'POST', body: { current_password, disconnect_devices, remove_passkeys } }),
+  /** A link with which the person sets a new password; by mail where it can go, else shown once. */
+  resetLink: (id: number, days: number, send: boolean, current_password: string) =>
+    api<{ sent: boolean; email?: string; link?: string; expires_at: string; days: number }>(`/api/accounts/${id}/reset-link`, {
+      method: 'POST',
+      body: { days, send, current_password },
+    }),
 }
 
 /** The password for an upload rides in a header, as base64 of its UTF-8: a header carries no umlauts. */

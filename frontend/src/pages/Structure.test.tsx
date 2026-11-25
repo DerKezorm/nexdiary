@@ -1,7 +1,10 @@
 /**
  * The settings in areas, as in nexnotes: a navigation with "My account" for everybody and "Server" for the operator,
  * "About nexdiary" at the end. Every card of the tabs before (My account, Settings, the account menu) has exactly one
- * place, nothing got lost on the way, and the addresses of before lead to the area that holds their cards now.
+ * place, nothing got lost on the way, and the addresses of before lead to the area that holds their cards now. Since the
+ * shared account module the language is a part of the profile, the second factor, passkeys and devices are parts of
+ * the one card "Security", and the list of accounts is the module's (`AccountsTab`) with its sentence in a card of its
+ * own.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -21,15 +24,16 @@ vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ..
 vi.mock('./settings/ReadinessCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ReadinessCard', 'EncryptionCard') }))
 vi.mock('./settings/ServerCards', async (original) => ({
   ...(await original()),
-  ...(await import('../test/cardStubs')).cardStubs('AccountsCard', 'ApiTokensCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'MailCard', 'StorageCard'),
+  ...(await import('../test/cardStubs')).cardStubs('AccountsHintCard', 'ApiTokensCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'MailCard', 'StorageCard'),
 }))
+vi.mock('./settings/AccountsTab', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AccountsTab') }))
 vi.mock('./settings/SignInCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SignInPart') }))
 vi.mock('./settings/PersonalCards', async (original) => ({
   ...(await original()),
-  ...(await import('../test/cardStubs')).cardStubs('FamilyCard', 'GoalCard', 'JournalCard', 'LanguageCard', 'LayoutCard', 'LooksCard', 'PhoneCard'),
+  ...(await import('../test/cardStubs')).cardStubs('FamilyCard', 'GoalCard', 'JournalCard', 'LayoutCard', 'LooksCard', 'PhoneCard'),
 }))
 vi.mock('./settings/PromptsCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('PromptsCard') }))
-vi.mock('./settings/SecurityCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('DevicesCard', 'PasskeysCard', 'SecondFactorCard') }))
+vi.mock('./settings/SecurityCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SecurityCard'), AccountNotices: () => null }))
 vi.mock('./settings/TemplatesCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('TemplatesCard') }))
 vi.mock('./settings/ValuesCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ValuesCard') }))
 vi.mock('../components/ApiTokens', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ApiTokens') }))
@@ -148,10 +152,10 @@ describe('nothing got lost', () => {
   /** Every card of before: the seven tabs of My account, the eleven of Settings, About from the account menu. */
   const BEFORE = [
     // My account
-    'LanguageCard', 'SecondFactorCard', 'PasskeysCard', 'DevicesCard', 'LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard',
+    'SecurityCard', 'LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard',
     'GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard', 'RemindersPart', 'ImmichCard', 'ApiTokens',
     // Settings
-    'AccountsCard', 'StorageCard', 'ReadinessCard', 'SignInPart', 'MailCard', 'AiCard', 'ImmichServerCard', 'PushServerCard',
+    'AccountsTab', 'StorageCard', 'AccountsHintCard', 'ReadinessCard', 'SignInPart', 'MailCard', 'AiCard', 'ImmichServerCard', 'PushServerCard',
     'AttachmentsCard', 'EncryptionCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'ApiTokensCard',
     // About
     'AboutArea',
@@ -167,8 +171,8 @@ describe('nothing got lost', () => {
     }
     expect(Object.values(seen).flat().sort()).toEqual([...BEFORE].sort())
     expect(seen).toEqual({
-      profil: ['LanguageCard'],
-      sicherheit: ['SecondFactorCard', 'PasskeysCard', 'DevicesCard'],
+      profil: [],
+      sicherheit: ['SecurityCard'],
       darstellung: ['LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard'],
       schreiben: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
       erinnerungen: ['RemindersPart'],
@@ -181,7 +185,7 @@ describe('nothing got lost', () => {
       'ki-anbieter': ['AiCard'],
       immich: ['ImmichServerCard'],
       'web-push': ['PushServerCard'],
-      konten: ['AccountsCard', 'StorageCard', 'ApiTokensCard'],
+      konten: ['AccountsTab', 'StorageCard', 'AccountsHintCard', 'ApiTokensCard'],
       log: ['LogCard'],
       ueber: ['AboutArea'],
     })
@@ -193,7 +197,7 @@ describe('nothing got lost', () => {
     expect(box.querySelector('#sign-out')?.textContent).toContain('Abmelden')
     await hide()
     await show('/einstellungen/sicherheit')
-    expect(box.textContent).toContain('Passwort')
+    expect(box.querySelector('[data-card="SecurityCard"]')).toBeTruthy()
     await hide()
     await show('/einstellungen/ki')
     expect(box.textContent).toContain('KI beim Schreiben')

@@ -108,6 +108,41 @@
   --accent-soft: #232c40;
 }
 
+/* The colours of the shared kit (bauplaene/ui, `src/vendor/nexui`), set from nexdiary's tokens by name: every one of
+   the five palettes sets `--accent` light and dark, so the kit follows the palette and the mode by itself. The kit has
+   no colour of its own; every nex app sets the same names to its tones. */
+:root {
+  --nexui-accent: var(--accent);
+  --nexui-accent-hover: color-mix(in srgb, var(--accent) 86%, var(--ink));
+  --nexui-on-accent: var(--accent-ink);
+  --nexui-accent-text: var(--accent);
+  --nexui-surface: var(--sheet);
+  --nexui-surface-raised: var(--sheet);
+  --nexui-surface-hover: var(--sheet-2);
+  --nexui-field: var(--paper);
+  --nexui-line: var(--line);
+  --nexui-edge: color-mix(in srgb, var(--line) 80%, var(--ink));
+  --nexui-text: var(--ink);
+  --nexui-text-muted: var(--muted);
+  --nexui-danger: var(--bad);
+  --nexui-ok: #3d7a38;
+  --nexui-warn: var(--warn);
+  --nexui-disabled-bg: var(--sheet-2);
+  --nexui-disabled-text: var(--muted);
+  --nexui-scrim: var(--scrim);
+  /* A picture without a photo (ui 0.1.1, `Avatar`, and `components/Avatar.tsx`): the letter on the hue from the name
+     (the same on the server and on the iPhone), here saturation and lightness of that ground and the letter's colour. */
+  --nexui-avatar-saturation: 32%;
+  --nexui-avatar-lightness: 44%;
+  --nexui-avatar-text: #fffdf8;
+}
+:root[data-theme='dark'] {
+  --nexui-ok: #9ccf8f;
+  --nexui-avatar-saturation: 28%;
+  --nexui-avatar-lightness: 36%;
+  --nexui-avatar-text: #f2e7da;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);

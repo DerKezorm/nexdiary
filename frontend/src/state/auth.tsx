@@ -1,6 +1,11 @@
 /**
  * Who is signed in. `loading` until the server answered, `setup` while nexdiary has no account yet, `signedOut`,
  * or `signedIn` with the account. A request that finds the session gone sends `SIGNED_OUT_EVENT`.
+ *
+ * A session that ends while a page is open does not throw the page away: `interrupted` is set, and the dialog
+ * "Session expired" (`components/SessionDialog.tsx`, the shared account module's `sessionExpiredParts`) asks to sign in
+ * again right there; the page and what is typed on it stay. Before anything was on screen, the page goes to the
+ * sign-in as before.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
@@ -48,6 +53,12 @@ type Auth = {
   refresh: () => Promise<void>
   setMe: (me: Me) => void
   signOut: () => Promise<void>
+  /** The session ended while a page was open; the dialog "Session expired" stands over it. */
+  interrupted: boolean
+  /** Signed in again in the dialog: the page goes on where it was. */
+  resume: (me: Me) => void
+  /** Out of the dialog to the sign-in page (somebody else signs in, or the account is blocked now). */
+  leave: () => void
 }
 
 const Context = createContext<Auth | null>(null)
@@ -55,9 +66,11 @@ const Context = createContext<Auth | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading')
   const [me, setMeState] = useState<Me | null>(null)
+  const [interrupted, setInterrupted] = useState(false)
 
   const setMe = useCallback((next: Me) => {
     setMeState(next)
+    setInterrupted(false)
     setStatus('signedIn')
     // The account's language and light or dark win over what this browser remembered.
     if (next.language && next.language !== i18n.language) void changeLanguage(next.language)
@@ -106,8 +119,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh()
     const gone = () => {
       forgetThumbs()
-      setStatus('signedOut')
-      setMeState(null)
+      setStatus((now) => {
+        // Signed in a moment ago: keep the page and ask to sign in again over it.
+        if (now === 'signedIn') {
+          setInterrupted(true)
+          return now
+        }
+        setMeState(null)
+        return 'signedOut'
+      })
     }
     window.addEventListener(SIGNED_OUT_EVENT, gone)
     return () => window.removeEventListener(SIGNED_OUT_EVENT, gone)
@@ -120,10 +140,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // What was drawn of the PDFs of this person does not stay in the tab for the next.
     forgetThumbs()
     setMeState(null)
+    setInterrupted(false)
     setStatus('signedOut')
   }, [])
 
-  const value = useMemo(() => ({ status, me, refresh, setMe, signOut }), [status, me, refresh, setMe, signOut])
+  const resume = useCallback((next: Me) => setMe(next), [setMe])
+
+  const leave = useCallback(() => {
+    setInterrupted(false)
+    setMeState(null)
+    setStatus('signedOut')
+  }, [])
+
+  const value = useMemo(
+    () => ({ status, me, refresh, setMe, signOut, interrupted, resume, leave }),
+    [status, me, refresh, setMe, signOut, interrupted, resume, leave],
+  )
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 

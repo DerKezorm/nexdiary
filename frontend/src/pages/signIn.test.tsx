@@ -2,7 +2,8 @@
  * Sign-in through providers in the interface, against a stand-in of the server: the sign-in page with a button per provider and the operator's way in when the password is off, a
  * code a way back put in the address told in the module's words, the invitation page, the own account with a row per
  * provider, and Settings, Server, Sign-in with its three cards (the question before the public address changes, the
- * provider list and its form, the authentik card with its steps and reasons), the marks in the account list.
+ * provider list and its form, the authentik card with its steps and reasons), the marks in the account list and taking
+ * a link in its dialog "Manage".
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -10,12 +11,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 import type { Me, OidcProvider } from '../api/client'
 import i18n, { changeLanguage } from '../i18n'
+import { field } from '../test/fields'
 import { idle } from '../test/wait'
 import { ApiTokens } from '../components/ApiTokens'
 import { AccountArea } from './AccountPage'
 import { ReadinessCard } from './settings/ReadinessCards'
 import { InvitePage, LoginPage } from './AuthPages'
-import { AccountsCard, type ServerSettings } from './settings/ServerCards'
+import { AccountsTab } from './settings/AccountsTab'
+import type { ServerSettings } from './settings/ServerCards'
 import { SignInPart } from './settings/SignInCards'
 
 const went: string[] = []
@@ -100,11 +103,6 @@ async function type(input: HTMLInputElement | null | undefined, value: string): 
   await idle()
 }
 
-function field(label: string, within: ParentNode = document): HTMLInputElement | null {
-  const found = [...within.querySelectorAll('label')].find((item) => item.textContent?.startsWith(label))
-  return found?.querySelector('input') ?? null
-}
-
 async function submit(form: HTMLFormElement | null | undefined): Promise<void> {
   expect(form).toBeTruthy()
   await act(async () => form!.requestSubmit())
@@ -172,7 +170,7 @@ describe('the sign-in page', () => {
 
 describe('the invitation page', () => {
   it('takes the invitation along to the provider: "Weiter mit …"', async () => {
-    answers['GET /api/invite/key-1'] = { min_password: 10, signed_in_as: null }
+    answers['GET /api/invite/key-1'] = { min_password: 12, signed_in_as: null, display_name: '', name: '', email: '' }
     await show(<InvitePage />, '/einladung/key-1', '/einladung/:token')
     await click(button('Weiter mit authentik'))
     expect(went).toEqual(['/api/oidc/authentik/start?invite=key-1'])
@@ -196,8 +194,9 @@ describe('the own account', () => {
     expect(rows[0]).toContain('Verknüpft')
     expect(rows[1]).toContain('Nicht verknüpft')
     await click(button('Verknüpfen: Microsoft'))
-    await type(field('Passwort', box.querySelector('[data-testid="my-providers"]')!), 'my password')
-    await submit(box.querySelector<HTMLFormElement>('[data-testid="my-providers"] form'))
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    await type(field('Aktuelles Passwort', dialog), 'my password')
+    await submit(dialog.querySelector('form'))
     expect(calls.find((call) => call.url === '/api/oidc/entra/link')?.body).toEqual({ password: 'my password' })
     expect(went).toEqual(['https://login.example.com/authorize?x=1'])
     await click(button('Lösen: authentik'))
@@ -357,10 +356,13 @@ describe('the second factor requirement', () => {
         // Not required yet: the operator without an own factor sees the hint to set it up first.
         await showCards([entry()], ADDRESS, { two_factor_required: false })
         const shown = box
-        const hint = i18n.t(own ? 'server.twoFactorRequiredHint' : 'server.ownSecondFactorFirst', {
+        const hint = i18n.t(own ? 'server.twoFactorExempt' : 'server.ownSecondFactorFirst', {
           trusts: i18n.t('oidc.admin.trustsSecondFactor'),
         })
         expect(shown.textContent).toContain(hint)
+        // The switch in the words of the account module, with its hint where it can be switched.
+        expect(shown.textContent).toContain(i18n.t('account.factorRequiredSwitch'))
+        if (own) expect(shown.textContent).toContain(i18n.t('account.factorRequiredSwitchHint'))
         // The words of the switch itself, between the quotes of the sentence: not a gap.
         const [open, close] = language === 'de' ? ['„', '“'] : ['“', '”']
         expect(shown.textContent).toContain(`${open}${i18n.t('oidc.admin.trustsSecondFactor')}${close}`)
@@ -370,20 +372,22 @@ describe('the second factor requirement', () => {
 })
 
 describe('the account list', () => {
-  it('marks the providers of an account and takes a link with the own password', async () => {
+  it('marks the providers of an account and takes a link with the own password in "Manage"', async () => {
     auth.status = 'signedIn'
     answers['GET /api/accounts'] = [
-      { ...me, id: 2, name: 'alex', role: 'member', locked: false, created_at: '2026-10-01T10:00:00Z', last_seen_at: null, ai_allowed: true, immich_allowed: true,
+      { ...me, id: 2, name: 'alex', display_name: '', role: 'member', locked: false, blocked: false, blocked_at: null, has_password: true, created_at: '2026-10-01T10:00:00Z', last_seen_at: null, ai_allowed: true, immich_allowed: true,
         providers: [{ id: 7, slug: 'authentik', label: 'authentik' }] },
     ]
     answers['GET /api/invites'] = []
     answers['DELETE /api/oidc/admin/accounts/2/links/7'] = 204
-    await show(<AccountsCard />, '/einstellungen')
-    expect(box.querySelector('[data-testid="account-providers"]')?.textContent).toBe('authentik')
-    await click(button('Mehr für alex'))
+    await show(<AccountsTab />, '/einstellungen/konten')
+    expect(box.querySelector('[data-testid="account-row-alex"]')?.textContent).toContain('authentik')
+    await click(button('alex verwalten'))
     await click(button('Verknüpfung mit authentik lösen'))
-    await type(field('Dein eigenes Passwort', document.querySelector('[role="dialog"]')!), 'operator password')
-    await submit(document.querySelector<HTMLFormElement>('[role="dialog"] form'))
+    const dialog = document.querySelector<HTMLElement>('[data-testid="manage-confirm"]')!
+    expect(dialog.textContent).toContain('alex kann sich danach nicht mehr über authentik anmelden.')
+    await type(field('Aktuelles Passwort', dialog), 'operator password')
+    await submit(dialog.querySelector('form'))
     expect(calls.find((call) => call.url === '/api/oidc/admin/accounts/2/links/7')?.body).toEqual({ current_password: 'operator password' })
   })
 })

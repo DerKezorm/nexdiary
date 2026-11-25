@@ -15,4 +15,17 @@ describe('the sentence for an error', () => {
     await changeLanguage('en', false)
     expect(errorText('no_such_code')).toBe(errorText('internal_error'))
   })
+
+  it("says the codes nexdiary answered with before in the account module's words", async () => {
+    await changeLanguage('de', false)
+    expect(errorText('name_taken')).toBe('Diesen Benutzernamen hat schon jemand.')
+    expect(errorText('invalid_account_name')).toBe('2 bis 64 Zeichen: a bis z, Ziffern, Punkt, Bindestrich, Unterstrich.')
+    expect(errorText('totp_code_wrong')).toBe('Der Code stimmt nicht.')
+    expect(errorText('wrong_credentials')).toBe('Benutzername, E-Mail oder Passwort stimmt nicht.')
+    expect(errorText('password_too_short', { minimum: 12 })).toBe('Das Passwort braucht mindestens 12 Zeichen.')
+    // A code of a mail that did not go out comes with the post module.
+    expect(errorText('mail_auth_refused')).toBe('Der Mailserver hat Benutzer oder Passwort abgelehnt.')
+    // nexdiary's own sentence where it says more than the module's.
+    expect(errorText('not_found')).toBe('Nicht gefunden, oder für dich nicht offen.')
+  })
 })

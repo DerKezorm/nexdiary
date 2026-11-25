@@ -1,13 +1,15 @@
 /**
  * The account's looks win over what the browser remembered: after the page has asked the server, the colour and
  * light or dark of the account are painted, whatever an earlier visit (or another account on this browser) left behind.
- * And the script that paints a remembered choice before the first frame knows the five colours and nothing else.
+ * And the script that paints a remembered choice before the first frame knows the five colours and nothing else. A
+ * session that ends while a page is open keeps the page and asks to sign in again over it.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 import '../i18n'
 import script from '../../public/theme.js?raw'
+import { SIGNED_OUT_EVENT } from '../api/client'
 import { AuthProvider, useAuth } from './auth'
 import { idle } from '../test/wait'
 
@@ -16,8 +18,12 @@ let box: HTMLDivElement
 let kept: Map<string, string>
 
 function Probe() {
-  const { status } = useAuth()
-  return <p>{status}</p>
+  const { status, interrupted, leave } = useAuth()
+  return (
+    <p data-interrupted={interrupted ? 'yes' : 'no'} onClick={leave}>
+      {status}
+    </p>
+  )
 }
 
 function serve(profile: Record<string, unknown>): void {
@@ -115,5 +121,20 @@ describe('the script before the first frame', () => {
   it('still follows the system for light or dark', () => {
     run({}, true)
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+})
+
+describe('a session that ends while a page is open', () => {
+  it('keeps the page signed in and asks over it; leaving goes to the sign-in', async () => {
+    serve({})
+    await start()
+    const shown = box.querySelector('p')!
+    expect(shown.textContent).toBe('signedIn')
+    await act(async () => window.dispatchEvent(new Event(SIGNED_OUT_EVENT)))
+    expect(shown.textContent).toBe('signedIn')
+    expect(shown.getAttribute('data-interrupted')).toBe('yes')
+    await act(async () => shown.click())
+    expect(shown.textContent).toBe('signedOut')
+    expect(shown.getAttribute('data-interrupted')).toBe('no')
   })
 })

@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 
 import { AppShell } from './components/AppShell'
+import { SessionDialog } from './components/SessionDialog'
 import { CapsulesPage } from './pages/CapsulesPage'
-import { ForgotPage, InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages'
+import { EmailPage, ForgotPage, InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages'
 import { EntryPage } from './pages/EntryPage'
 import { JournalPage } from './pages/JournalPage'
 import { LibraryPage } from './pages/LibraryPage'
@@ -47,7 +48,13 @@ function SignedIn({ children }: { children: ReactNode }) {
   if (me?.session_stage && me.session_stage !== 'full') return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   // `/konto` of before leads on to the security area itself and keeps a provider's answer on the way.
   if (me?.second_factor_setup_required && location.pathname !== SECURITY && location.pathname !== '/konto') return <Navigate to={SECURITY} replace />
-  return children
+  // The session may end while the page is open: the dialog "Session expired" asks to sign in again over it.
+  return (
+    <>
+      {children}
+      <SessionDialog />
+    </>
+  )
 }
 
 export default function App() {
@@ -58,6 +65,7 @@ export default function App() {
       <Route path="invite/:token" element={<InvitePage />} />
       <Route path="forgot" element={<ForgotPage />} />
       <Route path="reset/:token" element={<ResetPage />} />
+      <Route path="email/:token" element={<EmailPage />} />
       {/* The quick note stands alone, without the menus of the app. */}
       <Route
         path="schnell"

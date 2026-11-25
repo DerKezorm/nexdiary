@@ -77,11 +77,17 @@ def main() -> int:
             browser = pw.chromium.launch(headless=True)
             context = browser.new_context(locale="de-DE", timezone_id="Europe/Berlin")
             api = context.request
+            # The setup of the shared account module: display name, username, address, the password twice.
             api.post(app_url + "/api/setup", headers=TAB,
-                     data={"name": "jule", "password": password, "code": setup_code, "language": "de"})
+                     data={"display_name": "Jule", "name": "jule", "email": "", "password": password,
+                           "password_confirm": password, "code": setup_code, "language": "de"})
             seed = api.post(app_url + "/api/auth/totp/begin", headers=TAB).json()["secret"]
-            api.post(app_url + "/api/auth/totp/confirm", headers=TAB, data={"code": code_of(seed)})
-            check(api.post(app_url + "/api/auth/setup/done", headers=TAB).ok, "operator set up with a second factor")
+            # A new installation asks no second factor of anybody (the account module): the session is a full one, and
+            # the authenticator is set up like on the page "Security", with the password.
+            api.post(app_url + "/api/auth/totp/confirm", headers=TAB, data={"code": code_of(seed), "password": password})
+            state = api.get(app_url + "/api/auth/me", headers=TAB).json()
+            check(state.get("two_factor") is True and state.get("session_stage") == "full",
+                  "operator set up with a second factor")
             api.put(app_url + "/api/me/preferences", headers=TAB, data={"timezone": "Europe/Berlin"})
             # "Today" as the server counts it, in the time zone of the account.
             today = api.get(app_url + "/api/today", headers=TAB).json()["date"]

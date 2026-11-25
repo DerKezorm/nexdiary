@@ -12,7 +12,7 @@ import { MemoryRouter } from 'react-router-dom'
 import type { Me, PushDevice } from '../../api/client'
 import '../../i18n'
 import { changeLanguage } from '../../i18n'
-import { PushServerCard, RemindersPart, SignInNoticeCard } from './PushCards'
+import { PushServerCard, RemindersPart } from './PushCards'
 import { idle } from '../../test/wait'
 
 const setMe = vi.fn()
@@ -284,17 +284,6 @@ describe('the weekly goal in danger', () => {
     expect(box.textContent).toContain('For example: goal 3, 2 still open, Friday.')
     await click(toggle)
     expect(box.querySelector('[data-testid="reminder-preview-goal"]')!.textContent).toContain('2 more entries for your weekly goal.')
-  })
-})
-
-describe('the notice of a new sign-in', () => {
-  it('is a switch, on from the start, kept with the account', async () => {
-    await show(<SignInNoticeCard me={me} />)
-    expect(box.textContent).toContain('Bei einer neuen Anmeldung Bescheid geben')
-    const toggle = box.querySelector<HTMLButtonElement>('button[role="switch"]')!
-    expect(toggle.getAttribute('aria-checked')).toBe('true')
-    await click(toggle)
-    expect(calls.find((call) => call.url === '/api/me/preferences')!.body).toEqual({ notify_login: false })
   })
 })
 

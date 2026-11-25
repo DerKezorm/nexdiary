@@ -18,7 +18,8 @@ import { AttachmentsCard } from './settings/AttachmentsCard'
 import { ImmichServerCard } from './settings/ImmichCards'
 import { PushServerCard } from './settings/PushCards'
 import { EncryptionCard, ReadinessCard } from './settings/ReadinessCards'
-import { AccountsCard, ApiTokensCard, BackupsCard, LanguagesCard, LogCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
+import { AccountsTab } from './settings/AccountsTab'
+import { AccountsHintCard, ApiTokensCard, BackupsCard, LanguagesCard, LogCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
 import { SettingsJump, SettingsNav } from './settings/SettingsNav'
 import { SignInPart } from './settings/SignInCards'
 
@@ -107,8 +108,10 @@ function ServerArea({ area }: { area: ServerSlug }) {
     case 'konten':
       return (
         <div className="space-y-6">
-          <AccountsCard />
+          {/* The module's list and its open invitations, then nexdiary's own cards under them. */}
+          <AccountsTab />
           <StorageCard server={server} />
+          <AccountsHintCard />
           <ApiTokensCard server={server} />
         </div>
       )

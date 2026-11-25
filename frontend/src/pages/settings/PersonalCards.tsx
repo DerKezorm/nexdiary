@@ -1,52 +1,17 @@
 /**
- * What is personal, as cards for "My account": the language, the colour and light or dark, where a phone starts, the
+ * What is personal, as cards for "My account" (the language is in the profile now, as the account module lays it out): the colour and light or dark, where a phone starts, the
  * layout of "Today" and of the journal, and the writing goal. Each is kept with the account (never only in this
  * browser).
  */
-import { Database, Globe, ListChecks, Palette, Smartphone, Target, Users } from 'lucide-react'
+import { Database, ListChecks, Palette, Smartphone, Target, Users } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { authApi, type JournalLook, type Layout, type Me, type Profile } from '../../api/client'
 import { JournalWire, LayoutWire } from '../../components/Wires'
-import { changeLanguage, languageOptions, type LanguageOption } from '../../i18n'
 import { applyMode, applyPalette, isPalette, PALETTES, storedMode, storedPalette, type Mode, type Palette as PaletteId } from '../../lib/theme'
 import { useAuth } from '../../state/auth'
 import { Card, Feedback, Segment, Toggle, useAction } from './ui'
-
-export function LanguageCard() {
-  const { t, i18n } = useTranslation()
-  const { setMe } = useAuth()
-  const [options, setOptions] = useState<LanguageOption[]>([])
-  useEffect(() => {
-    let alive = true
-    void languageOptions().then((list) => alive && setOptions(list))
-    return () => {
-      alive = false
-    }
-  }, [])
-  return (
-    <Card icon={Globe} title={t('settings.language.title')} text={t('settings.language.text')}>
-      <select
-        aria-label={t('settings.language.title')}
-        value={i18n.language}
-        onChange={(e) => {
-          const code = e.target.value
-          void changeLanguage(code)
-          // Kept with the account, so the next browser speaks it too.
-          void authApi.language(code).then(setMe, () => undefined)
-        }}
-        className="h-11 rounded-xl border border-line bg-sheet px-3 text-ink"
-      >
-        {options.map((option) => (
-          <option key={option.code} value={option.code}>
-            {option.name}
-          </option>
-        ))}
-      </select>
-    </Card>
-  )
-}
 
 /** The accent colour as five pictures of the same page, and light, dark or as the system; both kept with the account. */
 export function LooksCard() {

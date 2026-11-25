@@ -1,18 +1,19 @@
 /**
- * The operator's part of the settings: accounts and invitations, sign-in (password, second
- * factor, public address, OIDC and authentik), mail, API tokens, backups, languages and the log. Everything here is the
- * server's; it applies to all. The operator manages accounts and never sees what is written in them.
+ * The operator's part of the settings: the cards under the account list (`AccountsTab.tsx`: storage per person, the
+ * sentence about what the operator sees, every API token), mail (the card of the shared module `post`), backups,
+ * languages and the log; sign-in is `SignInCards.tsx`. Everything here is the server's; it applies to all. The operator
+ * manages accounts and never sees what is written in them.
  */
-import { Database, Download, HardDrive, Languages, Mail, MoreHorizontal, Plug, Plus, RotateCcw, ScrollText, ShieldCheck, Trash2, Upload, Users } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Database, Download, HardDrive, Languages, Mail, Plug, RotateCcw, ScrollText, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api, ApiError, apiTokensApi, oidcAdminApi, passwordHeader, type AddressQuestion, type AnyApiToken, type LinkedProvider, type Me } from '../../api/client'
-import { Avatar } from '../../components/Avatar'
-import { Dialog } from '../../components/Dialog'
-import { byName, forgetAddedLanguages, templateFile } from '../../i18n'
+import { api, ApiError, apiTokensApi, passwordHeader, type AddressQuestion, type AnyApiToken } from '../../api/client'
+import i18n, { byName, forgetAddedLanguages, templateFile } from '../../i18n'
+import { errorText } from '../../lib/errors'
 import { useAuth } from '../../state/auth'
-import { Button, Card, Confirm, CopyLink, Feedback, Input, saveAsFile, Select, SubHead, Toggle, useAction } from './ui'
+import { MAIL_FIELDS, mailErrorKey, portFor, SECURITY, SECURITY_LABELS, warnUnencrypted } from '../../vendor/nexpost/post'
+import { Button, Card, Confirm, Feedback, Input, saveAsFile, Select, SubHead, Toggle, useAction } from './ui'
 
 export type ServerSettings = {
   public_url: string
@@ -27,6 +28,14 @@ export type ServerSettings = {
   smtp_user: string
   smtp_password_set: boolean
   smtp_from: string
+  /** The name the mails come from; empty: nexdiary (post). */
+  smtp_sender_name?: string
+  /** Signing in with passkeys is allowed (on from the start). */
+  passkeys_allowed?: boolean
+  /** The last mail the server took and its last failure (read only). */
+  mail_last_ok_at?: string | null
+  mail_last_error?: string
+  mail_last_error_at?: string | null
   api_tokens_allowed: boolean
   update_check: boolean
   storage_per_person_gb: number
@@ -72,268 +81,16 @@ export function useServerSettings() {
   return { settings, save, saveNow, reload, saveAddress, setSettings, ...action }
 }
 
-type AccountRow = Me & { locked: boolean; blocked?: boolean; has_password?: boolean; created_at: string; last_seen_at: string | null; ai_allowed: boolean; immich_allowed: boolean; providers?: LinkedProvider[] }
-type OpenInvite = { id: number; email: string; expires_at: string }
-type Asking = 'role' | 'delete' | 'link' | 'reset' | 'signout' | 'block' | 'unblock' | 'unlinkProvider'
-/** What came of sending a link to set a new password: by mail, or to pass on once. */
-type LinkMade = { name: string; sent: boolean; email?: string; link?: string }
-const DAYS = ['1', '7', '30'] as const
-
-/** Every account, and the invitations that bring new ones. */
-export function AccountsCard() {
-  const { t, i18n } = useTranslation()
-  const { me } = useAuth()
-  const [list, setList] = useState<AccountRow[]>([])
-  const [inviting, setInviting] = useState(false)
-  const [invites, setInvites] = useState<OpenInvite[]>([])
-  const [menu, setMenu] = useState<number | null>(null)
-  // `provider`: the link the operator takes (with the own password, the person hears of it).
-  const [asking, setAsking] = useState<{ kind: Asking; account: AccountRow; provider?: LinkedProvider } | null>(null)
-  const [made, setMade] = useState<LinkMade | null>(null)
-  const { busy, problem, done, run } = useAction()
-  const load = useCallback(() => {
-    api<AccountRow[]>('/api/accounts').then(setList, () => undefined)
-    api<OpenInvite[]>('/api/invites').then(setInvites, () => undefined)
-  }, [])
-  useEffect(load, [load])
-  useEffect(() => {
-    if (menu === null) return
-    const away = (event: MouseEvent) => {
-      if (!(event.target as Element).closest('[data-account-actions]')) setMenu(null)
-    }
-    const escape = (event: KeyboardEvent) => event.key === 'Escape' && setMenu(null)
-    document.addEventListener('mousedown', away)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('mousedown', away)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [menu])
-
-  const actions = (row: AccountRow): { kind: Asking; label: string; provider?: LinkedProvider }[] => [
-    { kind: 'role', label: row.role === 'operator' ? t('server.makeMember') : t('server.makeOperator') },
-    ...(row.providers ?? []).map((provider) => ({ kind: 'unlinkProvider' as const, label: t('server.unlinkProvider', { name: provider.label }), provider })),
-    ...(row.two_factor ? [{ kind: 'reset' as const, label: t('server.resetTwoFactor') }] : []),
-    { kind: 'signout', label: t('server.signOutEverywhere') },
-    row.blocked ? { kind: 'unblock' as const, label: t('server.unblock') } : { kind: 'block' as const, label: t('server.block') },
-    { kind: 'delete', label: t('server.deleteAccount') },
-  ]
-
-  return (
-    <Card id="accounts" icon={Users} title={t('server.accounts')} text={t('server.accountsHint')}>
-      <ul className="divide-y divide-line rounded-xl border border-line">
-        {list.map((row) => (
-          <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-            <Avatar person={row} size={34} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">
-                {row.display_name || row.name}
-                {row.display_name && <span className="ml-1 text-xs font-normal text-muted">{row.name}</span>}
-              </span>
-              <span className="block text-xs text-muted">
-                {t(`me.role.${row.role}`)} · {t(`server.signInBy.${row.sign_in}`)}
-                {row.two_factor ? ' · ' + t('server.withTwoFactor') : ''}
-                {row.locked ? ' · ' + t('server.locked') : ''}
-                {row.blocked ? ' · ' + t('server.blocked') : ''}
-              </span>
-              {(row.providers ?? []).length > 0 && (
-                <span className="mt-1 flex flex-wrap gap-1" data-testid="account-providers">
-                  {(row.providers ?? []).map((provider) => (
-                    <span key={provider.id} className="rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-ink-2">
-                      {provider.label}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </span>
-            {row.id !== me?.id && (
-              <span className="relative flex items-center gap-1.5" data-account-actions>
-                <Button small onClick={() => setAsking({ kind: 'link', account: row })}>
-                  {row.has_password === false ? t('server.givePassword') : t('server.newPassword')}
-                </Button>
-                <button
-                  type="button"
-                  aria-expanded={menu === row.id}
-                  aria-haspopup="true"
-                  aria-label={t('server.more', { name: row.name })}
-                  onClick={() => setMenu(menu === row.id ? null : row.id)}
-                  className="rounded-full p-1.5 text-muted hover:bg-sheet-2 hover:text-ink"
-                >
-                  <MoreHorizontal size={18} />
-                </button>
-                {menu === row.id && (
-                  <span className="card rise absolute top-full right-0 z-40 mt-1 block w-60 p-1.5">
-                    {actions(row).map((entry) => (
-                      <button
-                        key={entry.kind + (entry.provider?.id ?? '')}
-                        type="button"
-                        onClick={() => {
-                          setMenu(null)
-                          setAsking({ kind: entry.kind, account: row, provider: entry.provider })
-                        }}
-                        className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-sheet-2 ${entry.kind === 'delete' || entry.kind === 'block' ? 'text-bad' : 'text-ink-2'}`}
-                      >
-                        {entry.label}
-                      </button>
-                    ))}
-                  </span>
-                )}
-              </span>
-            )}
-            <span className="flex basis-full flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2 sm:pl-[3.1rem]" data-permissions>
-              {(['ai_allowed', 'immich_allowed'] as const).map((key) => (
-                <label key={key} className="inline-flex items-center gap-1.5 font-semibold">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-[var(--accent)]"
-                    checked={row[key]}
-                    disabled={busy}
-                    aria-label={`${t(key === 'ai_allowed' ? 'server.aiAllowed' : 'server.immichAllowed')}: ${row.display_name || row.name}`}
-                    onChange={(event) => {
-                      const allowed = event.target.checked
-                      setList((rows) => rows.map((item) => (item.id === row.id ? { ...item, [key]: allowed } : item)))
-                      void run(async () => {
-                        try {
-                          await api(`/api/accounts/${row.id}/permissions`, { method: 'PUT', body: { [key]: allowed } })
-                        } catch (error) {
-                          load()
-                          throw error
-                        }
-                      })
-                    }}
-                  />
-                  {t(key === 'ai_allowed' ? 'server.aiAllowed' : 'server.immichAllowed')}
-                </label>
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-muted">{t('server.permissionsHint')}</p>
-      {invites.length > 0 && (
-        <ul className="space-y-2" data-testid="open-invites">
-          {invites.map((invite) => (
-            <li key={invite.id} className="flex items-center gap-3 rounded-xl border border-line bg-sheet-2/50 px-4 py-2.5 text-sm">
-              <span className="flex-1">
-                <span className="font-semibold">{invite.email || t('invite.noEmail')}</span>
-                <span className="block text-xs text-muted">{t('invite.until', { when: new Date(invite.expires_at).toLocaleDateString(i18n.language) })}</span>
-              </span>
-              <Button
-                small
-                busy={busy}
-                onClick={() =>
-                  void run(async () => {
-                    await api(`/api/invites/${invite.id}`, { method: 'DELETE' })
-                    load()
-                  })
-                }
-              >
-                {t('invite.withdraw')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap gap-2 pt-1">
-        <Button primary onClick={() => setInviting(true)}>
-          <Plus size={16} /> {t('server.invite')}
-        </Button>
-      </div>
-      {made && (
-        <div className="space-y-2 text-sm text-ink-2" role="status">
-          {made.sent ? (
-            <p>{t('server.linkSent', { name: made.name, email: made.email })}</p>
-          ) : (
-            <>
-              <p>{t('server.linkShown', { name: made.name })}</p>
-              {made.link && <CopyLink value={made.link} label={t('server.linkLabel')} />}
-            </>
-          )}
-        </div>
-      )}
-      <Feedback problem={problem} done={done} />
-      {inviting && (
-        <InviteDialog
-          onClose={() => {
-            setInviting(false)
-            load()
-          }}
-        />
-      )}
-      {asking && (
-        <Confirm
-          title={t(`server.confirm.${asking.kind}.title`, { name: asking.account.name, provider: asking.provider?.label ?? '' })}
-          text={t(asking.kind === 'role' ? (asking.account.role === 'operator' ? 'server.confirm.demote.text' : 'server.confirm.promote.text') : `server.confirm.${asking.kind}.text`, { name: asking.account.name, provider: asking.provider?.label ?? '' })}
-          confirm={t(`server.confirm.${asking.kind}.button`)}
-          danger={asking.kind === 'delete' || asking.kind === 'block' || asking.kind === 'unlinkProvider'}
-          password={me?.sign_in === 'password' && asking.kind !== 'signout'}
-          onCancel={() => setAsking(null)}
-          onConfirm={async (password) => {
-            const id = asking.account.id
-            if (asking.kind === 'role') await api(`/api/accounts/${id}/role`, { method: 'PUT', body: { role: asking.account.role === 'operator' ? 'member' : 'operator', current_password: password } })
-            if (asking.kind === 'delete') await api(`/api/accounts/${id}`, { method: 'DELETE', body: { current_password: password } })
-            if (asking.kind === 'reset') await api(`/api/accounts/${id}/totp/reset`, { method: 'POST', body: { current_password: password } })
-            if (asking.kind === 'signout') await api(`/api/accounts/${id}/sign-out`, { method: 'POST' })
-            if (asking.kind === 'unlinkProvider' && asking.provider) await oidcAdminApi.unlinkAccount(id, asking.provider.id, password)
-            if (asking.kind === 'unblock') await api(`/api/accounts/${id}/unblock`, { method: 'POST', body: { current_password: password } })
-            if (asking.kind === 'block') await api(`/api/accounts/${id}/block`, { method: 'POST', body: { current_password: password } })
-            if (asking.kind === 'link') {
-              // The operator sets no password: the person does, through a link that goes by mail or is shown here once.
-              const sent = await api<{ sent: boolean; email?: string; link?: string }>(`/api/accounts/${id}/reset-link`, { method: 'POST', body: { current_password: password } })
-              setMade({ name: asking.account.name, ...sent })
-            }
-            setAsking(null)
-            load()
-          }}
-        />
-      )}
-    </Card>
-  )
-}
-
-/** "Invite somebody": how long the link holds, to which address it may go, and the link itself, shown once. */
-function InviteDialog({ onClose }: { onClose: () => void }) {
+/** The sentence of the list of 0.12.0, now a small card of its own under the module's list: the operator manages
+ * accounts and never sees what is written in them. */
+export function AccountsHintCard() {
   const { t } = useTranslation()
-  const { me } = useAuth()
-  const [days, setDays] = useState<(typeof DAYS)[number]>('7')
-  const [email, setEmail] = useState('')
-  const [send, setSend] = useState(true)
-  const [made, setMade] = useState<{ link: string; sent: boolean; email: string } | null>(null)
-  const { busy, problem, run } = useAction()
   return (
-    <Dialog title={t('server.invite')} onClose={onClose}>
-      {made ? (
-        <div className="space-y-3">
-          <CopyLink value={made.link} label={t('invite.copy')} />
-          <p className="text-sm text-ink-2">{made.sent ? t('invite.sent', { email: made.email }) : t('invite.once')}</p>
-          <div className="flex justify-end">
-            <Button primary onClick={onClose}>
-              {t('common.done')}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void run(async () => setMade(await api<{ link: string; sent: boolean; email: string }>('/api/invites', { method: 'POST', body: { days: Number(days), email: email.trim(), send: send && !!email.trim() } })))
-          }}
-        >
-          <p className="text-sm text-ink-2">{t('server.inviteText')}</p>
-          <Select label={t('invite.valid')} value={days} options={DAYS.map((value) => ({ value, label: t('invite.days', { count: Number(value) }) }))} onChange={setDays} />
-          <Input label={t('invite.email')} value={email} onChange={setEmail} type="email" hint={me?.mail ? undefined : t('invite.noMail')} />
-          {me?.mail && email.trim() && <Toggle label={t('invite.send')} checked={send} onChange={setSend} />}
-          <Feedback problem={problem} />
-          <div className="flex justify-end gap-2">
-            <Button onClick={onClose}>{t('common.cancel')}</Button>
-            <Button type="submit" primary busy={busy}>
-              {t('invite.create')}
-            </Button>
-          </div>
-        </form>
-      )}
-    </Dialog>
+    <Card id="accounts-hint" icon={ShieldCheck} title={t('server.accountsHintTitle')}>
+      <p className="text-sm text-ink-2" data-testid="accounts-hint">
+        {t('server.accountsHint')}
+      </p>
+    </Card>
   )
 }
 
@@ -423,38 +180,89 @@ export function ApiTokensCard({ server }: { server: Server }) {
   )
 }
 
+/**
+ * The mail server, as the shared module `post` lays the card out for every nex app (`MAIL_FIELDS`): server, port,
+ * encryption (the port follows it unless typed), user, password (kept when left empty), sender address and sender name
+ * (empty: nexdiary); a clear warning without encryption; a test mail; when mail went out last and the last failure.
+ */
 export function MailCard({ server }: { server: Server }) {
-  const { t } = useTranslation()
+  const { t, i18n: shown } = useTranslation()
   const s = server.settings
   const [draft, setDraft] = useState<Change>({})
+  /** The operator typed a port: switching the encryption leaves it alone. */
+  const [portTyped, setPortTyped] = useState(false)
   const [to, setTo] = useState('')
   const test = useAction()
   if (!s) return null
   const value = { ...s, ...draft }
+  const fields: Record<(typeof MAIL_FIELDS)[number], ReactNode> = {
+    server: <Input key="server" label={t('mail.server')} value={value.smtp_host} onChange={(smtp_host) => setDraft({ ...draft, smtp_host })} placeholder="smtp.example.com" />,
+    port: (
+      <Input
+        key="port"
+        label={t('mail.port')}
+        type="number"
+        value={String(value.smtp_port)}
+        onChange={(port) => {
+          setPortTyped(true)
+          setDraft({ ...draft, smtp_port: Number(port) })
+        }}
+      />
+    ),
+    security: (
+      <Select
+        key="security"
+        label={t('mail.security')}
+        value={value.smtp_security}
+        onChange={(smtp_security) => setDraft({ ...draft, smtp_security, smtp_port: portFor(smtp_security, value.smtp_port, portTyped) })}
+        options={SECURITY.map((entry) => ({ value: entry, label: t(SECURITY_LABELS[entry]) }))}
+      />
+    ),
+    user: <Input key="user" label={t('mail.user')} value={value.smtp_user} onChange={(smtp_user) => setDraft({ ...draft, smtp_user })} />,
+    password: (
+      <Input
+        key="password"
+        label={t('mail.password')}
+        type="password"
+        autoComplete="new-password"
+        value={draft.smtp_password ?? ''}
+        onChange={(smtp_password) => setDraft({ ...draft, smtp_password })}
+        hint={s.smtp_password_set ? t('mail.passwordKept') : undefined}
+      />
+    ),
+    sender: <Input key="sender" label={t('mail.sender')} value={value.smtp_from} onChange={(smtp_from) => setDraft({ ...draft, smtp_from })} placeholder="diary@example.com" />,
+    senderName: (
+      <Input
+        key="senderName"
+        label={t('mail.senderName')}
+        value={value.smtp_sender_name ?? ''}
+        onChange={(smtp_sender_name) => setDraft({ ...draft, smtp_sender_name })}
+        hint={t('mail.senderNameHint')}
+        maxLength={120}
+      />
+    ),
+  }
+  const warn = warnUnencrypted({ security: value.smtp_security, user: value.smtp_user, password: draft.smtp_password ?? '', passwordSet: s.smtp_password_set })
   return (
     <Card id="mail" icon={Mail} title={t('server.mail')} text={t('server.mailHint')}>
+      {!s.smtp_host && <p className="text-sm text-muted">{t('mail.noServer')}</p>}
       <form
         className="grid gap-3 sm:grid-cols-2"
+        data-testid="mail-form"
         onSubmit={(event) => {
           event.preventDefault()
-          void server.save(draft, t('settings.saved')).then(() => setDraft({}))
+          void server.save(draft, t('settings.saved')).then(() => {
+            setDraft({})
+            setPortTyped(false)
+          })
         }}
       >
-        <Input label={t('server.smtpHost')} value={value.smtp_host} onChange={(smtp_host) => setDraft({ ...draft, smtp_host })} placeholder="smtp.example.com" />
-        <Input label={t('server.smtpPort')} type="number" value={String(value.smtp_port)} onChange={(port) => setDraft({ ...draft, smtp_port: Number(port) })} />
-        <Select
-          label={t('server.smtpSecurity')}
-          value={value.smtp_security}
-          onChange={(smtp_security) => setDraft({ ...draft, smtp_security })}
-          options={[
-            { value: 'starttls', label: 'STARTTLS' },
-            { value: 'tls', label: 'TLS' },
-            { value: 'none', label: t('server.none') },
-          ]}
-        />
-        <Input label={t('server.smtpUser')} value={value.smtp_user} onChange={(smtp_user) => setDraft({ ...draft, smtp_user })} />
-        <Input label={t('auth.password')} type="password" autoComplete="new-password" value={draft.smtp_password ?? ''} onChange={(smtp_password) => setDraft({ ...draft, smtp_password })} placeholder={s.smtp_password_set ? t('server.secretKept') : ''} />
-        <Input label={t('server.smtpFrom')} value={value.smtp_from} onChange={(smtp_from) => setDraft({ ...draft, smtp_from })} placeholder="diary@example.com" />
+        {MAIL_FIELDS.map((field) => fields[field])}
+        {warn && (
+          <p role="note" className="rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn sm:col-span-2" data-testid="mail-unencrypted">
+            {t('mail.warningUnencrypted')}
+          </p>
+        )}
         <div className="sm:col-span-2">
           <Button type="submit" primary busy={server.busy}>
             {t('common.save')}
@@ -467,17 +275,37 @@ export function MailCard({ server }: { server: Server }) {
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault()
-          void test.run(() => api('/api/settings/mail-test', { method: 'POST', body: { to } }), t('server.mailSent'))
+          void test.run(() => api('/api/settings/mail-test', { method: 'POST', body: { to } }), t('mail.testSent', { email: to.trim() }))
         }}
       >
-        <Input label={t('server.mailTest')} value={to} onChange={setTo} placeholder="jule@example.com" className="min-w-60 flex-1" />
+        <Input label={t('account.email')} type="email" value={to} onChange={setTo} placeholder="jule@example.com" className="min-w-60 flex-1" />
         <Button type="submit" busy={test.busy} disabled={!to.trim()}>
-          {t('server.send')}
+          {t('mail.test')}
         </Button>
       </form>
       <Feedback problem={test.problem} done={test.done} />
+      {(s.mail_last_ok_at || s.mail_last_error) && (
+        <p className="text-xs text-muted" data-testid="mail-last">
+          {s.mail_last_ok_at && t('mail.lastOk', { when: new Date(s.mail_last_ok_at).toLocaleString(shown.language, { dateStyle: 'short', timeStyle: 'short' }) })}
+          {s.mail_last_ok_at && s.mail_last_error && ' · '}
+          {s.mail_last_error && (
+            <span className="text-bad">
+              {t('mail.lastError', {
+                error: mailErrorText(s.mail_last_error),
+                when: s.mail_last_error_at ? new Date(s.mail_last_error_at).toLocaleString(shown.language, { dateStyle: 'short', timeStyle: 'short' }) : '',
+              })}
+            </span>
+          )}
+        </p>
+      )}
     </Card>
   )
+}
+
+/** The last failure of the mail server in words: a code of `post` by its sentence, an older one as nexdiary says it. */
+function mailErrorText(code: string): string {
+  const key = mailErrorKey(code)
+  return key === 'mail.error.unknown' ? errorText(code) : i18n.t(key)
 }
 
 type Backup = { name: string; size: number; created: string; kind: string; note: string; accounts: number; files: number; version: string; uploaded?: boolean }

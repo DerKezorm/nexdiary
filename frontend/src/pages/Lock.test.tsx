@@ -11,7 +11,7 @@ import '../i18n'
 import { changeLanguage } from '../i18n'
 import { EntryPage } from './EntryPage'
 import { JournalPage } from './JournalPage'
-import { AccountsCard } from './settings/ServerCards'
+import { AccountsTab } from './settings/AccountsTab'
 import { idle } from '../test/wait'
 
 vi.mock('../state/auth', () => ({
@@ -165,27 +165,39 @@ describe('the journal', () => {
 })
 
 describe('the accounts of the operator', () => {
-  it('has a check for the AI and one for Immich on every account, on from the start, and changes only the one touched', async () => {
+  it('has a box for the AI and one for Immich in "Rights" of every account, on from the start, and changes only the one touched', async () => {
     accounts = [
       { id: 1, name: 'jule', display_name: 'Jule', role: 'operator', sign_in: 'password', two_factor: true, locked: false, blocked: false, has_password: true, avatar: null, created_at: '', last_seen_at: null, ai_allowed: true, immich_allowed: true },
       { id: 2, name: 'ben', display_name: '', role: 'member', sign_in: 'password', two_factor: true, locked: false, blocked: false, has_password: true, avatar: null, created_at: '', last_seen_at: null, ai_allowed: true, immich_allowed: false },
     ]
     await mount(
       <MemoryRouter>
-        <AccountsCard />
+        <AccountsTab />
       </MemoryRouter>,
     )
-    const boxes = [...box.querySelectorAll<HTMLInputElement>('[data-permissions] input[type=checkbox]')]
-    expect(boxes.map((item) => item.checked)).toEqual([true, true, true, false])
-    expect(boxes.map((item) => item.getAttribute('aria-label'))).toEqual(['KI erlaubt: Jule', 'Immich erlaubt: Jule', 'KI erlaubt: ben', 'Immich erlaubt: ben'])
-    await act(async () => boxes[2].click())
+    const checked = () => [...document.querySelectorAll<HTMLInputElement>('[data-testid="manage-rights"] input[type=checkbox]')].map((item) => item.checked)
+    const open = async (name: string) => {
+      await act(async () => box.querySelector<HTMLButtonElement>(`[aria-label="${name} verwalten"]`)!.click())
+      await idle()
+    }
+    const close = async () => {
+      await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="manage-dialog"] button[data-close]')!.click())
+      await idle()
+    }
+    await open('Jule')
+    expect(checked()).toEqual([true, true])
+    await close()
+    await open('ben')
+    expect(checked()).toEqual([true, false])
+    expect([...document.querySelectorAll('[data-testid="manage-rights"] label')].map((item) => item.textContent)).toEqual(['KI erlaubt', 'Immich erlaubt'])
+    await act(async () => document.querySelector<HTMLInputElement>('[data-testid="manage-ai_allowed"]')!.click())
     await idle()
     const puts = calls.filter((call) => call.method === 'PUT' && call.url.endsWith('/permissions'))
     expect(puts).toHaveLength(1)
     expect(puts[0]).toMatchObject({ url: '/api/accounts/2/permissions', body: { ai_allowed: false } })
     expect(Object.keys(puts[0].body!)).toEqual(['ai_allowed'])
-    expect(box.querySelectorAll<HTMLInputElement>('[data-permissions] input')[2].checked).toBe(false)
-    await act(async () => box.querySelectorAll<HTMLInputElement>('[data-permissions] input')[3].click())
+    expect(checked()).toEqual([false, false])
+    await act(async () => document.querySelector<HTMLInputElement>('[data-testid="manage-immich_allowed"]')!.click())
     await idle()
     expect(calls.filter((call) => call.method === 'PUT' && call.url.endsWith('/permissions')).at(-1)).toMatchObject({ body: { immich_allowed: true } })
   })

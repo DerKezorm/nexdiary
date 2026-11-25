@@ -10,12 +10,22 @@
  * comes from outside the code.
  *
  * The texts of sign-in through providers (`oidc.…`) come with the shared module `vendor/nexoidc`, the same words in
- * every nex app; they are merged in here, `{{app}}` says "nexdiary" and `{{slug}}` "nexdiary".
+ * every nex app; they are merged in here, `{{app}}` says "nexdiary" and `{{slug}}` "nexdiary". So are those of accounts
+ * (`account.…`, the shared module `vendor/nexkonten`) and of system mail (`mail.…`, `vendor/nexpost`). Those two
+ * modules speak French as well: an added French file finds their texts already there.
  */
 
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
+import { kontenVariables } from '../vendor/nexkonten/konten'
+import kontenDe from '../vendor/nexkonten/konten.de.json'
+import kontenEn from '../vendor/nexkonten/konten.en.json'
+import kontenFr from '../vendor/nexkonten/konten.fr.json'
+import { postVariables } from '../vendor/nexpost/post'
+import postDe from '../vendor/nexpost/post.de.json'
+import postEn from '../vendor/nexpost/post.en.json'
+import postFr from '../vendor/nexpost/post.fr.json'
 import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import oidcDe from '../vendor/nexoidc/oidc.de.json'
 import oidcEn from '../vendor/nexoidc/oidc.en.json'
@@ -24,9 +34,12 @@ import ownEn from './en.json'
 
 type Texts = Record<string, unknown>
 
-/** nexdiary's own texts with the shared sign-in texts (nexdiary has invitations and more than one account). */
-const en: Texts = { ...ownEn, ...oidcWording(oidcEn, { singleAccount: false, invitations: true }) }
-const de: Texts = { ...ownDe, ...oidcWording(oidcDe, { singleAccount: false, invitations: true }) }
+/** nexdiary's own texts with the shared texts of sign-in (nexdiary has invitations and more than one account),
+ * accounts and system mail. */
+const en: Texts = { ...ownEn, ...oidcWording(oidcEn, { singleAccount: false, invitations: true }), ...kontenEn, ...postEn }
+const de: Texts = { ...ownDe, ...oidcWording(oidcDe, { singleAccount: false, invitations: true }), ...kontenDe, ...postDe }
+/** French of the shared modules only: nexdiary itself ships no French, an operator's file brings the rest. */
+const fr: Texts = { ...kontenFr, ...postFr }
 /** What `{{app}}` stands for in the shared texts. */
 export const APP_NAME = 'nexdiary'
 
@@ -113,7 +126,7 @@ function storedLanguage(): string | null {
 }
 
 /** The first browser language nexdiary ships (only the language part counts: `de-AT` is `de`). */
-function browserLanguage(): string {
+export function browserLanguage(): string {
   for (const wanted of navigator.languages ?? [navigator.language]) {
     const primary = wanted.toLowerCase().split(/[-_]/)[0]
     if (primary in SHIPPED) return primary
@@ -124,10 +137,10 @@ function browserLanguage(): string {
 // The shipped languages at once, so the first picture is never raw keys; an added one follows from the server.
 const first = storedLanguage() ?? browserLanguage()
 i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, de: { translation: de } },
+  resources: { en: { translation: en }, de: { translation: de }, fr: { translation: fr } },
   lng: first in SHIPPED ? first : FALLBACK,
   fallbackLng: FALLBACK,
-  interpolation: { escapeValue: false, defaultVariables: oidcVariables(APP_NAME) },
+  interpolation: { escapeValue: false, defaultVariables: { ...oidcVariables(APP_NAME), ...postVariables(APP_NAME), ...kontenVariables(APP_NAME) } },
   returnNull: false,
 })
 document.documentElement.lang = i18n.language

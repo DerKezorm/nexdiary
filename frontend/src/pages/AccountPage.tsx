@@ -1,32 +1,40 @@
 /**
- * The areas of "My account" in the settings, everything personal: Profile (picture, display name, name, role, mail
- * address, language, signing out), Security (password, second factor, the link to the provider, the devices),
- * Appearance (colour, light or dark, the layout of "Today" and of the journal, where a phone starts), Writing (the
- * goal, the values, the writing prompts, the templates and taking part in the family question), Reminders (Web Push on
- * this device and the others, when to remind), AI (the own switch, and what the operator set up) and Connections (the
- * own Immich, API tokens for programs). Which area shows is chosen by the settings page (`SettingsPage.tsx`).
+ * The areas of "My account" in the settings, everything personal: Profile and Security as the shared account module
+ * lays them out (`PAGES`, konten 0.3.6 and 0.3.7: their parts top to bottom, one under the other, with its headings,
+ * hints and buttons; the profile saves display name, username and address with one button, a new username or address
+ * asks for the own password first), then nexdiary's own parts after them (`APP_PAGES`: "Sign out" in the profile, the
+ * sign-in providers under security). Appearance (colour, light or dark, the layout of "Today" and of the journal, where
+ * a phone starts), Writing (the goal, the values, the writing prompts, the templates and taking part in the family
+ * question), Reminders (Web Push on this device and the others, when to remind), AI (the own switch, and what the
+ * operator set up) and Connections (the own Immich, API tokens for programs) are nexdiary's. Which area shows is chosen
+ * by the settings page (`SettingsPage.tsx`).
  */
-import { Camera, KeyRound, LogOut, ShieldCheck, Sparkles, Trash2, User } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { LogOut, Sparkles, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 
-import { aiApi, api, authApi, type Autowrite, type Me, type MyProvider } from '../api/client'
+import { aiApi, authApi, type Autowrite, type Me } from '../api/client'
+import { AccountButton } from '../components/AccountButton'
 import { ApiTokens } from '../components/ApiTokens'
 import { Avatar } from '../components/Avatar'
+import { changeLanguage, languageOptions, type LanguageOption } from '../i18n'
+import { confirmOf } from '../lib/accountButton'
 import { providerName } from '../lib/aiProviders'
-import { signInErrorText } from '../lib/errors'
-import { go } from '../lib/providers'
+import { problemText } from '../lib/errors'
 import { useAiState } from '../state/ai'
 import { useAuth } from '../state/auth'
+import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, PAGES, screenFields, USERNAME_MAX } from '../vendor/nexkonten/konten'
+import { Box, Card as KitCard, ConfirmDialog, Field, Notice, SelectField } from '../vendor/nexui'
+import { pagePart } from './settings/accountPages'
 import type { AccountSlug } from './settings/areas'
 import { ImmichCard } from './settings/ImmichCards'
-import { FamilyCard, GoalCard, JournalCard, LanguageCard, LayoutCard, LooksCard, PhoneCard } from './settings/PersonalCards'
+import { FamilyCard, GoalCard, JournalCard, LayoutCard, LooksCard, PhoneCard } from './settings/PersonalCards'
 import { PromptsCard } from './settings/PromptsCard'
 import { RemindersPart } from './settings/PushCards'
-import { DevicesCard, PasskeysCard, SecondFactorCard } from './settings/SecurityCards'
+import { AccountNotices, SecurityCard } from './settings/SecurityCards'
 import { TemplatesCard } from './settings/TemplatesCard'
-import { Button, Card, Confirm, Feedback, Input, Segment, Select, Toggle, useAction } from './settings/ui'
+import { Card, Confirm, Feedback, Segment, Select, Toggle, useAction } from './settings/ui'
 import { ValuesCard } from './settings/ValuesCard'
 
 export function AccountArea({ part }: { part: AccountSlug }) {
@@ -36,13 +44,21 @@ export function AccountArea({ part }: { part: AccountSlug }) {
     case 'profil':
       return (
         <>
-          <Profile me={me} />
-          <LanguageCard />
+          <AccountNotices me={me} />
+          <ProfileCard me={me} />
+          {/* nexdiary's own part after the module's (`pageOrder`): signing out of this browser. */}
           <SignOutCard />
         </>
       )
     case 'sicherheit':
-      return <Security me={me} />
+      return (
+        <>
+          <AccountNotices me={me} />
+          <SecurityCard me={me} />
+          {/* While the second factor is still to be set up, Security is the only page open: the way out is here too. */}
+          {me.second_factor_setup_required && <SignOutCard />}
+        </>
+      )
     case 'darstellung':
       return (
         <>
@@ -81,19 +97,14 @@ function SignOutCard() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { signOut } = useAuth()
-  const action = useAction()
   return (
-    <Card id="sign-out" icon={LogOut} title={t('me.signOut.title')} text={t('me.signOut.text')}>
+    <KitCard id="sign-out" icon={LogOut} title={t('me.signOut.title')} subtitle={t('me.signOut.text')} testId="sign-out-card">
       <div>
-        <Button busy={action.busy} onClick={() => void action.run(async () => {
-          await signOut()
-          navigate('/login', { replace: true })
-        })}>
-          <LogOut size={16} /> {t('me.signOut.button')}
-        </Button>
+        <AccountButton name="signOut" testId="sign-out" onClick={() => void signOut().then(() => navigate('/login', { replace: true }))}>
+          {t('me.signOut.button')}
+        </AccountButton>
       </div>
-      <Feedback problem={action.problem} />
-    </Card>
+    </KitCard>
   )
 }
 
@@ -201,223 +212,226 @@ export function AutoWrite({ me, to, model }: { me: Me; to: string; model: string
   )
 }
 
-function Profile({ me }: { me: Me }) {
-  const { t } = useTranslation()
-  const { setMe } = useAuth()
-  const [shownAs, setShownAs] = useState(me.display_name)
-  const picker = useRef<HTMLInputElement>(null)
-  const action = useAction()
-  return (
-    <Card icon={User} title={t('settings.areas.profile.title')} text={t('me.profile.text')}>
-      <div className="flex flex-wrap items-center gap-5">
-        <Avatar person={me} size={72} />
-        <div className="flex flex-wrap gap-2">
-          <Button busy={action.busy} onClick={() => picker.current?.click()}>
-            <Camera size={16} /> {me.avatar ? t('me.profile.change') : t('me.profile.upload')}
-          </Button>
-          {me.avatar && (
-            <Button busy={action.busy} onClick={() => void action.run(async () => setMe(await api<Me>('/api/auth/avatar', { method: 'DELETE' })), t('me.profile.removed'))}>
-              <Trash2 size={16} /> {t('me.profile.remove')}
-            </Button>
-          )}
-        </div>
-        <input
-          ref={picker}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/heic,image/heif,image/avif,.heic,.heif"
-          aria-label={t('me.profile.upload')}
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) void action.run(async () => setMe(await api<Me>('/api/auth/avatar', { method: 'PUT', raw: file })), t('me.profile.saved'))
-          }}
-        />
-      </div>
-      <p className="-mt-1 text-xs text-muted">{t('me.profile.hint')}</p>
-      <form
-        className="flex flex-wrap items-start gap-2 pt-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void action.run(async () => {
-            const saved = await authApi.profile(shownAs.trim())
-            setShownAs(saved.display_name)
-            setMe(saved)
-          }, t('me.profile.displaySaved'))
-        }}
-      >
-        <Input
-          label={t('me.profile.displayName')}
-          value={shownAs}
-          onChange={setShownAs}
-          autoComplete="name"
-          className="min-w-60 flex-1"
-          hint={t(me.sign_in === 'password' ? 'me.profile.displayHintPassword' : 'me.profile.displayHint', { name: me.name })}
-        />
-        <Button type="submit" busy={action.busy} disabled={shownAs.trim() === me.display_name} className="mt-6">
-          {t('common.save')}
-        </Button>
-      </form>
-      <dl className="grid grid-cols-[8rem_1fr] gap-y-2 pt-2 text-sm" data-testid="account-facts">
-        <dt className="text-muted">{t('me.profile.name')}</dt>
-        <dd className="font-semibold">{me.name}</dd>
-        <dt className="text-muted">{t('me.profile.role')}</dt>
-        <dd className="font-semibold">{t(`me.role.${me.role}`)}</dd>
-        {me.email && (
-          <>
-            <dt className="text-muted">{t('me.profile.email')}</dt>
-            <dd className="font-semibold">{me.email}</dd>
-          </>
-        )}
-      </dl>
-      <Feedback problem={action.problem} done={action.done} values={action.values} />
-    </Card>
-  )
-}
-
-function Security({ me }: { me: Me }) {
-  const { t } = useTranslation()
-  const [pw, setPw] = useState({ current: '', next: '', again: '' })
-  const password = useAction()
-  const [unsent, setUnsent] = useState<string | null>(null)
-  // Until the second factor is set up, the server answers nothing else: only its cards are shown.
-  const restricted = Boolean(me.second_factor_setup_required)
-  if (restricted)
-    return (
-      <>
-        <p role="note" className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm font-semibold text-warn">
-          {t('me.setupFirst')}
-        </p>
-        <SecondFactorCard me={me} />
-        <PasskeysCard me={me} />
-      </>
-    )
-  return (
-    <>
-      {me.sign_in === 'password' && (
-        <Card icon={KeyRound} title={t('me.password.title')} text={t('me.password.text')}>
-          <form
-            className="grid gap-3 sm:grid-cols-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              // Said here, before anything goes to the server.
-              const missing = !pw.current ? 'current_password_missing' : !pw.next ? 'password_missing' : pw.next !== pw.again ? 'password_mismatch' : null
-              setUnsent(missing)
-              if (missing) return
-              void password.run(async () => {
-                await authApi.password(pw.current, pw.next)
-                setPw({ ...pw, current: '', next: '', again: '' })
-              }, t('me.password.done'))
-            }}
-          >
-            <Input label={t('me.password.current')} type="password" value={pw.current} onChange={(current) => setPw({ ...pw, current })} autoComplete="current-password" />
-            <Input label={t('me.password.new')} type="password" value={pw.next} onChange={(next) => setPw({ ...pw, next })} autoComplete="new-password" />
-            <Input label={t('me.password.again')} type="password" value={pw.again} onChange={(again) => setPw({ ...pw, again })} autoComplete="new-password" />
-            <div className="sm:col-span-3">
-              <Button type="submit" busy={password.busy}>
-                {t('me.password.submit')}
-              </Button>
-            </div>
-          </form>
-          <Feedback problem={unsent ?? password.problem} done={password.done} />
-        </Card>
-      )}
-
-      <SecondFactorCard me={me} />
-      <PasskeysCard me={me} />
-
-      <ProvidersCard me={me} />
-
-      <DevicesCard me={me} />
-    </>
-  )
-}
+/** The hints under a field of the profile, each joined to it by aria-describedby (konten 0.3.7, `screenFields`). */
+const PROFILE_FIELDS = screenFields('profile')
 
 /**
- * Sign-in providers (My account, Security): a row per active provider with its
- * state and "Link" or "Unlink". Linking asks for the own password once more, then goes to the provider; the way back
- * lands here with `?linked=<slug>` or `?error=<code>`. An account without a password links nothing more and keeps its
- * last link (the server says `oidc_only_account`).
+ * "Profile" (`PAGES.profile`): the picture ("Upload a profile picture", remove), then display name, username (the
+ * former name small under it) and address one under the other with one "Save"; a new username or a new or emptied
+ * address asks for the own password first (an account without one: a fresh sign-in at its provider), once for all.
+ * An address that waits for its link shows with "Send the link again" and "Withdraw"; the address a provider offers
+ * with "Take it" and "No, thanks". Then the language, and the role small at the end.
  */
-function ProvidersCard({ me }: { me: Me }) {
-  const { t } = useTranslation()
-  const [params] = useSearchParams()
-  const [providers, setProviders] = useState<MyProvider[] | null>(null)
-  const [linking, setLinking] = useState<string | null>(null)
-  const [password, setPassword] = useState('')
-  const action = useAction()
-  const [arrived] = useState(params.get('error'))
-  const [linked] = useState(params.get('linked'))
-  const load = () => authApi.myProviders().then(setProviders, () => setProviders([]))
+function ProfileCard({ me }: { me: Me }) {
+  const { t, i18n } = useTranslation()
+  const { setMe } = useAuth()
+  const [name, setName] = useState(me.display_name ?? '')
+  const [username, setUsername] = useState(me.name)
+  const [email, setEmail] = useState(me.email ?? '')
+  const [confirming, setConfirming] = useState<'save' | 'take' | null>(null)
+  const [own, setOwn] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const [languages, setLanguages] = useState<LanguageOption[]>([])
   useEffect(() => {
-    void load()
+    let alive = true
+    void languageOptions().then((list) => alive && setLanguages(list))
+    return () => {
+      alive = false
+    }
   }, [])
-  if (!providers || providers.length === 0) return null
   const withPassword = me.sign_in === 'password'
-  const linkedCount = providers.filter((entry) => entry.linked).length
-  const linkedLabel = linked ? providers.find((entry) => entry.slug === linked)?.label : undefined
+
+  const run = async (work: () => Promise<string | void>, success = '') => {
+    setBusy(true)
+    setProblem(null)
+    setDone(null)
+    try {
+      const said = await work()
+      setDone(said || success || null)
+      return true
+    } catch (error) {
+      setProblem(problemText(error))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const hintsOf = (field: 'displayName' | 'username' | 'email') => (PROFILE_FIELDS.find((entry) => entry.field === field)?.hints ?? []).map((key) => t(key))
+  const changed = {
+    username: username.trim().toLowerCase() !== me.name.toLowerCase(),
+    email: email.trim().toLowerCase() !== (me.email ?? '').toLowerCase(),
+  }
+  const unchanged = name.trim() === (me.display_name ?? '') && !changed.username && !changed.email
+
+  const save = (password: string) =>
+    run(async () => {
+      const before = me.pending_email ?? ''
+      const saved = await authApi.profile({
+        display_name: name.trim(),
+        ...(changed.username ? { name: username.trim() } : {}),
+        // An emptied address is taken away, with the password like a new one.
+        ...(changed.email ? { email: email.trim() } : {}),
+        ...(password ? { password } : {}),
+      })
+      setName(saved.display_name ?? '')
+      setUsername(saved.name)
+      setEmail(saved.email ?? '')
+      setMe(saved)
+      // With a mail server the new address waits for its link; until then the old one counts.
+      if (saved.pending_email && saved.pending_email !== before) return t('account.emailConfirmSent', { email: saved.pending_email })
+      if (changed.username) return t('account.usernameChanged', { username: saved.name })
+    }, t('me.profile.done'))
+
+  const take = (password: string) =>
+    run(async () => {
+      const saved = await authApi.takeProviderEmail(password)
+      setEmail(saved.email ?? '')
+      setMe(saved)
+      if (saved.pending_email) return t('account.emailConfirmSent', { email: saved.pending_email })
+    }, t('me.profile.emailTaken'))
+
+  const picture = pagePart('profile', 'picture')
+  const confirmTitle = confirming === 'take' ? t('account.providerEmailTake') : t(PAGES.profile.saveButton)
   return (
-    <Card icon={ShieldCheck} title={t('oidc.account.title')} text={withPassword ? t('oidc.account.text') : undefined}>
-      <ul className="divide-y divide-line rounded-xl border border-line" data-testid="my-providers">
-        {providers.map((entry) => (
-          <li key={entry.slug} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{entry.label}</span>
-              <span className={`block text-xs ${entry.linked ? 'text-accent' : 'text-muted'}`}>
-                {entry.linked ? t('oidc.account.linked') : t('oidc.account.notLinked')}
-              </span>
-            </span>
-            {entry.linked ? (
-              !withPassword && linkedCount <= 1 ? (
-                <span className="text-xs text-muted">{t('oidc.account.only', { name: entry.label })}</span>
-              ) : (
-                <Button
-                  small
-                  busy={action.busy}
-                  label={`${t('oidc.account.unlink')}: ${entry.label}`}
-                  onClick={() =>
-                    void action.run(async () => {
-                      await authApi.unlink(entry.slug)
-                      await load()
-                    })
-                  }
-                >
-                  {t('oidc.account.unlink')}
-                </Button>
-              )
-            ) : (
-              withPassword && (
-                <Button small busy={action.busy} label={`${t('oidc.account.link')}: ${entry.label}`} onClick={() => setLinking(linking === entry.slug ? null : entry.slug)}>
-                  {t('oidc.account.link')}
-                </Button>
-              )
-            )}
-            {linking === entry.slug && (
-              <form
-                className="flex basis-full flex-wrap items-end gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  void action.run(async () => {
-                    const { url } = await authApi.linkStart(entry.slug, password)
-                    go(url)
-                  })
+    <KitCard id="profile" icon={UserRound} title={t(PAGES.profile.title)} subtitle={t('me.profile.text')} testId="profile-card">
+      <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
+        {problem && <Notice tone="danger">{problem}</Notice>}
+        {done && <Notice tone="ok">{done}</Notice>}
+      </div>
+      <Box
+        title={t(picture.title)}
+        hint={t(picture.hint)}
+        testId="profile-picture"
+        actions={
+          <>
+            <AccountButton
+              name="account.pictureUpload"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/heic,image/heif,image/avif,.heic,.heif"
+              testId="picture"
+              disabled={busy}
+              onFile={(file) => void run(async () => setMe(await authApi.avatar(file)), t('me.profile.saved'))}
+            />
+            {me.avatar && <AccountButton name="account.pictureRemove" disabled={busy} onClick={() => void run(async () => setMe(await authApi.removeAvatar()), t('me.profile.removed'))} />}
+          </>
+        }
+      >
+        <div className="flex items-center gap-4">
+          <Avatar person={me} size={56} />
+          <p className="m-0 text-xs text-[var(--nexui-text-muted)]">{t('me.profile.hint')}</p>
+        </div>
+      </Box>
+      {/* One under the other, also on a wide screen (`layout: 'stacked'`). One button saves display name, username
+          and address together, never leaving a field (`PAGES.profile.save`); a new username or address asks for the
+          password first (`confirmOnSave`). */}
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const weighty = PAGES.profile.confirmOnSave.some((field) => changed[field as keyof typeof changed])
+          if (weighty) {
+            setOwn('')
+            return setConfirming('save')
+          }
+          void save('')
+        }}
+      >
+        <Field label={t(pagePart('profile', 'displayName').title)} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={DISPLAY_NAME_MAX} hints={hintsOf('displayName')} />
+        <Field
+          label={t(pagePart('profile', 'username').title)}
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          autoComplete="username"
+          maxLength={USERNAME_MAX}
+          hints={me.former_name ? [...hintsOf('username'), t('account.formerUsername')] : hintsOf('username')}
+        />
+        <Field label={t(pagePart('profile', 'email').title)} value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" maxLength={EMAIL_MAX} hints={hintsOf('email')} />
+        {me.pending_email && (
+          <Box
+            title={t('account.emailPending', { email: me.pending_email })}
+            testId="email-pending"
+            actions={
+              <>
+                <AccountButton name="account.emailResend" disabled={busy} onClick={() => void run(async () => setMe(await authApi.resendEmail()), t('account.emailConfirmSent', { email: me.pending_email }))} />
+                <AccountButton name="account.emailWithdraw" disabled={busy} onClick={() => void run(async () => setMe(await authApi.withdrawEmail()))} />
+              </>
+            }
+          />
+        )}
+        <div>
+          <AccountButton name="account.save" type="submit" testId="profile-save" disabled={busy || unchanged}>
+            {t(PAGES.profile.saveButton)}
+          </AccountButton>
+        </div>
+      </form>
+      {me.provider_email && (
+        // An account with a password is only offered the address and takes it like a change of address, with its
+        // password; "No, thanks" holds for this address for good.
+        <Box
+          title={t(pagePart('profile', 'providerEmailOffer').title, { provider: me.provider_email_from || '' })}
+          hint={me.provider_email}
+          testId="mail-offer"
+          actions={
+            <>
+              <AccountButton
+                name="account.providerEmailTake"
+                disabled={busy}
+                onClick={() => {
+                  if (!withPassword) return void take('')
+                  setOwn('')
+                  setConfirming('take')
                 }}
-              >
-                <Input label={t('auth.password')} type="password" value={password} onChange={setPassword} autoComplete="current-password" autoFocus className="min-w-52 flex-1" />
-                <Button type="submit" primary busy={action.busy} disabled={!password}>
-                  {t('oidc.account.link')}
-                </Button>
-              </form>
-            )}
-          </li>
-        ))}
-      </ul>
-      {arrived && !action.problem && (
-        <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">
-          {signInErrorText(arrived)}
-        </p>
+              />
+              <AccountButton
+                name="account.providerEmailDismiss"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await authApi.declineProviderEmail()
+                    setMe(await authApi.me())
+                  })
+                }
+              />
+            </>
+          }
+        />
       )}
-      <Feedback problem={action.problem} done={action.done ?? (linkedLabel ? t('me.oidc.linkedNow', { name: linkedLabel }) : null)} values={action.values} />
-    </Card>
+      {confirming && (
+        <ConfirmDialog
+          title={confirmTitle}
+          text={t(confirmLine(withPassword))}
+          confirm={confirming === 'take' ? confirmOf('account.providerEmailTake', confirmTitle) : confirmOf('account.save', confirmTitle)}
+          cancel={t('common.cancel')}
+          closeLabel={t('common.close')}
+          confirmDisabled={withPassword && !own}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            const which = confirming
+            setConfirming(null)
+            void (which === 'take' ? take(own) : save(own))
+            setOwn('')
+          }}
+        >
+          {withPassword && <Field label={t('account.currentPassword')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />}
+        </ConfirmDialog>
+      )}
+      <SelectField
+        label={t(pagePart('profile', 'language').title)}
+        value={me.language || i18n.language}
+        data-testid="language-select"
+        options={languages.map((option) => ({ value: option.code, label: option.name }))}
+        onChange={(event) => {
+          const code = event.target.value
+          void changeLanguage(code)
+          // Kept with the account, so the next browser speaks it too.
+          void run(async () => setMe(await authApi.language(code)))
+        }}
+      />
+      <p className="m-0 text-xs leading-4 text-[var(--nexui-text-muted)]" data-testid="profile-role">
+        {t(pagePart('profile', 'role').title)}: {t(me.role === 'operator' ? 'account.roleOperator' : 'account.roleMember')}
+      </p>
+    </KitCard>
   )
 }

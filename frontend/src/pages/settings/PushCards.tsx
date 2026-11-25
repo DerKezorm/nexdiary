@@ -2,15 +2,15 @@
  * Web Push and reminders: under My account, Reminders, the devices of the person ("Benachrichtigungen auf
  * deinen Geräten": each one signed up on its own, renamed, signed off; this one turned on here; a test to all of them)
  * and when to remind ("Wann erinnern": never, every day at a time, after a pause; not on a day with a note; with the
- * question of the day; how it looks). Under Security the switch for the notice of a new sign-in. The operator's card
- * under Settings, Web Push: ready and how many devices, the contact for the push services, the key pair, more
+ * question of the day; how it looks). The switch for the notice of a new sign-in lives under Security now (the shared
+ * account module's "Mail at a new sign-in"). The operator's card under Settings, Web Push: ready and how many devices, the contact for the push services, the key pair, more
  * push services beyond the known ones.
  */
-import { Bell, BellRing, Check, Laptop, MonitorSmartphone, Pencil, Smartphone, Trash2 } from 'lucide-react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { Bell, BellRing, Check, Laptop, Pencil, Smartphone, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ApiError, authApi, pushApi, type Me, type PushDevice, type PushSettings, type Reminder, type ReminderMode } from '../../api/client'
+import { ApiError, pushApi, type Me, type PushDevice, type PushSettings, type Reminder, type ReminderMode } from '../../api/client'
 import { LogoMark } from '../../components/Logo'
 import { dayOfMoment } from '../../lib/dates'
 import { currentSubscription, installed, readiness, subscribe, unsubscribe, type PushReadiness } from '../../lib/push'
@@ -281,30 +281,6 @@ function Preview({ title, time, text, id }: { title: string; time: string; text:
         </div>
       </div>
     </div>
-  )
-}
-
-/** Under Security: the switch for the notice of a new sign-in, on from the start. The list of the browsers signed in
- * comes into this card with the block of the devices. */
-export function SignInNoticeCard({ me, children }: { me: Me; children?: ReactNode }) {
-  const { t } = useTranslation()
-  const { setMe } = useAuth()
-  const action = useAction()
-  const on = me.profile.notify_login !== false
-  return (
-    <Card icon={MonitorSmartphone} title={t('me.devices.title')} text={t('me.devices.text')}>
-      {children}
-      <Toggle
-        label={t('me.devices.notify')}
-        hint={t('me.devices.notifyHint')}
-        checked={on}
-        onChange={(notify_login) => {
-          setMe({ ...me, profile: { ...me.profile, notify_login } })
-          void action.run(async () => setMe({ ...me, profile: await authApi.preferences({ notify_login }) })).then((worked) => worked || setMe(me))
-        }}
-      />
-      <Feedback problem={action.problem} />
-    </Card>
   )
 }
 

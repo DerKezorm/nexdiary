@@ -1,0 +1,496 @@
+/**
+ * Every text of the konten module is in the app, in German and English, through the app's own i18n, and the screens
+ * show the module's fields in the module's order. Copied once by the module's `tools/sync.py` to
+ * `frontend/src/nexkonten.test.ts`; then the app's file. Fill in the places marked APP.
+ *
+ * The module's own tests check the wording files word for word against the blueprint; this test checks that the
+ * app really loads them (merged into its resources, `{{app}}`, `{{setupTokenEnv}}` and `{{minimum}}` filled in
+ * through kontenVariables) and that nothing in the app overrides them. Since 0.3.7 it shows the app's screens
+ * (APP_RENDER) and checks that every field is found by exactly its label and that the profile saves with one button;
+ * this needs `@testing-library/dom` among the app's devDependencies and vitest's `environment: 'jsdom'`.
+ *
+ * nexdiary: the screens are its own components against a stand-in of the server (`fetch` stubbed, as in its other
+ * tests), with the real sign-in state (`AuthProvider`).
+ */
+import { fireEvent, getAllByRole, getByLabelText, queryByRole } from '@testing-library/dom'
+import { act, createElement, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+
+import {
+  accountActions,
+  BUTTONS,
+  FIELDS,
+  kontenVariables,
+  MANAGE_DIALOG,
+  MANAGE_GROUPS,
+  NOT_ON_SELF,
+  PAGES,
+  pageOrder,
+  SCREENS,
+  screenFields,
+  suggestUsername,
+} from './vendor/nexkonten/konten'
+import type { AccountCaps, AccountField, ListedAccount, OwnAction } from './vendor/nexkonten/konten'
+import de from './vendor/nexkonten/konten.de.json'
+import en from './vendor/nexkonten/konten.en.json'
+// APP: the app's i18n instance after its set-up (with the module's files merged into the resources and
+// interpolation.defaultVariables: kontenVariables(APP_NAME)).
+import i18n from './i18n'
+import { AccountArea } from './pages/AccountPage'
+import { ForgotPage, InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages'
+import { APP_CAPS as SHOWN_CAPS, listedOf, manageActions, ownActions } from './pages/settings/accountList'
+import { APP_PAGES as SHOWN_PAGES } from './pages/settings/accountPages'
+import { AccountsTab } from './pages/settings/AccountsTab'
+import { AuthProvider } from './state/auth'
+import { idle } from './test/wait'
+
+// APP: the app's name as its container is called.
+const APP_NAME = 'nexdiary'
+// APP: the fields each screen of the app shows, top to bottom, by the module's field names (screenFields).
+const APP_SCREENS: Partial<Record<keyof typeof SCREENS, readonly string[]>> = {
+  setup: SCREENS.setup,
+  invite: SCREENS.invite,
+  login: SCREENS.login,
+  forgot: SCREENS.forgot,
+  reset: SCREENS.reset,
+  profile: SCREENS.profile,
+}
+
+// APP (since 0.3.6): the parts of the app's pages "Profile" and "Security", top to bottom, by the module's part names
+// (PAGES), then the app's own parts (e.g. nexmail 'googleMicrosoft', nexnotes 'readingLinks', 'vault'), which always
+// come after the module's.
+const APP_PAGES: Record<keyof typeof PAGES, readonly string[]> = SHOWN_PAGES
+
+/** A screen of the app shown in the document: the element that holds it, and how to take it away again. */
+type Shown = { root: HTMLElement; unmount: () => void }
+
+/** The operator, with a password and an authenticator, speaking German. */
+const OPERATOR = {
+  id: 1, name: 'robin', display_name: 'Robin', role: 'operator', sign_in: 'password', has_password: true, email: 'robin@example.com',
+  email_confirmed: true, language: 'de', two_factor: true, totp: true, passkeys: 0, two_factor_recovery_left: 10, factor_state: 'active',
+  avatar: null, version: '0.12.0', whats_new_seen: '0.12.0', session_stage: 'full', second_factor_required: false, mail: true, mail_links: true,
+  passkeys_allowed: true, min_password: 12, ai_allowed: true, immich_allowed: true, last_seen_at: null, created_at: '2026-10-01T10:00:00Z',
+  profile: { palette: 'salbei', mode: 'light', layout: 'page', quick_start: true, journal: 'blog', timezone: 'Europe/Berlin', timezone_source: 'manual', ai: true, notify_login: true },
+}
+
+/** What the stand-in answers, by method and path (the query left out); anything else is an empty object. */
+type Answers = Record<string, unknown>
+
+function standIn(answers: Answers): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+      const path = String(url).split('?')[0]
+      const found = answers[`${method} ${path}`]
+      if (found === 204) return new Response(null, { status: 204 })
+      return new Response(JSON.stringify(found ?? {}), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }),
+  )
+}
+
+/** The ways in of a server with mail, a provider and passkeys off. */
+const METHODS = { password: true, providers: [{ slug: 'pocket-id', label: 'Pocket ID' }], passkeys: false, forgot: true }
+
+/** Shows a screen of nexdiary at an address against the stand-in, with the real sign-in state, until it has loaded. */
+async function show(element: ReactNode, at: string, answers: Answers, path = '*'): Promise<Shown> {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  standIn({ 'GET /api/auth/methods': METHODS, ...answers })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const react = createRoot(host)
+  await act(async () =>
+    react.render(
+      createElement(MemoryRouter, { initialEntries: [at] }, createElement(AuthProvider, null, createElement(Routes, null, createElement(Route, { path, element })))),
+    ),
+  )
+  await idle()
+  return {
+    root: host,
+    unmount: () => {
+      act(() => react.unmount())
+      host.remove()
+      document.body.innerHTML = ''
+      vi.unstubAllGlobals()
+    },
+  }
+}
+
+const signedOut: Answers = { 'GET /api/setup': { needs_setup: false, code_required: true, signed_in: false, version: '0.12.0', min_password: 12 } }
+const signedIn: Answers = {
+  'GET /api/setup': { needs_setup: false, code_required: true, signed_in: true, version: '0.12.0', min_password: 12 },
+  'GET /api/auth/me': OPERATOR,
+  'GET /api/oidc/me': [{ slug: 'pocket-id', label: 'Pocket ID', linked: false }],
+  'GET /api/auth/sessions': [],
+  'GET /api/auth/passkeys': [],
+  'GET /api/locales': [],
+}
+
+// APP (since 0.3.7): for every screen of APP_SCREENS, show it in the document as the app does (its own components,
+// the server answered by the app's test helpers, e.g. a stubbed fetch), wait until it has loaded, and give its root.
+// `profile` is the page "Profile" of an account with a password. In German: the tests below switch to 'de' first.
+const APP_RENDER: Partial<Record<keyof typeof SCREENS, () => Promise<Shown>>> = {
+  setup: () => show(createElement(SetupPage), '/setup', { 'GET /api/setup': { needs_setup: true, code_required: true, signed_in: false, version: '0.12.0', min_password: 12 } }),
+  invite: () =>
+    show(createElement(InvitePage), '/invite/abcdefghijklmnopqrstuvwxyz', {
+      ...signedOut,
+      'GET /api/invite/abcdefghijklmnopqrstuvwxyz': { min_password: 12, signed_in_as: null, display_name: 'Kim', name: 'kim', email: 'kim@example.com' },
+    }, '/invite/:token'),
+  login: () => show(createElement(LoginPage), '/login', signedOut),
+  forgot: () => show(createElement(ForgotPage), '/forgot', signedOut),
+  reset: () =>
+    show(createElement(ResetPage), '/reset/abcdefghijklmnopqrstuvwxyz', { ...signedOut, 'GET /api/reset/abcdefghijklmnopqrstuvwxyz': { name: 'kim', display_name: 'Kim', min_password: 12 } }, '/reset/:token'),
+  profile: () => show(createElement(AccountArea, { part: 'profil' }), '/einstellungen/profil', signedIn),
+}
+
+// APP (since 0.3.8): the page "Security" of an account with a password, shown as the app does, like APP_RENDER.
+const APP_PAGE_RENDER: { security?: () => Promise<Shown> } = {
+  security: () => show(createElement(AccountArea, { part: 'sicherheit' }), '/einstellungen/sicherheit', signedIn),
+}
+
+// APP (since 0.3.8): the text keys of the buttons the app words itself, by their role in BUTTONS (e.g. signIn: the key
+// of the button on the sign-in page), so that the test finds them too.
+const APP_BUTTON_WORDS: Partial<Record<keyof typeof BUTTONS, string>> = {
+  signIn: 'auth.login.submit',
+  setupSubmit: 'auth.setup.submit',
+  inviteSubmit: 'auth.invite.submit',
+  resetSubmit: 'auth.reset.submit',
+  signOut: 'me.signOut.button',
+  done: 'common.done',
+  cancel: 'common.cancel',
+}
+
+// APP (since 0.3.9): what the app's server can do for the operator in the account list (AccountCaps: rename, roles,
+// emailRemove, resetLink, factorReset, signOut, unlink, blocking, remove, restore; e.g. nexmail without roles and
+// blocking), and the app's own buttons and boxes in the dialog "Manage" at their places (OwnAction: storageLimit,
+// handOver, "AI allowed"), exactly as the app passes them to accountActions.
+const APP_CAPS: AccountCaps = SHOWN_CAPS
+const APP_OWN: readonly OwnAction[] = ownActions({ ai_allowed: true, immich_allowed: true })
+
+/** Kim, another account: an address, an authenticator and a provider labelled 'Pocket ID'. */
+const KIM = {
+  ...OPERATOR, id: 2, name: 'kim', display_name: 'Kim', role: 'member', email: 'kim@example.com', locked: false, blocked: false, blocked_at: null,
+  providers: [{ id: 7, slug: 'pocket-id', label: 'Pocket ID' }], email_duplicate: false, self: false, immich_allowed: false,
+}
+
+// APP (since 0.3.9): the operator's account list, shown as the app does, like APP_RENDER: signed in as the operator,
+// with at least two accounts, the operator's own first and another one last (with an address, an authenticator and a
+// provider labelled 'Pocket ID'); the test opens "Manage" of the last row.
+const APP_ACCOUNTS_RENDER: { list?: () => Promise<Shown> } = {
+  list: () =>
+    show(createElement(AccountsTab), '/einstellungen/konten', {
+      ...signedIn,
+      'GET /api/accounts': [{ ...OPERATOR, locked: false, blocked: false, blocked_at: null, providers: [], self: true }, KIM],
+      'GET /api/invites': [],
+    }),
+}
+
+describe("nexdiary keeps the list of 0.12.0 in the module's dialog", () => {
+  it('takes nothing away: role, providers, the second factor, signing out, blocking, deleting, the link for a password', () => {
+    expect(APP_CAPS).toMatchObject({ rename: true, roles: true, emailRemove: true, resetLink: true, factorReset: true, signOut: true, unlink: true, blocking: true, remove: true })
+    // nexdiary deletes for good, with every page and photo.
+    expect(APP_CAPS.restore).toBe(false)
+  })
+
+  it('has "AI allowed" and "Immich allowed" as boxes in "Rights", ticked as the account stands, on the own account too', () => {
+    const own = manageActions({ ...OPERATOR, locked: false, blocked: false, blocked_at: null, has_password: true, self: true } as never, listedOf({ ...OPERATOR, self: true } as never, 1))
+    const rights = own.filter((action) => action.group === 'rights')
+    expect(rights.map((action) => [action.name, action.type === 'check' && action.checked])).toEqual([['ai_allowed', true], ['immich_allowed', true]])
+    const other = manageActions(KIM as never, listedOf(KIM as never, 1))
+    expect(other.filter((action) => action.group === 'rights').map((action) => action.type === 'check' && action.checked)).toEqual([true, false])
+  })
+
+  it('never offers "Sign out everywhere" or "Unlink" on the own account', () => {
+    const self = { ...KIM, self: true }
+    const names = manageActions(self as never, listedOf(self as never, 2)).map((action) => action.name.split(':')[0])
+    expect(names).not.toContain('account.signOutAccount')
+    expect(names).not.toContain('account.unlinkProvider')
+    const other = manageActions(KIM as never, listedOf(KIM as never, 1)).map((action) => action.name.split(':')[0])
+    expect(other).toContain('account.signOutAccount')
+    expect(other).toContain('account.unlinkProvider')
+  })
+})
+
+type Tree = { [key: string]: string | Tree }
+
+function leaves(tree: Tree, prefix = ''): [string, string][] {
+  return Object.entries(tree).flatMap(([name, value]) => {
+    const key = prefix ? `${prefix}.${name}` : name
+    return typeof value === 'string' ? [[key, value] as [string, string]] : leaves(value, key)
+  })
+}
+
+// nexdiary: since 0.3.9 the texts name the account (`{{name}}`), a day (`{{day}}`) and the providers (`{{providers}}`)
+// too; the template's values leave them out, so i18next would keep the placeholder (as nextasks and nextime fill them).
+const values = { username: 'kim', email: 'kim@example.com', provider: 'Pocket ID', name: 'Kim', day: '25.11.2026', providers: 'Pocket ID, Entra' }
+const fill: Record<string, string | number> = { ...kontenVariables(APP_NAME), ...values }
+/** Plural keys (``days_one``, ``recoveryLeft_other``) are asked by their base with a count that picks them. */
+const PLURAL = /_(one|other)$/
+const COUNTS: Record<string, number> = { one: 1, other: 5 }
+
+describe('the konten texts', () => {
+  for (const [language, tree] of [['de', de], ['en', en]] as const) {
+    it(`are all in the app in ${language}, word for word`, async () => {
+      await i18n.changeLanguage(language)
+      for (const [key, text] of leaves(tree as Tree)) {
+        const plural = PLURAL.exec(key)
+        const count = plural ? COUNTS[plural[1] ?? 'other'] : undefined
+        const given: Record<string, string | number> = count === undefined ? { ...fill } : { ...fill, count }
+        const expected = text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(given[name] ?? ''))
+        const asked = plural ? key.replace(PLURAL, '') : key
+        expect(i18n.t(asked, count === undefined ? values : { ...values, count }), key).toBe(expected)
+      }
+    })
+  }
+})
+
+describe('the konten screens', () => {
+  it('show the fields of the module in its order', () => {
+    for (const [screen, fields] of Object.entries(APP_SCREENS)) {
+      expect(fields, screen).toEqual(screenFields(screen as keyof typeof SCREENS).map((entry) => entry.field))
+    }
+  })
+
+  it('suggest the username the server would', () => {
+    expect(suggestUsername('Max Müller')).toBe('max-mueller')
+  })
+})
+
+describe('the konten pages (since 0.3.6)', () => {
+  it("show the module's parts first, in its order, and the app's own after them", () => {
+    for (const page of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
+      const module = pageOrder(page)
+      const shown = APP_PAGES[page]
+      expect(shown.slice(0, module.length), page).toEqual(module)
+      for (const own of shown.slice(module.length)) expect(module, `${page}: ${own}`).not.toContain(own)
+    }
+  })
+
+  it("title every part with the module's texts", async () => {
+    await i18n.changeLanguage('de')
+    expect(i18n.t('account.sessions')).toBe('Angemeldete Geräte')
+    expect(i18n.t('account.signOutEverywhere')).toBe('Überall sonst abmelden')
+    expect(i18n.t('account.stateOff')).toBe('Aus')
+    expect(i18n.t('account.pictureUpload')).toBe('Profilbild hochladen')
+    for (const page of Object.values(PAGES)) {
+      for (const part of page.parts) {
+        const rules = 'rules' in part ? [part.rules] : []
+        for (const key of [part.title, ...part.buttons, ...rules]) expect(i18n.exists(key), key).toBe(true)
+      }
+    }
+    expect(i18n.t(PAGES.profile.saveButton)).toBe('Speichern')
+  })
+})
+
+/** The texts of the elements ``aria-describedby`` names, one after the other. */
+function description(field: HTMLElement): string {
+  const ids = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+  return ids.map((id) => field.ownerDocument.getElementById(id)?.textContent ?? '').join(' ')
+}
+
+/** The field of a screen, found by exactly its label (getByLabelText fails on none and on more than one). */
+function labelled(root: HTMLElement, field: AccountField): HTMLElement {
+  return getByLabelText(root, i18n.t(FIELDS[field].label))
+}
+
+async function shown(screen: keyof typeof SCREENS): Promise<Shown> {
+  await i18n.changeLanguage('de')
+  const render = APP_RENDER[screen]
+  if (!render) throw new Error(`APP_RENDER.${screen} is missing`)
+  return render()
+}
+
+describe('the konten fields (since 0.3.7)', () => {
+  for (const screen of Object.keys(APP_SCREENS) as (keyof typeof SCREENS)[]) {
+    it(`${screen}: every field is found by exactly its label, its hints by aria-describedby`, async () => {
+      const { root, unmount } = await shown(screen)
+      try {
+        for (const spec of screenFields(screen)) {
+          const label = i18n.t(spec.label)
+          const field = getByLabelText(root, label)
+          const own = field.getAttribute('aria-label')
+          expect(own === null || own === label, `${screen}.${spec.field}: aria-label`).toBe(true)
+          const said = description(field)
+          for (const hint of spec.hints) expect(said, `${screen}.${spec.field}: ${hint}`).toContain(i18n.t(hint))
+        }
+      } finally {
+        unmount()
+      }
+    })
+  }
+})
+
+describe('the profile saves with one button (since 0.3.7)', () => {
+  it('has exactly one "Save" for display name, username and email', async () => {
+    const { root, unmount } = await shown('profile')
+    try {
+      const fields = PAGES.profile.saveFields.map((field) => labelled(root, field))
+      // The card: the closest element holding all three fields.
+      let card: HTMLElement = fields[0] ?? root
+      while (!fields.every((field) => card.contains(field)) && card.parentElement) card = card.parentElement
+      expect(getAllByRole(card, 'button', { name: i18n.t(PAGES.profile.saveButton) })).toHaveLength(1)
+    } finally {
+      unmount()
+    }
+  })
+
+  it('saves nothing when a field is changed and left', async () => {
+    const { root, unmount } = await shown('profile')
+    const sent = vi.spyOn(globalThis, 'fetch')
+    try {
+      for (const field of PAGES.profile.saveFields) {
+        const input = labelled(root, field)
+        fireEvent.focus(input)
+        fireEvent.change(input, { target: { value: field === 'email' ? 'neu@example.com' : 'neu' } })
+        fireEvent.focusOut(input)
+        fireEvent.blur(input)
+      }
+      await new Promise((done) => setTimeout(done, 50))
+      const writes = sent.mock.calls.filter(([input, init]) => {
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+        return method.toUpperCase() !== 'GET'
+      })
+      expect(writes).toEqual([])
+    } finally {
+      sent.mockRestore()
+      unmount()
+    }
+  })
+})
+
+/** What a button says: its text without the symbol (an `svg` has no text). */
+function said(element: Element): string {
+  return (element.textContent ?? '').replace(/\s+/g, ' ').trim()
+}
+
+describe('every button of the account pages has its kind and symbol (since 0.3.8)', () => {
+  const screens: [string, (() => Promise<Shown>) | undefined][] = [
+    ...(Object.keys(APP_SCREENS) as (keyof typeof SCREENS)[]).map((screen) => [screen, APP_RENDER[screen]] as [string, (() => Promise<Shown>) | undefined]),
+    ['security', APP_PAGE_RENDER.security],
+  ]
+  for (const [screen, render] of screens) {
+    it(`${screen}: kind and symbol as BUTTONS says, no button without them`, async () => {
+      if (!render) throw new Error(`no render for ${screen}`)
+      await i18n.changeLanguage('de')
+      const { root, unmount } = await render()
+      try {
+        const words = new Map<string, keyof typeof BUTTONS>()
+        for (const name of Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]) {
+          const own = APP_BUTTON_WORDS[name]
+          const text = name.includes('.') ? i18n.t(name, { name: 'Pocket ID', provider: 'Pocket ID' }) : own && i18n.t(own)
+          if (text && !words.has(text)) words.set(text, name)
+        }
+        let found = 0
+        for (const element of Array.from(root.querySelectorAll<HTMLElement>('button, [role="button"], [data-kind]'))) {
+          const name = words.get(said(element))
+          if (!name) continue
+          found += 1
+          const spec = BUTTONS[name]
+          expect(element.getAttribute('data-kind'), `${screen}: ${said(element)}`).toBe(spec.kind)
+          expect(element.getAttribute('data-icon'), `${screen}: ${said(element)}`).toBe(spec.icon)
+        }
+        expect(found, `${screen}: no button of BUTTONS found`).toBeGreaterThan(0)
+      } finally {
+        unmount()
+      }
+    })
+  }
+})
+
+/** Every account the tests ask accountActions about: the operator's own, another with everything, blocked, deleted. */
+function sample(change: Partial<ListedAccount> = {}): ListedAccount {
+  return {
+    id: 2,
+    username: 'kim',
+    displayName: 'Kim',
+    email: 'kim@example.com',
+    emailConfirmed: true,
+    operator: false,
+    self: false,
+    hasPassword: true,
+    authenticator: true,
+    passkeys: 1,
+    providers: [{ id: 7, label: 'Pocket ID' }],
+    blocked: false,
+    lastSeenAt: null,
+    ...change,
+  }
+}
+
+/** The words of every button of BUTTONS as the app says them (the provider named 'Pocket ID'), the app's own too. */
+function buttonWords(): Map<string, keyof typeof BUTTONS> {
+  const words = new Map<string, keyof typeof BUTTONS>()
+  for (const name of Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]) {
+    const own = APP_BUTTON_WORDS[name]
+    const text = name.includes('.') ? i18n.t(name, { name: 'Pocket ID', provider: 'Pocket ID' }) : own && i18n.t(own)
+    if (text && !words.has(text)) words.set(text, name)
+  }
+  for (const entry of APP_OWN) {
+    if (entry.group !== 'rights' && !words.has(i18n.t(entry.label))) words.set(i18n.t(entry.label), entry.button)
+  }
+  return words
+}
+
+/** Checks kind and symbol of every button in an element whose words are a button of BUTTONS; gives how many. */
+function checkButtons(root: HTMLElement, where: string): number {
+  const words = buttonWords()
+  let found = 0
+  for (const element of Array.from(root.querySelectorAll<HTMLElement>('button, [role="button"], [data-kind]'))) {
+    const name = words.get(said(element))
+    if (!name) continue
+    found += 1
+    expect(element.getAttribute('data-kind'), `${where}: ${said(element)}`).toBe(BUTTONS[name].kind)
+    expect(element.getAttribute('data-icon'), `${where}: ${said(element)}`).toBe(BUTTONS[name].icon)
+  }
+  return found
+}
+
+describe('the account list and its dialog "Manage" (since 0.3.9)', () => {
+  it('never offers on the own account what belongs in the profile', () => {
+    for (const row of [sample({ self: true, operator: true }), sample({ self: true, operator: true, blocked: true })]) {
+      const names = accountActions(row, APP_CAPS, APP_OWN).map((action) => action.name.split(':')[0])
+      for (const forbidden of NOT_ON_SELF) expect(names, forbidden).not.toContain(forbidden)
+      for (const entry of APP_OWN) if (entry.notSelf) expect(names, entry.name).not.toContain(entry.name)
+    }
+  })
+
+  it("takes every button of the dialog, the app's own too, with its kind and symbol from BUTTONS", () => {
+    const rows = [sample(), sample({ blocked: true, operator: true }), sample({ deletedAt: '2026-11-25T10:00:00Z', purgeAt: '2026-12-25T10:00:00Z' })]
+    for (const row of rows) {
+      for (const action of accountActions(row, APP_CAPS, APP_OWN)) {
+        if (action.type !== 'button') continue
+        expect(action.button in BUTTONS, action.name).toBe(true)
+        expect([action.kind, action.icon], action.name).toEqual([BUTTONS[action.button].kind, BUTTONS[action.button].icon])
+      }
+    }
+  })
+
+  it('shows one row per account with "Manage", and the dialog with its groups in order, every button as BUTTONS says', async () => {
+    const render = APP_ACCOUNTS_RENDER.list
+    if (!render) throw new Error('APP_ACCOUNTS_RENDER.list is missing')
+    await i18n.changeLanguage('de')
+    const { root, unmount } = await render()
+    try {
+      expect(checkButtons(root, 'list'), 'list: no button of BUTTONS found').toBeGreaterThan(0)
+      const manage = Array.from(root.querySelectorAll<HTMLElement>('button')).filter((button) => said(button) === i18n.t('account.manage'))
+      expect(manage.length, 'one "Verwalten" per account').toBeGreaterThan(1)
+      fireEvent.click(manage[manage.length - 1] as HTMLElement)
+      await new Promise((done) => setTimeout(done, 50))
+      const title = i18n.t('account.manageTitle', { name: '' }).trim()
+      const dialog = getAllByRole(document.body, 'dialog').find((element) => (element.textContent ?? '').includes(title))
+      if (!dialog) throw new Error('the dialog "Manage" did not open')
+      expect(checkButtons(dialog, 'manage'), 'manage: no button of BUTTONS found').toBeGreaterThan(0)
+      const titles = MANAGE_GROUPS.map((group) => i18n.t(MANAGE_DIALOG.groups[group].title))
+      const shown = Array.from(dialog.querySelectorAll('h3'))
+        .map((heading) => heading.textContent ?? '')
+        .filter((text) => titles.includes(text))
+      expect(shown.length, 'the dialog shows its groups').toBeGreaterThan(0)
+      expect(shown, 'groups in their order').toEqual(titles.filter((text) => shown.includes(text)))
+      expect(queryByRole(dialog, 'menu'), 'no menu in the dialog').toBeNull()
+    } finally {
+      unmount()
+    }
+  })
+})

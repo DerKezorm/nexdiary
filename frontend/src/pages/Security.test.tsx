@@ -1,8 +1,9 @@
 /**
  * Security in the interface, against a stand-in of the server: the sign-in with "stay signed in", the code step (and a
- * passkey-only account), the setup of the second factor right after the password with the recovery codes shown once,
- * the signed-in devices, the passkeys, the last factor that cannot go where the operator requires one, "Ready for the
- * internet?" and saving the master key with password and code.
+ * passkey as the only second step), the setup of the second factor right after the password with the recovery codes
+ * shown once, the page "Security" as the shared account module lays it out (password with when it was changed, second
+ * factor "On"/"Off", the last factor that cannot go where the operator requires one, passkeys, signed-in devices, "Mail
+ * at a new sign-in"), the notices above it, "Ready for the internet?" and saving the master key with password and code.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -13,14 +14,15 @@ import '../i18n'
 import { changeLanguage } from '../i18n'
 import { LoginPage } from './AuthPages'
 import { EncryptionCard, ReadinessCard } from './settings/ReadinessCards'
-import { DevicesCard, PasskeysCard, SecondFactorCard } from './settings/SecurityCards'
+import { AccountNotices, SecurityCard } from './settings/SecurityCards'
+import { field } from '../test/fields'
 import { eventually, idle } from '../test/wait'
 
 const NOW = Date.now()
 const me: Me = {
   id: 1, name: 'jule', display_name: 'Jule', role: 'operator', sign_in: 'password', email: 'jule@example.com', language: 'de',
   two_factor: true, totp: true, passkeys: 0, two_factor_recovery_left: 8, avatar: null, version: '0.1.0', whats_new_seen: '0.1.0',
-  session_stage: 'full', second_factor_required: true,
+  session_stage: 'full', second_factor_required: true, factor_state: 'active',
   profile: {
     palette: 'salbei', mode: 'light', layout: 'page', quick_start: true, journal: 'blog', timezone: 'Europe/Berlin', timezone_source: 'browser', ai: true,
     notify_login: true, reminder: { mode: 'never', time: '20:30', days: 2, skip_if_written: true, with_prompt: true },
@@ -63,7 +65,6 @@ async function show(element: React.ReactNode, at = '/login'): Promise<void> {
   await idle()
 }
 
-
 function button(text: string, within: ParentNode = document): HTMLButtonElement | undefined {
   return [...within.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === text || item.getAttribute('aria-label') === text)
 }
@@ -84,12 +85,7 @@ async function type(input: HTMLInputElement | null | undefined, value: string): 
   await idle()
 }
 
-function field(label: string, within: ParentNode = box): HTMLInputElement | null {
-  const found = [...within.querySelectorAll('label')].find((item) => item.textContent?.startsWith(label))
-  return found?.querySelector('input') ?? null
-}
-
-async function submit(form: HTMLFormElement | null): Promise<void> {
+async function submit(form: HTMLFormElement | null | undefined): Promise<void> {
   expect(form).toBeTruthy()
   await act(async () => form!.requestSubmit())
   await idle()
@@ -100,23 +96,27 @@ function passkeysInTheBrowser(on: boolean): void {
   if (on) vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
 }
 
+/** The box of a part of the page "Security" by its test id. */
+const part = (name: string) => box.querySelector<HTMLElement>(`[data-testid="${name}"]`)
+
 beforeEach(async () => {
   await changeLanguage('de', false)
   auth.status = 'signedOut'
   auth.me = null
   auth.setMe.mockClear()
-  answers = { 'GET /api/auth/methods': { password: true, providers: [], passkeys: true } }
+  answers = { 'GET /api/auth/methods': { password: true, providers: [], passkeys: true }, 'GET /api/auth/passkeys': [], 'GET /api/auth/sessions': [], 'GET /api/oidc/me': [] }
   serve()
 })
 
 afterEach(() => {
   act(() => root.unmount())
   box.remove()
+  document.body.innerHTML = ''
   vi.unstubAllGlobals()
 })
 
 describe('signing in', () => {
-  it('stays signed in when ticked, and the code step may change that', async () => {
+  it('stays signed in when ticked, and the code step keeps that', async () => {
     passkeysInTheBrowser(false)
     answers['POST /api/auth/login'] = { second_factor: true, totp: true, passkey: false }
     answers['POST /api/auth/login/totp'] = me
@@ -124,18 +124,18 @@ describe('signing in', () => {
     await show(<LoginPage />)
     const remember = box.querySelector<HTMLInputElement>('input[type="checkbox"]')!
     expect(remember.checked).toBe(true)
-    expect(box.textContent).toContain('Auf diesem Gerät angemeldet bleiben')
+    expect(box.textContent).toContain('Angemeldet bleiben')
     // No passkey button where the browser has none.
     expect(button('Mit Passkey anmelden')).toBeUndefined()
-    await type(field('Name'), 'jule')
-    await type(field('Passwort'), 'a long enough password')
+    expect(field('Benutzername oder E-Mail', box)!.getAttribute('autocomplete')).toBe('username webauthn')
+    await type(field('Benutzername oder E-Mail', box), 'jule')
+    await type(field('Passwort', box), 'a long enough password')
     await submit(box.querySelector('form'))
     expect(calls.find((call) => call.url === '/api/auth/login')!.body).toEqual({ name: 'jule', password: 'a long enough password', remember: true })
     expect(box.querySelector('h1')!.textContent).toBe('Zweiter Faktor')
-    await click(box.querySelector<HTMLInputElement>('input[type="checkbox"]')!)
-    await type(field('Code aus der App'), '123456')
+    await type(field('Code', box), '123456')
     await submit(box.querySelector('form'))
-    expect(calls.find((call) => call.url === '/api/auth/login/totp')!.body).toEqual({ code: '123456', remember: false })
+    expect(calls.find((call) => call.url === '/api/auth/login/totp')!.body).toEqual({ code: '123456', remember: true })
     expect(auth.setMe).toHaveBeenCalledWith(me)
   })
 
@@ -145,23 +145,49 @@ describe('signing in', () => {
     answers['GET /api/auth/me'] = me
     await show(<LoginPage />)
     await click(box.querySelector<HTMLInputElement>('input[type="checkbox"]')!)
-    await type(field('Name'), 'jule')
-    await type(field('Passwort'), 'a long enough password')
+    await type(field('Benutzername oder E-Mail', box), 'jule@example.com')
+    await type(field('Passwort', box), 'a long enough password')
     await submit(box.querySelector('form'))
-    expect(calls.find((call) => call.url === '/api/auth/login')!.body).toEqual({ name: 'jule', password: 'a long enough password', remember: false })
+    expect(calls.find((call) => call.url === '/api/auth/login')!.body).toEqual({ name: 'jule@example.com', password: 'a long enough password', remember: false })
   })
 
-  it('offers the passkey, and an account with only a passkey is asked for it or a recovery code', async () => {
+  it('offers the passkey beside the code, and only the passkey where the server asks no code', async () => {
     passkeysInTheBrowser(true)
     answers['POST /api/auth/login'] = { second_factor: true, totp: false, passkey: true }
     await show(<LoginPage />)
     expect(button('Mit Passkey anmelden')).toBeTruthy()
-    await type(field('Name'), 'jule')
-    await type(field('Passwort'), 'a long enough password')
+    await type(field('Benutzername oder E-Mail', box), 'jule')
+    await type(field('Passwort', box), 'a long enough password')
     await submit(box.querySelector('form'))
-    expect(box.textContent).toContain('Melde dich mit deinem Passkey an oder gib einen Wiederherstellungscode ein.')
-    expect(field('Wiederherstellungscode')).toBeTruthy()
+    expect(field('Code', box)).toBeTruthy()
     expect(button('Mit Passkey anmelden')).toBeTruthy()
+    act(() => root.unmount())
+    box.remove()
+    answers['POST /api/auth/login'] = { second_factor: true, totp: false, passkey: true, code: false }
+    await show(<LoginPage />)
+    await type(field('Benutzername oder E-Mail', box), 'jule')
+    await type(field('Passwort', box), 'a long enough password')
+    await submit(box.querySelector('form'))
+    expect(field('Code', box)).toBeNull()
+    expect(button('Mit Passkey anmelden')).toBeTruthy()
+  })
+
+  it('says a wrong password in the words of the account module', async () => {
+    passkeysInTheBrowser(false)
+    answers['POST /api/auth/login'] = undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/auth/login'
+          ? new Response(JSON.stringify({ detail: { code: 'wrong_credentials' } }), { status: 401, headers: { 'Content-Type': 'application/json' } })
+          : new Response(JSON.stringify({ password: true, providers: [], passkeys: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      ),
+    )
+    await show(<LoginPage />)
+    await type(field('Benutzername oder E-Mail', box), 'jule')
+    await type(field('Passwort', box), 'not the password')
+    await submit(box.querySelector('form'))
+    expect(box.textContent).toContain('Benutzername, E-Mail oder Passwort stimmt nicht.')
   })
 })
 
@@ -173,16 +199,16 @@ describe('the second factor right after the password', () => {
     const seed = Array.from({ length: 16 }, (_, index) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[(index * 7 + 3) % 32]).join('')
     answers['POST /api/auth/totp/begin'] = { secret: seed, uri: 'otpauth://totp/x', qr_svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }
     const codes = ['abcde-fghjk', 'mnpqr-stuvw', 'xyz23-45678', 'abcde-23456', 'fghjk-78923', 'mnpqr-xyz23', 'stuvw-45678', 'abcde-mnpqr']
-    answers['POST /api/auth/totp/confirm'] = { recovery_codes: codes }
+    answers['POST /api/auth/totp/confirm'] = { recovery_codes: codes, account: me }
     answers['POST /api/auth/setup/done'] = me
     await show(<LoginPage />)
     expect(box.querySelector('h1')!.textContent).toBe('Zweiten Faktor einrichten')
     expect(calls.filter((call) => call.url === '/api/auth/totp/begin')).toHaveLength(1)
     expect(box.querySelector('[data-testid="totp-secret"]')!.textContent).toBe(seed.match(/.{4}/g)!.join(' '))
     expect(box.querySelector('img')!.getAttribute('src')).toContain('data:image/svg+xml')
-    await type(field('Code aus der App'), '123456')
+    await type(field('Code', box), '123456')
     await submit(box.querySelector('form'))
-    expect(calls.find((call) => call.url === '/api/auth/totp/confirm')!.body).toEqual({ code: '123456' })
+    expect(calls.find((call) => call.url === '/api/auth/totp/confirm')!.body).toEqual({ code: '123456', password: '' })
     expect(box.querySelector('h1')!.textContent).toBe('Deine Wiederherstellungscodes')
     expect([...box.querySelectorAll('[data-testid="recovery-codes"] li')].map((item) => item.textContent)).toEqual(codes)
     expect(calls.some((call) => call.url === '/api/auth/setup/done')).toBe(false)
@@ -203,57 +229,88 @@ describe('the second factor right after the password', () => {
 })
 
 describe('the own account, Security', () => {
-  it('lists the signed-in devices, signs out one and all others', async () => {
+  it("shows the module's parts in its order, the second factor on, and the providers after them", async () => {
+    passkeysInTheBrowser(true)
+    answers['GET /api/oidc/me'] = [{ slug: 'authentik', label: 'authentik', linked: false }]
+    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    const headings = [...box.querySelectorAll('h3')].map((heading) => heading.textContent)
+    expect(headings).toEqual(['Passwort', 'Zweiter Faktor', 'Wiederherstellungscodes', 'Passkeys', 'Angemeldete Geräte', 'Anmeldeanbieter'])
+    expect(part('second-factor-state')!.textContent).toBe('An')
+    expect(part('new-sign-in-mail')).toBeTruthy()
+  })
+
+  it('says when the password was changed last, and changes it with the new one twice', async () => {
+    answers['PUT /api/auth/password'] = 204
+    await show(<SecurityCard me={{ ...me, password_changed_at: new Date(NOW).toISOString() }} />, '/einstellungen/sicherheit')
+    expect(part('password-row')!.textContent).toContain('Zuletzt geändert: heute')
+    await click(button('Passwort ändern', box))
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    await type(field('Aktuelles Passwort', dialog), 'the old password')
+    await type(field('Passwort', dialog), 'a long enough password')
+    await type(field('Passwort wiederholen', dialog), 'another long password')
+    await submit(dialog.querySelector('form'))
+    expect(calls.some((call) => call.url === '/api/auth/password')).toBe(false)
+    expect(dialog.textContent).toContain('Die beiden Passwörter sind nicht gleich.')
+    await type(field('Passwort wiederholen', dialog), 'a long enough password')
+    await submit(dialog.querySelector('form'))
+    expect(calls.find((call) => call.url === '/api/auth/password')!.body).toEqual({ current: 'the old password', new: 'a long enough password', password_confirm: 'a long enough password' })
+    expect(box.textContent).toContain('Passwort geändert.')
+  })
+
+  it('lists the signed-in devices, signs out one and all others, and switches the mail at a new sign-in', async () => {
     answers['GET /api/auth/sessions'] = [
-      { id: 'a'.repeat(32), device: 'Firefox unter Windows', phone: false, network: 'Netz 203.0.113.0/24', created_at: new Date(NOW).toISOString(), last_seen_at: new Date(NOW).toISOString(), remember: true, here: true },
-      { id: 'b'.repeat(32), device: 'Safari unter iPhone', phone: true, network: 'eigenes Netz 192.168.1.0/24', created_at: new Date(NOW).toISOString(), last_seen_at: new Date(NOW - 2 * 3600_000).toISOString(), remember: true, here: false },
+      { uid: 'a'.repeat(32), id: 'a'.repeat(32), label: 'Firefox auf Windows', device: 'Firefox auf Windows', phone: false, network: 'Netz 203.0.113.0/24', created_at: new Date(NOW).toISOString(), last_seen_at: new Date(NOW).toISOString(), remember: true, current: true, here: true },
+      { uid: 'b'.repeat(32), id: 'b'.repeat(32), label: 'Safari auf iPhone', device: 'Safari auf iPhone', phone: true, network: 'eigenes Netz 192.168.1.0/24', created_at: new Date(NOW).toISOString(), last_seen_at: new Date(NOW - 2 * 3600_000).toISOString(), remember: true, current: false, here: false },
     ]
     answers[`DELETE /api/auth/sessions/${'b'.repeat(32)}`] = 204
     answers['POST /api/auth/logout-all'] = 204
-    await show(<DevicesCard me={me} />, '/konto')
-    const rows = [...box.querySelectorAll('[data-testid="sessions"] li')]
-    expect(rows[0].textContent).toContain('dieses Gerät')
+    answers['PUT /api/me/new-sign-in-mail'] = { ...me, profile: { ...me.profile, notify_login: false } }
+    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    const rows = [...part('sessions')!.querySelectorAll('li')]
+    expect(rows[0].textContent).toContain('Dieser Browser')
     expect(rows[1].textContent).toContain('eigenes Netz 192.168.1.0/24 · zuletzt vor 2 Stunden')
     expect(button('Abmelden', rows[0])).toBeUndefined()
     await click(button('Abmelden', rows[1]))
     expect(calls.some((call) => call.method === 'DELETE' && call.url === `/api/auth/sessions/${'b'.repeat(32)}`)).toBe(true)
-    expect(box.textContent).toContain('Safari unter iPhone ist abgemeldet.')
     await click(button('Überall sonst abmelden', box))
     expect(calls.some((call) => call.url === '/api/auth/logout-all')).toBe(true)
-    expect(box.textContent).toContain('Bei einer neuen Anmeldung Bescheid geben')
+    expect(box.textContent).toContain('Alle anderen Geräte sind abgemeldet.')
+    const mail = part('new-sign-in-mail') as HTMLInputElement
+    expect(mail.checked).toBe(true)
+    await click(mail)
+    expect(calls.find((call) => call.url === '/api/me/new-sign-in-mail')!.body).toEqual({ on: false })
   })
 
   it('lists the passkeys and removes one with the password', async () => {
     passkeysInTheBrowser(true)
     const id = 'c'.repeat(32)
-    answers['GET /api/auth/passkeys'] = [{ id, name: 'Windows Hello', created_at: new Date(NOW).toISOString(), last_used_at: null, credential: 'abcdefgh' }]
+    answers['GET /api/auth/passkeys'] = [{ uid: id, id, name: 'Windows Hello', created_at: new Date(NOW).toISOString(), last_used_at: null, credential: 'abcdefgh' }]
     answers[`POST /api/auth/passkeys/${id}/remove`] = me
-    await show(<PasskeysCard me={me} />, '/konto')
-    expect(box.querySelector('[data-testid="passkeys"]')!.textContent).toContain('angelegt heute · zuletzt noch nie')
+    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    expect(part('passkeys')!.textContent).toContain('angelegt heute · zuletzt noch nie')
     await click(button('Passkey Windows Hello entfernen', box))
-    const dialog = document.querySelector('[role="dialog"]')!
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     await type(dialog.querySelector<HTMLInputElement>('input[type="password"]'), 'the own password')
     await submit(dialog.querySelector('form'))
     expect(calls.find((call) => call.url === `/api/auth/passkeys/${id}/remove`)!.body).toEqual({ password: 'the own password' })
   })
 
-  describe('the hint under "Passkey anlegen"', () => {
+  describe('passkeys where they cannot be made', () => {
     const hint = () => box.querySelector('[data-testid="passkeys-unavailable"]')
 
     it('tells the operator where to enter the public address, with a link there, when the server has none', async () => {
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<PasskeysCard me={me} />, '/konto')
+      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
       expect(hint()!.textContent).toBe('Trag zuerst die öffentliche Adresse ein (Einstellungen → Anmeldung).')
       expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/einstellungen/anmeldung')
-      expect(hint()!.textContent).not.toContain('nur über https')
-      expect(button('Passkey anlegen', box)!.disabled).toBe(true)
+      expect(button('Passkey hinzufügen', box)).toBeUndefined()
     })
 
     it('tells a member that the operator has to enter it, and links nowhere', async () => {
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<PasskeysCard me={{ ...me, role: 'member' }} />, '/konto')
+      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/einstellungen/sicherheit')
       expect(hint()!.textContent).toBe('Dein Betreiber muss erst die öffentliche Adresse eintragen.')
       expect(hint()!.querySelector('a')).toBeNull()
     })
@@ -262,38 +319,80 @@ describe('the own account, Security', () => {
       await changeLanguage('en', false)
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<PasskeysCard me={me} />, '/konto')
+      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
       expect(hint()!.textContent).toBe('Enter the public address first (Settings → Sign-in).')
-      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/einstellungen/anmeldung')
       act(() => root.unmount())
       box.remove()
-      await show(<PasskeysCard me={{ ...me, role: 'member' }} />, '/konto')
+      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/einstellungen/sicherheit')
       expect(hint()!.textContent).toBe('Your operator has to enter the public address first.')
     })
 
-    it('keeps the old sentence for a browser that cannot (no https, no API), whatever the server says', async () => {
-      passkeysInTheBrowser(false)
-      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: true }
-      await show(<PasskeysCard me={me} />, '/konto')
+    it('keeps the old sentence for a secure page in a browser without passkeys', async () => {
+      Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+      vi.stubGlobal('PublicKeyCredential', undefined)
+      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
       expect(hint()!.textContent).toBe('Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.')
-      expect(hint()!.querySelector('a')).toBeNull()
+    })
+
+    it('shows no passkeys at all without https or where the operator does not allow them, unless the account has some', async () => {
+      passkeysInTheBrowser(false)
+      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+      expect(part('passkeys')).toBeNull()
+      act(() => root.unmount())
+      box.remove()
+      passkeysInTheBrowser(true)
+      await show(<SecurityCard me={{ ...me, passkeys_allowed: false }} />, '/einstellungen/sicherheit')
+      expect(part('passkeys')).toBeNull()
+      act(() => root.unmount())
+      box.remove()
+      answers['GET /api/auth/passkeys'] = [{ uid: 'd'.repeat(32), id: 'd'.repeat(32), name: 'iPhone', created_at: new Date(NOW).toISOString(), last_used_at: null, credential: 'abcdefgh' }]
+      await show(<SecurityCard me={{ ...me, passkeys_allowed: false }} />, '/einstellungen/sicherheit')
+      expect(part('passkeys')!.textContent).toContain('iPhone')
+      expect(button('Passkey hinzufügen', box)).toBeUndefined()
     })
 
     it('says nothing when passkeys can be made', async () => {
       passkeysInTheBrowser(true)
-      await show(<PasskeysCard me={me} />, '/konto')
+      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
       expect(hint()).toBeNull()
-      expect(button('Passkey anlegen', box)!.disabled).toBe(false)
+      expect(button('Passkey hinzufügen', box)).toBeTruthy()
     })
   })
 
-  it('cannot turn off the last factor where the operator requires one', async () => {
-    await show(<SecondFactorCard me={me} />, '/konto')
+  it('cannot remove the last factor where the operator requires one', async () => {
+    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
     expect(box.textContent).toContain('Ausschalten geht nicht: Der Betreiber verlangt ihn für alle.')
-    expect(button('Ausschalten', box)).toBeUndefined()
+    expect(button('Authenticator-App entfernen', box)).toBeUndefined()
     act(() => root.unmount())
-    await show(<SecondFactorCard me={{ ...me, passkeys: 1 }} />, '/konto')
-    expect(button('Ausschalten', box)).toBeTruthy()
+    box.remove()
+    await show(<SecurityCard me={{ ...me, passkeys: 1 }} />, '/einstellungen/sicherheit')
+    expect(button('Authenticator-App entfernen', box)).toBeTruthy()
+  })
+
+  it('shows the code for the app again after a reload while it waits for its first code', async () => {
+    // Made at run time: a seed written out would look like a real one.
+    const waiting = Array.from({ length: 16 }, (_, index) => String.fromCharCode(65 + index)).join('')
+    answers['GET /api/auth/totp/setup'] = { secret: waiting, uri: 'otpauth://totp/x', qr_svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }
+    await show(<SecurityCard me={{ ...me, totp: false, two_factor: false, factor_state: 'none', second_factor_required: false }} />, '/einstellungen/sicherheit')
+    expect(part('second-factor-state')!.textContent).toBe('Aus')
+    expect(part('totp-secret')!.textContent).toBe('ABCD EFGH IJKL MNOP')
+  })
+})
+
+describe('the notices above the account pages', () => {
+  it("say that the hammer is down, that the operator's link set the password, and what still has access", async () => {
+    answers['GET /api/auth/access'] = { origin: 'operator', access: [{ id: '1', kind: 'api_key', label: 'Kurzbefehle', last_used_at: null }] }
+    answers['POST /api/auth/access/disconnect'] = { disconnected: 1 }
+    answers['POST /api/me/password-reset-notice/seen'] = { ...me, password_reset_notice: false }
+    await show(<AccountNotices me={{ ...me, second_factor_off: true, password_reset_notice: true, new_password_origin: 'operator' }} />, '/einstellungen/profil')
+    expect(part('second-factor-off')!.textContent).toContain('Zweiter Faktor ist abgeschaltet')
+    expect(part('second-factor-off')!.textContent).toContain('NEXDIARY_SECOND_FACTOR_OFF')
+    expect(part('reset-by-operator')!.textContent).toContain('Der Betreiber hat dir einen Link für ein neues Passwort erstellt.')
+    expect(part('remaining-access')!.textContent).toContain('Kurzbefehle')
+    await click(button('Alle trennen', box))
+    expect(calls.some((call) => call.url === '/api/auth/access/disconnect')).toBe(true)
+    await click(button('Fertig', part('reset-by-operator')!))
+    expect(calls.some((call) => call.url === '/api/me/password-reset-notice/seen')).toBe(true)
   })
 })
 

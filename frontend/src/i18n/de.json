@@ -387,10 +387,6 @@
     "title": "Einstellungen",
     "saved": "Gespeichert.",
     "ownPassword": "Dein eigenes Passwort",
-    "language": {
-      "title": "Sprache",
-      "text": "Gilt für dein Konto. Die anderen in der Familie wählen ihre eigene."
-    },
     "looks": {
       "title": "Themes",
       "text": "Nur für dein Konto, auf jedem Gerät. Jedes Theme gibt es hell und dunkel; links siehst du den Tag, rechts den Abend.",
@@ -649,34 +645,21 @@
     }
   },
   "auth": {
-    "name": "Name",
-    "nameHint": "Damit meldest du dich an: 2 bis 64 Buchstaben ohne Umlaute, Ziffern, Punkt, Bindestrich oder Unterstrich.",
-    "password": "Passwort",
-    "passwordHint": "Mindestens 12 Zeichen.",
     "backToLogin": "Zur Anmeldung",
     "setup": {
-      "title": "nexdiary einrichten",
-      "text": "Das erste Konto betreibt diesen Server: Es lädt die Familie ein und darf jede Einstellung ändern. Die Tagebücher der anderen sieht es nie.",
-      "code": "Einrichtungscode",
-      "codeHint": "Er steht im Log des Servers (docker logs nexdiary), oder NEXDIARY_SETUP_TOKEN setzen.",
       "submit": "Konto anlegen"
     },
     "login": {
       "title": "Anmelden",
       "text": "Willkommen zurück bei nexdiary.",
       "submit": "Anmelden",
-      "passwordOff": "Die Anmeldung mit Passwort ist hier abgeschaltet. Nur der Betreiber kann es noch.",
-      "passkey": "Mit Passkey anmelden",
-      "forgot": "Passwort vergessen?"
+      "passwordOff": "Die Anmeldung mit Passwort ist hier abgeschaltet. Nur der Betreiber kann es noch."
     },
     "code": {
       "title": "Zweiter Faktor",
       "text": "Der Code aus deiner App oder ein Wiederherstellungscode.",
       "label": "Code aus der App",
-      "hint": "Sechs Ziffern. Oder einer deiner Wiederherstellungscodes.",
-      "back": "Mit dem Passwort neu anfangen",
-      "textPasskey": "Melde dich mit deinem Passkey an oder gib einen Wiederherstellungscode ein.",
-      "recoveryLabel": "Wiederherstellungscode"
+      "back": "Mit dem Passwort neu anfangen"
     },
     "invite": {
       "title": "Einladung",
@@ -686,16 +669,13 @@
       "invalidText": "Diese Einladung gilt nicht mehr: Sie ist benutzt, abgelaufen oder zurückgezogen. Frag nach einer neuen.",
       "noWay": "Die Anmeldung mit Passwort ist abgeschaltet und kein Anmeldeanbieter eingerichtet. Frag den Betreiber.",
       "haveAccount": "Dieser Link ist für ein neues Konto. Du bist schon als {{name}} angemeldet und brauchst ihn nicht.",
-      "toApp": "Zu nexdiary"
-    },
-    "remember": {
-      "label": "Auf diesem Gerät angemeldet bleiben",
-      "hint": "Bis du 30 Tage nicht hier warst. Gut fürs eigene Handy, nicht für fremde Geräte."
+      "toApp": "Zu nexdiary",
+      "expiredTitle": "Einladung abgelaufen",
+      "expiredText": "Diese Einladung ist abgelaufen. Frag nach einer neuen."
     },
     "setup2fa": {
       "title": "Zweiten Faktor einrichten",
       "text": "Der Betreiber verlangt einen zweiten Faktor für jedes Konto, das sich mit Passwort anmeldet. Richte ihn ein, um weiterzumachen.",
-      "scan": "Scanne den Code mit einer Authenticator-App oder tippe den Schlüssel ein. Dann den Code, den die App zeigt.",
       "passkeyLater": "Lieber ohne App? Einen Passkey kannst du danach unter Mein Konto → Sicherheit anlegen.",
       "leave": "Abmelden"
     },
@@ -704,23 +684,15 @@
       "text": "Jeder meldet dich einmal an, wenn das Handy nicht zur Hand ist. Sie werden nur jetzt gezeigt: Bewahre sie getrennt vom Handy auf.",
       "done": "Ich habe sie, weiter"
     },
-    "forgot": {
-      "title": "Passwort vergessen",
-      "text": "Gib deinen Namen oder deine Mailadresse ein. Gibt es dazu ein Konto mit einer Mailadresse, schicken wir einen Link, mit dem du ein neues Passwort wählst.",
-      "label": "Name oder Mailadresse",
-      "submit": "Link schicken",
-      "sent": "Wenn es dazu ein Konto gibt, ist ein Link unterwegs. Er gilt einmal und 24 Stunden."
-    },
     "reset": {
-      "title": "Neues Passwort",
       "text": "Wähle ein neues Passwort für {{name}}. Danach melden sich alle Geräte neu an. Dein zweiter Faktor bleibt.",
-      "password": "Neues Passwort",
-      "again": "Noch einmal",
       "submit": "Passwort speichern",
       "invalidTitle": "Link nicht gültig",
       "invalidText": "Dieser Link gilt nicht mehr: Er ist benutzt oder abgelaufen. Frag nach einem neuen, oder tippe bei der Anmeldung auf „Passwort vergessen?“.",
       "doneTitle": "Passwort gespeichert",
-      "doneText": "Du kannst dich jetzt mit dem neuen Passwort anmelden."
+      "doneText": "Du kannst dich jetzt mit dem neuen Passwort anmelden.",
+      "expiredTitle": "Link abgelaufen",
+      "expiredText": "Dieser Link ist abgelaufen. Frag nach einem neuen, oder tippe bei der Anmeldung auf „Passwort vergessen?“."
     }
   },
   "whatsNew": {
@@ -764,28 +736,16 @@
   "me": {
     "profile": {
       "text": "So sehen dich die anderen in der Familie, wenn du einen Tag mit ihnen teilst.",
-      "displayName": "Anzeigename",
-      "displayHint": "Leer zeigt deinen Benutzernamen {{name}}.",
-      "displayHintPassword": "Leer zeigt deinen Benutzernamen {{name}}; mit ihm meldest du dich weiter an.",
-      "displaySaved": "Anzeigename gespeichert.",
-      "name": "Name",
-      "role": "Rolle",
-      "email": "E-Mail",
-      "upload": "Bild hochladen",
-      "change": "Anderes Bild",
-      "remove": "Entfernen",
       "saved": "Bild gespeichert.",
       "removed": "Bild entfernt.",
-      "hint": "Ein Foto vom Handy oder von der Kamera. Es wird quadratisch zugeschnitten, und von der Datei bleibt nur das Bild: kein Ort, kein Gerät."
+      "hint": "Ein Foto vom Handy oder von der Kamera. Es wird quadratisch zugeschnitten, und von der Datei bleibt nur das Bild: kein Ort, kein Gerät.",
+      "done": "Gespeichert.",
+      "emailTaken": "Die Adresse ist übernommen."
     },
     "password": {
-      "title": "Passwort",
-      "text": "Mindestens 12 Zeichen.",
-      "current": "Jetziges Passwort",
-      "new": "Neues Passwort",
-      "again": "Noch einmal",
       "submit": "Passwort ändern",
-      "done": "Passwort geändert. Alle anderen Geräte sind abgemeldet."
+      "done": "Passwort geändert. Alle anderen Geräte sind abgemeldet.",
+      "changedAt": "Zuletzt geändert: {{when}}"
     },
     "oidc": {
       "linkedNow": "Dein Konto ist jetzt mit {{name}} verknüpft."
@@ -857,33 +817,16 @@
       "saved": "Gespeichert."
     },
     "devices": {
-      "title": "Angemeldete Geräte",
-      "text": "Wo du gerade angemeldet bist. Eine Anmeldung läuft nach 30 Tagen ohne Nutzung von selbst ab.",
-      "notify": "Bei einer neuen Anmeldung Bescheid geben",
-      "notifyHint": "Per Push auf deine Geräte und per Mail: welches Gerät, welcher Browser, ungefähr von wo. Warst du es nicht, meldest du es mit einem Tipp ab.",
-      "here": "dieses Gerät",
       "meta": "{{where}} · zuletzt {{when}}",
-      "signOut": "Abmelden",
-      "ended": "{{name}} ist abgemeldet.",
-      "endedAll": "Alle anderen Geräte sind abgemeldet.",
-      "everywhereElse": "Überall sonst abmelden"
+      "endedAll": "Alle anderen Geräte sind abgemeldet."
     },
     "justNow": "gerade eben",
     "passkeys": {
-      "title": "Passkeys",
-      "text": "Anmelden mit Fingerabdruck, Gesicht oder der PIN des Geräts, ohne Passwort und ohne Code. Ein Passkey zählt selbst als zwei Faktoren und lässt sich nicht abfischen.",
-      "add": "Passkey anlegen",
-      "create": "Anlegen",
       "how": "Gleich fragt der Browser nach Fingerabdruck, Gesicht oder PIN. Der Passkey bleibt auf dem Gerät oder in deinem Schlüsselbund.",
-      "name": "Name",
       "meta": "angelegt {{since}} · zuletzt {{used}}",
       "never": "noch nie",
       "remove": "Passkey {{name}} entfernen",
-      "removeTitle": "Passkey {{name}} entfernen?",
       "removeText": "Mit diesem Passkey kommt danach niemand mehr herein. Lösche ihn auch auf dem Gerät, wenn du ihn nicht mehr brauchst.",
-      "removeButton": "Entfernen",
-      "removed": "Passkey entfernt.",
-      "added": "Passkey angelegt.",
       "unavailable": "Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.",
       "noAddressOperator": "Trag zuerst die öffentliche Adresse ein (<settings>Einstellungen → Anmeldung</settings>).",
       "noAddressMember": "Dein Betreiber muss erst die öffentliche Adresse eintragen."
@@ -895,44 +838,15 @@
     }
   },
   "twofactor": {
-    "title": "Zweiter Faktor",
-    "lead": "Neben dem Passwort ein Code aus einer App auf dem Handy. Wiederherstellungscodes auf Papier bringen dich hinein, wenn das Handy weg ist.",
-    "off": "Aus.",
-    "on_one": "An. Noch {{count}} Wiederherstellungscode.",
-    "on_other": "An. Noch {{count}} Wiederherstellungscodes.",
-    "enable": "Einrichten",
-    "scan": "Scanne diesen Code mit der App oder tippe den Schlüssel darunter ein. Dann gib den Code ein, den die App zeigt, und dein Passwort.",
     "qr": "QR-Code für die Authenticator-App",
-    "code": "Code aus der App",
-    "passwordHint": "Zeigt, dass du selbst an der Tastatur sitzt.",
     "confirm": "Einschalten",
     "codesLead": "Jeder Code meldet dich einmal an, wenn das Handy nicht zur Hand ist. Sie werden nur jetzt gezeigt.",
     "codesDownload": "Als Datei speichern",
     "codesDone": "Ich habe sie",
-    "renew": "Neue Wiederherstellungscodes",
     "renewText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib dein Passwort ein, um neue zu erzeugen.",
-    "disable": "Ausschalten",
     "disableText": "Danach meldet dich das Passwort allein an. Gib es ein, um den zweiten Faktor auszuschalten.",
     "lowCodes": "Nur noch wenige Wiederherstellungscodes. Erzeuge neue, solange du dich noch anmelden kannst.",
-    "scanNoPassword": "Scanne diesen Code mit der App oder tippe den Schlüssel darunter ein. Dann gib den Code ein, den die App zeigt.",
-    "required": "Ausschalten geht nicht: Der Betreiber verlangt ihn für alle.",
-    "codesLeft_one": "Noch {{count}} Wiederherstellungscode.",
-    "codesLeft_other": "Noch {{count}} Wiederherstellungscodes."
-  },
-  "invite": {
-    "valid": "Gültig für",
-    "days_one": "{{count}} Tag",
-    "days_other": "{{count}} Tage",
-    "email": "Mailadresse (freiwillig)",
-    "noMail": "Ohne Mailserver verschickt nexdiary nichts: Kopiere den Link und gib ihn selbst weiter.",
-    "send": "Link per Mail schicken",
-    "create": "Einladungslink erstellen",
-    "copy": "Einladungslink",
-    "sent": "An {{email}} geschickt.",
-    "once": "Der Link gilt einmal. Er wird nur jetzt gezeigt.",
-    "until": "gilt bis {{when}}",
-    "withdraw": "Zurückziehen",
-    "noEmail": "Einladungslink ohne Adresse"
+    "required": "Ausschalten geht nicht: Der Betreiber verlangt ihn für alle."
   },
   "apiTokens": {
     "title": "API-Token",
@@ -974,63 +888,8 @@
     "aiAllowed": "KI erlaubt",
     "immichAllowed": "Immich erlaubt",
     "permissionsHint": "Einzelne Konten lassen sich von der KI oder von Immich ausnehmen.",
-    "accounts": "Konten",
     "accountsHint": "Wer in eurer Familie nexdiary nutzt. Als Betreiber verwaltest du Konten, aber du siehst keine Einträge: Jedes Tagebuch gehört nur seinem Menschen.",
-    "invite": "Jemanden einladen",
-    "inviteText": "Wer dem Link folgt, legt sich ein eigenes Konto an. Ohne Mailserver kopierst du den Link und gibst ihn selbst weiter.",
-    "signInBy": {
-      "password": "Passwort",
-      "oidc": "über den Anbieter"
-    },
-    "withTwoFactor": "zweiter Faktor an",
-    "locked": "eine Weile gesperrt",
-    "blocked": "gesperrt",
-    "makeOperator": "Zum Betreiber machen",
-    "makeMember": "Zum Mitglied machen",
-    "newPassword": "Link zum Zurücksetzen schicken",
-    "givePassword": "Link für ein Passwort schicken",
-    "resetTwoFactor": "Zweiten Faktor entfernen",
-    "signOutEverywhere": "Überall abmelden",
-    "block": "Sperren",
-    "unblock": "Entsperren",
-    "deleteAccount": "Konto löschen",
-    "more": "Mehr für {{name}}",
     "confirm": {
-      "role": {
-        "title": "Rolle von {{name}} ändern?",
-        "button": "Rolle ändern"
-      },
-      "promote": {
-        "text": "{{name}} darf dann jede Einstellung dieses Servers ändern. Die Tagebücher der anderen sieht auch ein Betreiber nie."
-      },
-      "demote": {
-        "text": "{{name}} wird Mitglied und kommt nicht mehr an die Einstellungen des Servers."
-      },
-      "delete": {
-        "title": "{{name}} löschen?",
-        "text": "Das Konto wird mit allem gelöscht, was dazugehört, und lässt sich nicht zurückholen.",
-        "button": "Konto löschen"
-      },
-      "reset": {
-        "title": "Zweiten Faktor von {{name}} entfernen?",
-        "text": "Für ein verlorenes Handy: Code aus der App, Passkeys und Wiederherstellungscodes gehen weg, alle Geräte werden abgemeldet, und die Person bekommt Bescheid. Bei der nächsten Anmeldung richtet sie den zweiten Faktor neu ein.",
-        "button": "Entfernen"
-      },
-      "signout": {
-        "title": "{{name}} überall abmelden?",
-        "text": "Jedes Gerät des Kontos muss sich neu anmelden.",
-        "button": "Abmelden"
-      },
-      "block": {
-        "title": "{{name}} sperren?",
-        "text": "{{name}} kommt danach nicht mehr herein, offene Sitzungen enden sofort. Entsperren geht jederzeit.",
-        "button": "Sperren"
-      },
-      "unblock": {
-        "title": "{{name}} entsperren?",
-        "text": "{{name}} kann sich danach wieder anmelden, mit dem eigenen Passwort oder über den Anmeldeanbieter.",
-        "button": "Entsperren"
-      },
       "backup_restore": {
         "title": "Diese Sicherung wiederherstellen?",
         "text": "Der jetzige Stand wird vorher gesichert. nexdiary startet neu, alle melden sich neu an.",
@@ -1055,23 +914,10 @@
         "title": "Zweiten Faktor nicht mehr verlangen?",
         "text": "Dann reicht wieder ein Passwort, um ein Tagebuch zu lesen. Wer schon einen zweiten Faktor hat, behält ihn.",
         "button": "Nicht mehr verlangen"
-      },
-      "link": {
-        "title": "{{name}} einen Link zum Zurücksetzen schicken?",
-        "text": "Die Person wählt ihr Passwort selbst. Der Link geht per Mail an ihre Adresse, wenn Mail eingerichtet ist, sonst bekommst du ihn einmal zum Weitergeben. Der zweite Faktor bleibt.",
-        "button": "Link schicken"
-      },
-      "unlinkProvider": {
-        "title": "Verknüpfung von {{name}} mit {{provider}} lösen?",
-        "text": "{{name}} meldet sich danach nicht mehr über {{provider}} an, bis das Konto sich selbst neu verknüpft. {{name}} bekommt darüber Bescheid.",
-        "button": "Lösen"
       }
     },
     "signin": "Anmeldung",
-    "twoFactorRequired": "Zweiten Faktor verlangen",
-    "twoFactorRequiredHint": "Jedes Konto mit Passwort muss ihn einrichten, bevor es weiterkommt: direkt nach dem Passwort. Konten von einem Anmeldeanbieter bringen dessen eigenen mit. Ein Konto mit Passwort ist ebenfalls nicht betroffen, wenn es über einen Anbieter kommt, bei dem „{{trusts}}“ an ist.",
     "ownSecondFactorFirst": "Richte zuerst deinen eigenen zweiten Faktor ein (Mein Konto, Sicherheit), sonst wärst du der Erste, der nicht mehr weiterkommt. Nicht betroffen ist, wer sich über einen Anbieter anmeldet, bei dem „{{trusts}}“ an ist.",
-    "secretKept": "gespeichert, leer lassen zum Behalten",
     "apiTokens": {
       "title": "API-Token",
       "text": "Konten verbinden nexdiary mit Programmen wie nexdeck. Ein Token liest nur und nie mehr als sein Konto. Ab Werk aus.",
@@ -1086,16 +932,7 @@
     },
     "mail": "Mail",
     "mailHint": "Nur für Einladungen. Ohne Server reicht der Link zum Kopieren.",
-    "smtpHost": "Server",
-    "smtpPort": "Port",
-    "smtpSecurity": "Verschlüsselung",
-    "smtpUser": "Benutzer",
-    "smtpFrom": "Absender",
-    "none": "keine",
     "mailTestTitle": "Ausprobieren",
-    "mailTest": "Testmail an",
-    "send": "Senden",
-    "mailSent": "Die Testmail ist raus.",
     "backups": "Sicherung",
     "backupsHint": "Eine Datei mit allem: Konten, Einstellungen und alles, was ihr schreibt. Eine Sicherung enthält auch die Server-Geheimnisse; bewahre sie wie ein Passwort auf. Wiederherstellen zeigt zuerst einen Probelauf.",
     "schedule": "Automatisch",
@@ -1234,14 +1071,17 @@
       "never": "Noch nie gesichert.",
       "saved": "Hauptschlüssel als Datei gespeichert. Bewahre ihn getrennt von den Sicherungen auf."
     },
-    "linkSent": "Der Link für {{name}} ging an {{email}}. Er gilt einmal und 24 Stunden.",
-    "linkShown": "Der Link für {{name}}, nur jetzt zu sehen, einmal und 24 Stunden gültig. Gib ihn weiter, die Person wählt das Passwort selbst:",
-    "linkLabel": "Link zum Passwort",
-    "unlinkProvider": "Verknüpfung mit {{name}} lösen",
     "providers": {
       "order": "{{name}} verschieben",
       "more": "Mehr"
-    }
+    },
+    "accountsHintTitle": "Was du als Betreiber siehst",
+    "removeCounts": "Damit gehen {{pages}} und {{photos}} verloren.",
+    "removePages_one": "{{count}} Tagebuchseite",
+    "removePages_other": "{{count}} Tagebuchseiten",
+    "removePhotos_one": "{{count}} Foto",
+    "removePhotos_other": "{{count}} Fotos",
+    "twoFactorExempt": "Konten von einem Anmeldeanbieter bringen dessen eigenen mit. Ein Konto mit Passwort ist ebenfalls nicht betroffen, wenn es über einen Anbieter kommt, bei dem „{{trusts}}“ an ist."
   },
   "editor": {
     "tools": "Formatieren",
@@ -1554,9 +1394,7 @@
     "ai_not_allowed": "Dein Betreiber hat die KI für dein Konto nicht freigegeben.",
     "immich_not_allowed": "Dein Betreiber hat Immich für dein Konto nicht freigegeben.",
     "note_unreadable": "Diese Notiz ist in der Datenbank beschädigt und lässt sich nur noch löschen.",
-    "account_blocked": "Dieses Konto ist gesperrt.",
     "account_locked": "Zu viele falsche Versuche. Das Konto wartet eine Viertelstunde.",
-    "already_set_up": "nexdiary ist schon eingerichtet.",
     "api_off": "Der Betreiber hat API-Token nicht eingeschaltet.",
     "avatar_not_a_picture": "Das ist kein Bild, das nexdiary annimmt (JPEG, PNG, WebP, GIF, HEIC oder AVIF).",
     "avatar_too_large": "Das Bild ist zu groß, höchstens {{max_mb}} MB.",
@@ -1578,26 +1416,19 @@
     "day_changed": "Dieser Tag wurde inzwischen auf einem anderen Gerät geändert.",
     "day_unreadable": "Dieser Tag ist in der Datenbank beschädigt und lässt sich nur noch löschen.",
     "display_name_invalid": "Ein Anzeigename darf keine Steuer- oder unsichtbaren Zeichen enthalten.",
-    "display_name_taken": "Ein anderes Konto heißt schon so.",
     "display_name_too_long": "Der Anzeigename ist zu lang, höchstens 80 Zeichen.",
     "duration_not_allowed": "Diese Dauer geht hier nicht.",
     "empty": "Die Datei ist leer.",
     "internal_error": "Auf dem Server ist etwas schiefgegangen.",
-    "invalid_account_name": "Ein Anmeldename hat 2 bis 64 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Bindestrich oder Unterstrich, keine Leerzeichen.",
-    "invalid_days": "Bitte eine der angebotenen Laufzeiten wählen.",
-    "invalid_email": "Das ist keine Mailadresse.",
     "invalid_input": "Die Eingabe ist nicht gültig.",
     "invalid_role": "Unbekannte Rolle.",
     "invalid_url": "Eine Adresse wie https://diary.example.com angeben.",
-    "invite_invalid": "Diese Einladung gilt nicht mehr.",
     "issuer_invalid": "Das ist kein OpenID-Connect-Anbieter.",
     "issuer_unreachable": "Unter dieser Adresse ist der Anbieter nicht erreichbar.",
     "locale_unusable": "Diese Sprachdatei lässt sich nicht verwenden.",
     "log_level_from_environment": "Die Stufe ist in der Umgebung festgelegt (NEXDIARY_LOG_LEVEL).",
     "mail_failed": "Der Mailserver hat die Mail nicht angenommen.",
     "mail_off": "Es ist kein Mailserver eingetragen.",
-    "name_missing": "Gib einen Namen an.",
-    "name_taken": "Dieser Name ist vergeben.",
     "network": "Der Server ist nicht erreichbar.",
     "not_found": "Nicht gefunden, oder für dich nicht offen.",
     "note_empty": "Eine Notiz braucht einen Text.",
@@ -1613,10 +1444,8 @@
     "order_mismatch": "Die Reihenfolge passt nicht mehr. Lade die Seite neu.",
     "origin_refused": "Die API ist für Programme, nicht für Webseiten.",
     "own_second_factor_first": "Richte zuerst deinen eigenen zweiten Faktor ein, auf deiner Kontoseite.",
-    "password_login_off": "Die Anmeldung mit Passwort ist abgeschaltet.",
     "password_mismatch": "Die beiden neuen Passwörter sind nicht gleich.",
     "password_missing": "Gib das Passwort an.",
-    "password_too_short": "Das Passwort ist zu kurz, mindestens 12 Zeichen.",
     "photo_not_a_picture": "Das ist kein Foto, das nexdiary annimmt (JPEG, PNG, WebP, HEIC oder AVIF).",
     "photo_too_large": "Das Foto ist zu groß, höchstens {{max_mb}} MB.",
     "prompt_too_long": "Die Frage ist zu lang (höchstens {{max}} Zeichen).",
@@ -1630,7 +1459,6 @@
     "second_factor_setup_required": "Richte zuerst deinen zweiten Faktor ein.",
     "second_factor_unavailable": "Der zweite Faktor lässt sich auf dieser Installation nicht prüfen. Bitte den Betreiber, ihn zurückzusetzen.",
     "secret_required": "Bitte das Client-Geheimnis eintragen.",
-    "setup_code_wrong": "Der Einrichtungscode stimmt nicht. Er steht im Log des Servers.",
     "sign_in_required": "Bitte erst anmelden.",
     "slow_down": "Zu viele Anfragen mit diesem Token. Eine Minute warten.",
     "slow_down_writing": "Gerade kommt zu viel auf einmal. Warte eine Minute und versuch es dann noch einmal.",
@@ -1641,16 +1469,13 @@
     "title_too_long": "Die Überschrift ist zu lang (höchstens {{max}} Zeichen).",
     "token_invalid": "Kein gültiges API-Token.",
     "too_large": "Die Datei ist größer als erlaubt, höchstens {{max_mb}} MB.",
-    "too_many_attempts": "Zu viele Versuche. Kurz warten und noch einmal.",
     "too_many_notes": "An diesem Tag stehen schon {{max}} Notizen. Mehr gehen nicht.",
     "too_many_photos": "An diesem Tag stehen schon {{max}} Fotos. Mehr gehen nicht.",
     "too_many_tags": "Höchstens {{max}} Tags je Tag.",
     "too_many_tokens": "Ein Konto hat höchstens 20 Token.",
     "too_many_uploads": "Zu viele Fotos in kurzer Zeit. Warte eine Minute.",
     "too_many_values": "Höchstens {{max}} Werte.",
-    "totp_code_wrong": "Der Code stimmt nicht. Ein Code aus der App: Uhrzeit auf dem Handy prüfen. Ein Wiederherstellungscode gilt nur einmal.",
     "totp_enabled": "Der zweite Faktor ist schon an.",
-    "totp_enrolment_expired": "Das Einrichten hat zu lange gedauert. Fang neu an.",
     "totp_not_enabled": "Der zweite Faktor ist nicht an.",
     "unknown_language": "Diese Sprache hat nexdiary nicht.",
     "upload_id_invalid": "Das Foto konnte nicht sicher hochgeladen werden. Versuch es noch einmal.",
@@ -1662,8 +1487,6 @@
     "value_name_too_long": "Der Name ist zu lang (höchstens {{max}} Zeichen).",
     "value_out_of_range": "Ein Wert geht von 1 bis 10.",
     "value_unknown": "Diesen Wert gibt es nicht mehr. Lade die Seite neu.",
-    "wrong_credentials": "Name oder Passwort stimmt nicht.",
-    "wrong_password": "Das Passwort stimmt nicht.",
     "person_unknown": "Diese Person gibt es hier nicht.",
     "too_many_people": "Mit so vielen auf einmal geht das nicht.",
     "cover_other_day": "Als Titelbild geht nur ein Foto von diesem Tag.",
@@ -1745,24 +1568,16 @@
     "push_too_many_hosts": "Höchstens {{max}} weitere Push-Dienste.",
     "push_too_often": "Zu viel auf einmal. Warte eine Minute.",
     "bad_reminder": "Diesen Wert bietet nexdiary nicht an.",
-    "second_factor_required": "Der Betreiber verlangt einen zweiten Faktor. Den letzten kannst du nicht ausschalten.",
     "second_factor_wrong": "Der zweite Faktor stimmt nicht.",
-    "sign_in_again": "Melde dich noch einmal über den Anbieter an und versuche es dann gleich.",
     "this_session": "Hier meldest du dich mit „Abmelden“ ab.",
     "not_in_setup": "Da ist nichts mehr zu bestätigen. Lade die Seite neu.",
-    "passkey_expired": "Das hat zu lange gedauert. Fang noch einmal an.",
-    "passkey_invalid": "Die Antwort des Browsers passt nicht. Versuche es noch einmal.",
-    "passkey_exists": "Diesen Passkey gibt es hier schon.",
     "passkey_refused": "Der Passkey wurde nicht angenommen.",
     "passkey_none": "Dieses Konto hat keinen Passkey.",
     "passkeys_need_https": "Passkeys gehen nur, wenn nexdiary über https erreichbar ist (oder über localhost).",
-    "too_many_passkeys": "Mehr als zehn Passkeys je Konto gehen nicht.",
     "passkey_cancelled": "Abgebrochen. Der Browser hat keinen Passkey bekommen.",
     "passkey_unsupported": "Dieser Browser kann hier keine Passkeys.",
     "immich_tls": "Das Zertifikat deines Immich ist nicht vertrauenswürdig (etwa selbst ausgestellt). Nimm im Heimnetz http, oder gib Immich ein gültiges Zertifikat.",
-    "reset_invalid": "Dieser Link gilt nicht mehr.",
     "reset_off": "Das ist auf diesem Server nicht eingerichtet. Frag den Betreiber.",
-    "use_account_page": "Dein eigenes Passwort änderst du unter Mein Konto.",
     "ai_auto_off": "Dein Betreiber hat das automatische Ausformulieren nicht erlaubt.",
     "autowrite_unconfirmed": "Zum Einschalten gehört die Bestätigung, wohin die Notizen gehen.",
     "bad_autowrite": "Diesen Wert bietet nexdiary nicht an.",
@@ -1791,7 +1606,8 @@
     "short_only_today": "Nur kurz geht nur für heute.",
     "day_written": "Für diesen Tag steht schon eine Seite.",
     "short_day_not_empty": "Für heute gibt es schon Notizen oder einen Entwurf. Schreib den Tag lieber auf.",
-    "family_answered": "Du hast diese Frage schon beantwortet. Eine Antwort bleibt, wie sie ist."
+    "family_answered": "Du hast diese Frage schon beantwortet. Eine Antwort bleibt, wie sie ist.",
+    "login_missing": "Gib deinen Benutzernamen oder deine E-Mail ein."
   },
   "entry": {
     "back": "← Tagebuch",
@@ -2196,5 +2012,9 @@
       "noFfmpeg": "Auf diesem Server fehlt ffmpeg. Videos und Sprachaufnahmen gehen deshalb nicht, PDFs und Links schon. Im Abbild von nexdiary ist ffmpeg dabei.",
       "invalid": "Video 1 bis 4000 MB, Aufnahme oder PDF 1 bis 1000 MB, Speicher 0 bis 10000 GB (0 heißt ohne Grenze)."
     }
+  },
+  "emailLink": {
+    "title": "Neue Adresse bestätigen",
+    "submit": "Bestätigen"
   }
 }
