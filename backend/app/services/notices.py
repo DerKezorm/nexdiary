@@ -5,9 +5,9 @@ New is a browser without the device cookie of this account (``security.devices_o
 first sign-in of an account (there is no other device to warn), nor when the person switched it off
 (``profile.notify_login``, on from the start).
 
-The notice names the device and the browser as its user agent says, the network it came from (the address cut to its
-network, no lookup of places anywhere), and the time in the person's zone. Its link leads to the own account,
-Security. Sent in the background: a slow push service or mail server never holds the sign-in up.
+The notice names the browser on its system as its user agent says ("Firefox on Linux", the words of the shared account
+module) and the time in the person's zone, never where it came from: no address and no network. Its link leads to the
+own account, Security. Sent in the background: a slow push service or mail server never holds the sign-in up.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from typing import Any
 
 from .. import clock
 from ..models import Account
+from ..vendor.nexkonten.sessions import describe_browser
 from . import diary, mailer, push
 
 logger = logging.getLogger("nexdiary.notices")
@@ -49,7 +50,7 @@ MONTHS = {
 TEXTS = {
     "de": {
         "title": "Neue Anmeldung bei nexdiary",
-        "body": "{device}, {when}, {where}. Warst du das nicht? Tippe hier.",
+        "body": "{device}, {when}. Warst du das nicht? Tippe hier.",
         "on": "{browser} unter {system}",
         "network": "Netz {network}",
         "own": "eigenes Netz {network}",
@@ -59,7 +60,7 @@ TEXTS = {
     },
     "en": {
         "title": "New sign-in to nexdiary",
-        "body": "{device}, {when}, {where}. Not you? Tap here.",
+        "body": "{device}, {when}. Not you? Tap here.",
         "on": "{browser} on {system}",
         "network": "network {network}",
         "own": "own network {network}",
@@ -209,8 +210,8 @@ def _send(account_id: int, address: str, agent: str, moment: datetime) -> None:
         def for_lang(lang: str) -> push.Message:
             chosen = language_of(lang or account.language)
             words = TEXTS[chosen]
-            body = words["body"].format(device=device_name(agent, chosen), when=when_of(moment, account, chosen),
-                                        where=network_of(address, chosen))
+            # Browser on its system and the moment, as the mail says it; never the network (decided 26.11.2026).
+            body = words["body"].format(device=describe_browser(agent, chosen), when=when_of(moment, account, chosen))
             return push.Message(title=words["title"], body=body, url=SECURITY_PATH, desk=SECURITY_PATH, tag=TAG,
                                 urgency="high")
 

@@ -78,7 +78,8 @@ und `npm run build` sauber.
   (oidc 1.1.2).
 - Mail „Neue Anmeldung“ (post 1.0.0): Browser auf System und Uhrzeit in der Zone der Person (`profile.timezone`),
   Knopf „Angemeldete Geräte ansehen“ zu `<öffentliche Adresse>/einstellungen/sicherheit` (ohne öffentliche Adresse
-  kein Knopf), nie eine Netzadresse (`kontenpost.letter_of`). Der Web-Push nennt weiter Netz und Uhrzeit wie 0.12.0.
+  kein Knopf), nie eine Netzadresse (`kontenpost.letter_of`). Der Web-Push sagt dasselbe (Browser auf System und Uhrzeit, kein
+  Netz mehr; Entscheidung 26.11.2026).
 
 ## 0a. Das Wichtigste für den Umbau-Agenten (Plan)
 
