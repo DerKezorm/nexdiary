@@ -376,6 +376,7 @@
     "done": "Done"
   },
   "settings": {
+    "things": "entries",
     "family": {
       "title": "Family question",
       "text": "One question a day for the whole family, for every age.",
@@ -973,23 +974,6 @@
     "languageCode": "Language code",
     "upload": "Upload a language",
     "languageAdded": "Language added. It appears under My account, Profile.",
-    "log": "Log",
-    "logHint": "What the server did. Without the content of entries.",
-    "level": "Level",
-    "allLevels": "All levels",
-    "logSearch": "Contains …",
-    "refresh": "Refresh",
-    "logEmpty": "Nothing in the log.",
-    "detail": "Detail",
-    "levels": {
-      "quiet": "Quiet",
-      "normal": "Normal",
-      "detailed": "Detailed (1 hour)",
-      "trace": "Everything (1 hour)"
-    },
-    "logClear": "Clear",
-    "logClearText": "Every line goes. New ones come as before.",
-    "logUntil": "Back to normal at {{time}}.",
     "checkNewer": "This backup comes from a newer version of nexdiary. Update nexdiary first, then restore.",
     "storage": "Storage per person",
     "storageHint": "How much each person may use for photos and drafts. 0 means no limit.",

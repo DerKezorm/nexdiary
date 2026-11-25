@@ -4,7 +4,7 @@
  * languages and the log; sign-in is `SignInCards.tsx`. Everything here is the server's; it applies to all. The operator
  * manages accounts and never sees what is written in them.
  */
-import { Database, Download, HardDrive, Languages, Mail, Plug, RotateCcw, ScrollText, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { Database, Download, HardDrive, Languages, Mail, Plug, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -535,99 +535,3 @@ export function LanguagesCard() {
   )
 }
 
-type LogLine = { time: string; level: string; logger: string; message: string }
-type LogMode = { mode: string; until: string | null; fixed_by_env: boolean; modes: string[] }
-
-export function LogCard() {
-  const { t } = useTranslation()
-  const [lines, setLines] = useState<LogLine[] | null>(null)
-  const [level, setLevel] = useState('')
-  const [words, setWords] = useState('')
-  const [mode, setMode] = useState<LogMode | null>(null)
-  const [clearing, setClearing] = useState(false)
-  const action = useAction()
-  const load = useCallback(() => {
-    api<LogLine[]>('/api/logs', { query: { level: level || undefined, search: words.trim() || undefined, limit: 300 } }).then(setLines, () => undefined)
-  }, [level, words])
-  useEffect(() => {
-    const timer = window.setTimeout(load, 250)
-    return () => window.clearTimeout(timer)
-  }, [load])
-  useEffect(() => {
-    api<LogMode>('/api/logs/level').then(setMode, () => undefined)
-  }, [])
-  const tone = (line: LogLine) => (line.level === 'ERROR' || line.level === 'CRITICAL' ? 'text-bad' : line.level === 'WARNING' ? 'text-warn' : '')
-  return (
-    <Card id="log" icon={ScrollText} title={t('server.log')} text={t('server.logHint')}>
-      <div className="flex flex-wrap items-end gap-2">
-        <Select
-          label={t('server.level')}
-          value={level}
-          onChange={setLevel}
-          options={[
-            { value: '', label: t('server.allLevels') },
-            { value: 'INFO', label: 'INFO' },
-            { value: 'WARNING', label: 'WARNING' },
-            { value: 'ERROR', label: 'ERROR' },
-          ]}
-          className="w-40"
-        />
-        <Input label={t('server.logSearch')} value={words} onChange={setWords} className="min-w-40 flex-1" />
-        <Button onClick={load}>{t('server.refresh')}</Button>
-      </div>
-      <div className="max-h-[28rem] overflow-auto rounded-xl border border-line font-mono text-xs" role="log">
-        {lines?.length === 0 && <p className="px-4 py-2.5 text-muted">{t('server.logEmpty')}</p>}
-        {lines?.map((line, index) => (
-          <div key={index} className={'flex gap-4 border-b border-line px-4 py-2 break-words whitespace-pre-wrap last:border-b-0 ' + tone(line)}>
-            <span className="w-36 shrink-0 text-muted">{line.time}</span>
-            <span className="min-w-0">
-              {line.level} <span className="text-muted">{line.logger}</span> {line.message}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-end gap-2">
-        {mode && (
-          <label className="block text-sm">
-            <span className="font-semibold">{t('server.detail')}</span>
-            <select
-              className="mt-1 block h-11 w-56 rounded-xl border border-line bg-sheet px-3 text-ink"
-              value={mode.mode}
-              disabled={mode.fixed_by_env}
-              onChange={(e) => void action.run(async () => setMode(await api<LogMode>('/api/logs/level', { method: 'PUT', body: { mode: e.target.value, minutes: e.target.value === 'detailed' || e.target.value === 'trace' ? 60 : 0 } })))}
-            >
-              {mode.modes.map((value) => (
-                <option key={value} value={value}>
-                  {t(`server.levels.${value}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <a href="/api/logs/download" className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink-2 hover:bg-sheet-2">
-          <Download size={16} />
-          {t('server.download')}
-        </a>
-        <Button onClick={() => setClearing(true)}>
-          <Trash2 size={15} /> {t('server.logClear')}
-        </Button>
-      </div>
-      {mode?.until && <p className="text-xs text-muted">{t('server.logUntil', { time: new Date(mode.until).toLocaleTimeString() })}</p>}
-      <Feedback problem={action.problem} done={action.done} />
-      {clearing && (
-        <Confirm
-          title={t('server.logClear')}
-          text={t('server.logClearText')}
-          confirm={t('server.logClear')}
-          danger
-          onCancel={() => setClearing(false)}
-          onConfirm={async () => {
-            await api('/api/logs', { method: 'DELETE' })
-            setClearing(false)
-            setLines([])
-          }}
-        />
-      )}
-    </Card>
-  )
-}

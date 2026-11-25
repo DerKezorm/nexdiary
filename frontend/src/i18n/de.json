@@ -376,6 +376,7 @@
     "done": "Fertig"
   },
   "settings": {
+    "things": "Einträgen",
     "family": {
       "title": "Familienfrage",
       "text": "Eine Frage am Tag für die ganze Familie, für jedes Alter.",
@@ -973,23 +974,6 @@
     "languageCode": "Sprachcode",
     "upload": "Sprache hochladen",
     "languageAdded": "Sprache hinzugefügt. Sie erscheint unter Mein Konto, Profil.",
-    "log": "Log",
-    "logHint": "Was der Server getan hat. Ohne Inhalte von Einträgen.",
-    "level": "Stufe",
-    "allLevels": "Alle Stufen",
-    "logSearch": "Enthält …",
-    "refresh": "Aktualisieren",
-    "logEmpty": "Nichts im Log.",
-    "detail": "Ausführlichkeit",
-    "levels": {
-      "quiet": "Ruhig",
-      "normal": "Normal",
-      "detailed": "Ausführlich (1 Stunde)",
-      "trace": "Alles (1 Stunde)"
-    },
-    "logClear": "Leeren",
-    "logClearText": "Jede Zeile geht. Neue kommen wie bisher.",
-    "logUntil": "Um {{time}} zurück auf normal.",
     "checkNewer": "Diese Sicherung stammt aus einer neueren Version von nexdiary. Erst nexdiary aktualisieren, dann wiederherstellen.",
     "storage": "Speicher je Person",
     "storageHint": "Wie viel jede Person für Fotos und Entwürfe belegen darf. 0 heißt unbegrenzt.",

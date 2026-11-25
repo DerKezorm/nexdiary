@@ -24,8 +24,9 @@ vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ..
 vi.mock('./settings/ReadinessCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ReadinessCard', 'EncryptionCard') }))
 vi.mock('./settings/ServerCards', async (original) => ({
   ...(await original()),
-  ...(await import('../test/cardStubs')).cardStubs('AccountsHintCard', 'ApiTokensCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'MailCard', 'StorageCard'),
+  ...(await import('../test/cardStubs')).cardStubs('AccountsHintCard', 'ApiTokensCard', 'BackupsCard', 'LanguagesCard', 'MailCard', 'StorageCard'),
 }))
+vi.mock('./settings/LogArea', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('LogCard') }))
 vi.mock('./settings/AccountsTab', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AccountsTab') }))
 vi.mock('./settings/SignInCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SignInPart') }))
 vi.mock('./settings/PersonalCards', async (original) => ({
@@ -159,6 +160,9 @@ describe('nothing got lost', () => {
     'AttachmentsCard', 'EncryptionCard', 'BackupsCard', 'LanguagesCard', 'LogCard', 'ApiTokensCard',
     // About
     'AboutArea',
+    // The cards of the profile, named by the kit since ui 1.1.0
+    'profile',
+    'sign-out',
   ]
 
   it('gives every card of before exactly one place', async () => {
@@ -171,7 +175,8 @@ describe('nothing got lost', () => {
     }
     expect(Object.values(seen).flat().sort()).toEqual([...BEFORE].sort())
     expect(seen).toEqual({
-      profil: [],
+      // The profile's own cards come from the kit, which names every card (ui 1.1.0).
+      profil: ['profile', 'sign-out'],
       sicherheit: ['SecurityCard'],
       darstellung: ['LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard'],
       schreiben: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],

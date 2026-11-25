@@ -29,6 +29,7 @@ from .services import logs, settings_service
 from .services.konten_store import KontenStore
 from .vendor import nexkonten
 from .vendor.nexkonten import resets
+from .vendor.nexlog.handlers import _ContextFilter
 
 ROOT_REFUSED = (
     "Run this as the user nexdiary, not as root: files root makes in /data the server could not open any more.\n"
@@ -44,7 +45,7 @@ def _make(db: Session, account: Account, days: int) -> str:
     """The link, with a line in the server's log, appended: the rotating handler belongs to the server's process."""
     handler = logging.FileHandler(logs.log_file(), encoding="utf-8")
     handler.setFormatter(logging.Formatter(logs.LOG_FORMAT, logs.DATE_FORMAT))
-    handler.addFilter(logs._ContextFilter())
+    handler.addFilter(_ContextFilter())
     root = logging.getLogger("nexdiary")
     level = root.level
     root.addHandler(handler)

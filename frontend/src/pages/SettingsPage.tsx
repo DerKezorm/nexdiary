@@ -19,7 +19,8 @@ import { ImmichServerCard } from './settings/ImmichCards'
 import { PushServerCard } from './settings/PushCards'
 import { EncryptionCard, ReadinessCard } from './settings/ReadinessCards'
 import { AccountsTab } from './settings/AccountsTab'
-import { AccountsHintCard, ApiTokensCard, BackupsCard, LanguagesCard, LogCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
+import { AccountsHintCard, ApiTokensCard, BackupsCard, LanguagesCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
+import { LogCard } from './settings/LogArea'
 import { SettingsJump, SettingsNav } from './settings/SettingsNav'
 import { SignInPart } from './settings/SignInCards'
 
@@ -71,6 +72,7 @@ function AreaContent({ area }: { area: AreaSlug }) {
 
 /** One area of the server, for the operator. */
 function ServerArea({ area }: { area: ServerSlug }) {
+  const { t } = useTranslation()
   const server = useServerSettings()
   switch (area) {
     case 'allgemein':
@@ -116,7 +118,7 @@ function ServerArea({ area }: { area: ServerSlug }) {
         </div>
       )
     case 'log':
-      return <LogCard />
+      return <LogCard things={t('settings.things')} />
   }
 }
 
