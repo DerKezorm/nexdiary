@@ -25,7 +25,7 @@ from app.db import SessionLocal
 from app.models import Account, Note, Photo
 from app.services import backups, photos, pictures, vault
 
-from .conftest import MEDIA, make_account, new_client, person
+from .conftest import MEDIA, make_account, new_client, person, purge_now
 
 NOON = datetime(2026, 10, 6, 12, 0, tzinfo=UTC)
 MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"RIFF", b"WEBP", b"Exif", b"ftyp", b"<x:xmpmeta", b"http://ns.adobe.com")
@@ -377,6 +377,7 @@ def test_deleting_an_account_deletes_its_photo_files(client: TestClient, account
 
     answer = client.request("DELETE", f"/api/accounts/{bert.id}", json={"current_password": PASSWORD})
     assert answer.status_code == 204, answer.text
+    purge_now(bert.id)
     assert len(media_files()) == 2 and count_photos() == 1
 
 

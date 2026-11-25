@@ -100,9 +100,9 @@ async def upload(
     if declared is not None and declared.isdigit():
         if int(declared) > limit:
             raise error("attachment_too_large", "The file is too large.", 413, max_mb=limit_mb)
-        allowed = quota.limit_bytes(db)
+        allowed = quota.limit_bytes(db, account.id)
         if allowed is not None and quota.used(db, account.id) + int(declared) > allowed:
-            raise quota.full(db)
+            raise quota.full(db, allowed)
     try:
         with attachments.admitted(account.id), photos.writing(), attachments.work_folder() as work:
             body = work / "in"

@@ -116,10 +116,38 @@ def require_second_factor(on: bool = True) -> None:
         settings_service.save(db, {"two_factor_required": on})
 
 
+def limit_everyone(db: object, gb: float) -> None:
+    """The server's "GB per person" as the way of before saves it (``PUT /api/settings``): the limit of every account
+    and of new ones (since konten 1.1.0 each account has its own)."""
+    from app.services import quota
+
+    settings_service.save(db, {"storage_per_person_gb": gb})  # type: ignore[arg-type]
+    quota.apply_to_everyone(db, quota.default_limit(db))  # type: ignore[arg-type]
+
+
+def purge_now(account_id: int) -> None:
+    """A deleted account at the end of its 30 days (konten 1.1.0): until then it is kept, with everything it holds,
+    for the operator to bring back; then the hourly round removes it for good (``manage.purge_due``)."""
+    from datetime import timedelta
+
+    from app.services.konten_store import KontenStore
+    from app.vendor.nexkonten import manage
+
+    with SessionLocal() as db:
+        row = db.get(Account, account_id)
+        assert row is not None and row.deleted_at is not None, "deleted, and kept for its days"
+        row.deleted_at = row.deleted_at - timedelta(days=manage.DELETE_DAYS + 1)
+        db.commit()
+        assert manage.purge_due(KontenStore(db)) == [account_id]
+
+
 def make_account(name: str, role: str = MEMBER, password: str = PASSWORD) -> Account:
     """An account with a password, straight into the database."""
+    from app.services import quota
+
     with SessionLocal() as db:
-        row = Account(name=name, role=role, password_hash=hash_password(password))
+        # As every new account of the app: the server's "GB per person" as its own limit (konten 1.1.0, plan E24).
+        row = Account(name=name, role=role, password_hash=hash_password(password), storage_limit=quota.default_limit(db))
         db.add(row)
         db.commit()
         db.expunge(row)

@@ -354,7 +354,7 @@ def add(db: Session, account_id: int, dek: bytes, day: str, upload_id: str | Non
     preview = vault.seal(dek, drawn.preview, _aad(account_id, uid, True))
     _write(_path(uid, False), original)
     _write(_path(uid, True), preview)
-    limit = quota.limit_bytes(db)
+    limit = quota.limit_bytes(db, account_id)
     try:
         inserted = db.execute(
             text(
@@ -386,7 +386,7 @@ def add(db: Session, account_id: int, dek: bytes, day: str, upload_id: str | Non
             return _again(db, account_id, found, asset_key, for_text), False
         ensure_open(db, account_id, day)
         if limit is not None and quota.used(db, account_id) + len(original) + len(preview) > limit:
-            raise quota.full(db)
+            raise quota.full(db, limit)
         raise error("too_many_photos", "There are as many photos on this day as there may be.", 409,
                     max=PHOTOS_PER_DAY)
     row = db.execute(select(*_COLUMNS).where(Photo.user_id == account_id, Photo.uid == uid)).one()
@@ -647,5 +647,5 @@ def storage(db: Session, account_id: int) -> dict[str, Any]:
     photo_bytes = db.scalar(select(func.coalesce(func.sum(Photo.size + Photo.preview_size), 0))
                             .where(Photo.user_id == account_id))
     kinds, held = attachments.bytes_by_kind(db, account_id)
-    return {"used": quota.used(db, account_id), "limit": quota.limit_bytes(db), "count": int(count or 0),
+    return {"used": quota.used(db, account_id), "limit": quota.limit_bytes(db, account_id), "count": int(count or 0),
             "by_kind": {"photos": int(photo_bytes or 0), **kinds}, "attachments": held}

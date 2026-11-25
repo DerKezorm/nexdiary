@@ -22,7 +22,7 @@ from app.db import SessionLocal
 from app.models import Account, Day, Draft, Note, Photo
 from app.services import diary, vault
 
-from .conftest import PASSWORD, make_account, new_client, person
+from .conftest import PASSWORD, make_account, new_client, person, purge_now
 from .test_photos import picture
 
 DAY = "2026-10-06"
@@ -252,6 +252,7 @@ def test_deleting_the_account_still_removes_a_locked_day(client: TestClient, ope
         assert lock(own).status_code == 200
     gone = client.request("DELETE", f"/api/accounts/{rita.id}", json={"current_password": PASSWORD})
     assert gone.status_code == 204, gone.text
+    purge_now(rita.id)
     with SessionLocal() as db:
         assert db.scalar(select(text("count(*)")).select_from(Day).where(Day.user_id == rita.id)) == 0
         assert db.scalar(select(text("count(*)")).select_from(Note).where(Note.user_id == rita.id)) == 0

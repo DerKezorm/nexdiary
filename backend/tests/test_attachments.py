@@ -18,10 +18,10 @@ from sqlalchemy import text
 from app import clock
 from app.db import SessionLocal
 from app.models import Account, Attachment
-from app.services import attachments, media_tools, sealed_file, settings_service
+from app.services import attachments, media_tools, sealed_file
 
 from . import media_samples as samples
-from .conftest import MEDIA, new_client
+from .conftest import MEDIA, limit_everyone, new_client
 
 DAY = "2026-10-20"
 
@@ -408,7 +408,7 @@ def test_the_storage_counts_attachments_with_photos_and_holds_at_once(
     from .test_nothing_in_the_clear import photo_with
 
     with SessionLocal() as db:
-        settings_service.save(db, {"storage_per_person_gb": 0})
+        limit_everyone(db, 0)
     data = samples.pdf("Platz")
     before = client.get("/api/photos/storage").json()["used"]
     first = send(client, data, "pdf").json()
@@ -422,7 +422,7 @@ def test_the_storage_counts_attachments_with_photos_and_holds_at_once(
     # The one place a person has would put the two in a row: here they are meant to meet in the database.
     monkeypatch.setattr(attachments, "admitted", lambda _account: contextlib.nullcontext())
     with SessionLocal() as db:
-        settings_service.save(db, {"storage_per_person_gb": room / (1024**3)})
+        limit_everyone(db, room / (1024**3))
     answers: list[Any] = []
     start = threading.Barrier(2)
 
@@ -451,7 +451,7 @@ def test_the_storage_counts_attachments_with_photos_and_holds_at_once(
 def test_a_declared_body_that_cannot_fit_the_storage_is_refused_before_it_is_read(
         client: TestClient, account: Account) -> None:
     with SessionLocal() as db:
-        settings_service.save(db, {"storage_per_person_gb": 1 / 1024})
+        limit_everyone(db, 1 / 1024)
     refused = send(client, b"%PDF-" + b"z" * (2 * 1024 * 1024), "pdf")
     assert refused.status_code == 409 and refused.json()["detail"]["code"] == "storage_full"
     assert media_files() == []

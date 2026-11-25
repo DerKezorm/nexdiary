@@ -21,7 +21,7 @@ from pypdf import PdfReader
 from app import clock
 from app.services import book, book_art, book_text
 
-from .conftest import DATA_DIR, person
+from .conftest import DATA_DIR, person, purge_now
 
 NOW = datetime(2026, 10, 9, 12, 0, tzinfo=UTC)
 
@@ -561,5 +561,6 @@ def test_deleting_an_account_takes_its_books_at_once(client: TestClient, operato
             jule_id = db.query(Account).filter_by(name="jule").one().id
     answer = client.request("DELETE", f"/api/accounts/{jule_id}", json={"current_password": PASSWORD})
     assert answer.status_code == 204
+    purge_now(jule_id)
     assert job not in book._jobs
     assert list((Path(DATA_DIR) / "books").iterdir()) == []

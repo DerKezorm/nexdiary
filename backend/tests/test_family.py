@@ -22,7 +22,7 @@ from app.db import SessionLocal
 from app.models import Account, FamilyAnswer
 from app.services import family
 
-from .conftest import PASSWORD, make_account, new_client
+from .conftest import PASSWORD, make_account, new_client, purge_now
 
 NOON = datetime(2026, 10, 9, 12, 0, tzinfo=UTC)
 DAY = "2026-10-09"
@@ -180,6 +180,7 @@ def test_a_deleted_account_takes_its_answers_along(client: TestClient, operator:
     tom_id = account_id(tom)
     tom.close()
     assert client.request("DELETE", f"/api/accounts/{tom_id}", json={"current_password": PASSWORD}).status_code == 204
+    purge_now(tom_id)
     assert count(FamilyAnswer) == 0
 
 

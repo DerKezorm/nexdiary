@@ -45,7 +45,7 @@ from ..deps import (
     session_of,
 )
 from ..errors import detail, error
-from ..models import OPERATOR, ROLES, STAGE_CODES, STAGE_FULL, STAGE_SETUP, AuthSession, FormerName, Photo, utcnow
+from ..models import OPERATOR, ROLES, STAGE_CODES, STAGE_FULL, STAGE_SETUP, AuthSession, FormerName, Photo
 from ..models import Account as AccountRow
 from ..models import Day as DayRow
 from ..security import (
@@ -70,6 +70,7 @@ from ..services import (
     locales,
     mailer,
     notices,
+    quota,
     reminders,
     settings_service,
     totp,
@@ -79,7 +80,7 @@ from ..services.konten_store import KontenStore, offered
 from ..services.oidc_store import SqlStore, linked_providers
 from ..vendor import nexkonten
 from ..vendor.nexkonten import login as konten_login
-from ..vendor.nexkonten import profiles
+from ..vendor.nexkonten import manage, profiles
 from ..vendor.nexkonten import sessions as konten_sessions
 from ..vendor.nexkonten import setup as konten_setup
 from ..vendor.nexoidc import providers
@@ -996,8 +997,37 @@ def list_accounts(request: Request, operator: OperatorAccount, db: DbSession) ->
             "email_duplicate": bool(row.email) and row.email.lower() in doubles,
             "pending_email": store._pending(row.id),
             "self": row.id == operator.id,
+            # konten 1.1.0: deleted with the day it goes for good, the storage limit and what it uses.
+            "deleted_at": row.deleted_at.isoformat() if row.deleted_at else None,
+            "purge_at": manage.purge_at(row.deleted_at).isoformat() if row.deleted_at else None,
+            "storage_limit": row.storage_limit,
+            "storage_used": quota.used(db, row.id),
         })
     return out
+
+
+class StorageLimitIn(BaseModel):
+    #: Bytes; None: no limit.
+    limit: int | None = Field(default=None, ge=0)
+    current_password: str = Field(default="", max_length=200)
+
+
+@router.put("/accounts/{account_id}/storage-limit", summary="What an account may keep (bytes; none for no limit)")
+def set_storage_limit(
+    account_id: int, payload: StorageLimitIn, request: Request, operator: OperatorAccount, db: DbSession,
+) -> dict[str, Any]:
+    """The shared module's storage limit per account (konten 1.1.0); it replaces the server's "GB per person". With
+    the operator's password, on the own account too."""
+    confirm_operator(request, db, operator, payload.current_password)
+    row = _row(db, account_id)
+    try:
+        manage.set_storage_limit(KontenStore(db), account_id, payload.limit, actor_id=operator.id,
+                                 actor_confirmed=True)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    db.refresh(row)
+    logger.warning("Storage limit set name=%s limit=%s by=%s", row.name, row.storage_limit, operator.name)
+    return {"storage_limit": row.storage_limit, "storage_used": quota.used(db, row.id)}
 
 
 @router.get("/accounts/{account_id}/remove-counts", summary="What deleting an account takes: how many pages and photos")
@@ -1009,18 +1039,35 @@ def remove_counts(account_id: int, _operator: OperatorAccount, db: DbSession) ->
     return {"pages": int(pages), "photos": int(pictures)}
 
 
-@router.delete("/accounts/{account_id}", status_code=204, summary="Delete an account")
+@router.delete("/accounts/{account_id}", status_code=204, summary="Delete an account (30 days to bring it back)")
 def delete_account(
     account_id: int, payload: OperatorConfirmIn, request: Request, operator: OperatorAccount, db: DbSession,
 ) -> None:
-    """Everything that belongs to the account goes with it. Its name stays reserved for good (the draft: nobody
-    takes over the name of somebody else, ever)."""
+    """Through the shared module (``manage.remove``, konten 1.1.0): the account is gone for everybody at once and shut
+    out, its pages and photos stay for 30 days, in which the operator brings it back; then everything that belongs to
+    it goes for good (``manage.purge_due`` in the hourly round). Its name stays reserved for good."""
     confirm_operator(request, db, operator, payload.current_password)
-    if account_id == operator.id:
-        raise error("cannot_delete_self", "You cannot delete your own account.", 409)
-    _row(db, account_id)
-    name = accounts.delete_account(db, account_id)
-    logger.warning("Account deleted name=%s by=%s", name, operator.name)
+    row = _row(db, account_id)
+    try:
+        manage.remove(KontenStore(db), account_id, actor_id=operator.id, actor_confirmed=True)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    logger.warning("Account deleted name=%s by=%s days=%s", row.name, operator.name, manage.DELETE_DAYS)
+
+
+@router.post("/accounts/{account_id}/restore", summary="Bring a deleted account back within its 30 days")
+def restore_account(
+    account_id: int, payload: OperatorConfirmIn, request: Request, operator: OperatorAccount, db: DbSession,
+) -> dict[str, Any]:
+    confirm_operator(request, db, operator, payload.current_password)
+    row = _row(db, account_id)
+    try:
+        manage.restore(KontenStore(db), account_id, actor_id=operator.id, actor_confirmed=True)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    db.refresh(row)
+    logger.warning("Account brought back name=%s by=%s", row.name, operator.name)
+    return account_view(row)
 
 
 @router.post("/accounts/{account_id}/sign-out", status_code=204, summary="End every session of an account")
@@ -1042,16 +1089,11 @@ def block_account(
     """Blocked, the account gets in nowhere: its sessions end, its tokens stop working, its known browsers are known
     no more."""
     confirm_operator(request, db, operator, payload.current_password)
-    if account_id == operator.id:
-        raise error("cannot_block_self", "You cannot block yourself.", 409)
     row = _row(db, account_id)
-    row.blocked_at = utcnow()
-    db.commit()
-    end_all_sessions(db, row.id)
-    KontenStore(db).renew_device_key(row.id)
-    db.commit()
-    totp.forget_account(row.id)
-    nexkonten.factor.drop_waiting(row.id)
+    try:
+        manage.block(KontenStore(db), account_id, actor_id=operator.id, actor_confirmed=True)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
     logger.warning("Account blocked name=%s by=%s", row.name, operator.name)
 
 
@@ -1061,8 +1103,10 @@ def unblock_account(
 ) -> None:
     confirm_operator(request, db, operator, payload.current_password)
     row = _row(db, account_id)
-    row.blocked_at = None
-    db.commit()
+    try:
+        manage.unblock(KontenStore(db), account_id, actor_id=operator.id, actor_confirmed=True)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
     logger.warning("Account unblocked name=%s by=%s", row.name, operator.name)
 
 
@@ -1138,9 +1182,14 @@ def set_permissions(
     row = _row(db, account_id)
     changes: dict[str, bool] = {key: value for key, value in payload.model_dump().items() if value is not None}
     if changes:
+        store = KontenStore(db)
         for key, value in changes.items():
-            setattr(row, key, value)
-        db.commit()
+            right = {"ai_allowed": "ai", "immich_allowed": "immich"}[key]
+            try:
+                manage.set_right(store, account_id, right, value, actor_id=operator.id)
+            except nexkonten.AccountError as exc:
+                raise fail(exc) from exc
+        db.refresh(row)
         logger.warning("Permissions changed name=%s %s by=%s", row.name,
                        " ".join(f"{key}={'yes' if value else 'no'}" for key, value in sorted(changes.items())),
                        operator.name)
@@ -1155,9 +1204,11 @@ def set_role(
     if payload.role not in ROLES:
         raise error("invalid_role", "Unknown role.", 422)
     row = _row(db, account_id)
-    if row.id == operator.id and payload.role != OPERATOR:
-        raise error("cannot_demote_self", "You cannot take the operator role from yourself.", 409)
-    row.role = payload.role
-    db.commit()
+    try:
+        manage.set_role(KontenStore(db), account_id, payload.role == OPERATOR, actor_id=operator.id,
+                        actor_confirmed=True)
+    except nexkonten.AccountError as exc:
+        raise fail(exc) from exc
+    db.refresh(row)
     logger.warning("Role changed name=%s role=%s by=%s", row.name, payload.role, operator.name)
     return account_view(row)

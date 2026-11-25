@@ -209,7 +209,7 @@ def run_once(now: datetime | None = None) -> int:
         try:
             with SessionLocal() as db:
                 account = db.get(Account, account_id)
-                if account is None or account.blocked_at is not None:
+                if account is None or account.out:
                     continue
                 choice = of(account.profile)
                 day = due(account, choice, moment)

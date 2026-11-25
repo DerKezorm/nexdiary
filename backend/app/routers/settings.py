@@ -177,6 +177,10 @@ def save(payload: SettingsIn, request: Request, operator: OperatorAccount, db: D
             value = value.strip()
         changes[key] = value
     settings_service.save(db, changes)
+    if "storage_per_person_gb" in changes:
+        # The way of before (one limit for everybody) keeps its effect: every account gets it as its own limit, and
+        # new accounts start with it. Since konten 1.1.0 the operator sets it per account (Settings, Accounts).
+        quota.apply_to_everyone(db, quota.default_limit(db))
     logger.info("Settings changed keys=%s by=%s", ",".join(sorted(changes)), operator.name)
     return _view(db)
 

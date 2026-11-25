@@ -27,7 +27,7 @@ from app.db import SessionLocal
 from app.models import Account, Capsule, CapsuleKey, CapsulePhoto, CapsuleUpload
 from app.services import capsules
 
-from .conftest import MEDIA, PASSWORD, make_account, new_client, sign_in
+from .conftest import MEDIA, PASSWORD, limit_everyone, make_account, new_client, purge_now, sign_in
 
 #: Friday 9 October 2026, noon in Berlin.
 NOON = datetime(2026, 10, 9, 10, 0, tzinfo=UTC)
@@ -569,6 +569,7 @@ def test_a_change_and_an_opening_at_the_same_moment_end_in_one_order(family: Fam
 def delete_account(family: Family, name: str) -> None:
     gone = family.operator.request("DELETE", f"/api/accounts/{family.ids[name]}", json={"current_password": PASSWORD})
     assert gone.status_code == 204
+    purge_now(family.ids[name])
 
 
 def test_the_capsule_outlives_its_sender(family: Family) -> None:
@@ -786,9 +787,8 @@ def test_capsules_count_in_the_sender_s_storage(family: Family) -> None:
     assert after - before > 5000
     assert family.tom.get("/api/photos/storage").json()["used"] == 0
     with SessionLocal() as db:
-        from app.services import settings_service
 
-        settings_service.save(db, {"storage_per_person_gb": 0.000001})
+        limit_everyone(db, 0.000001)
     full = family.jule.post("/api/capsules", json={"id": str(uuid.uuid4()), "to": [family.ids["tom"]],
                                                    "opens_on": OPENS, "title": "x", "text": "y" * 4000})
     assert full.status_code == 409 and full.json()["detail"]["code"] == "storage_full"
@@ -1170,9 +1170,8 @@ def test_photos_have_no_number_of_their_own_only_the_storage(family: Family) -> 
     after = family.jule.get("/api/photos/storage").json()["used"]
     assert abs(after - used) < 2_000, "the photos moved from waiting into the capsule, counted once"
     with SessionLocal() as db:
-        from app.services import settings_service
 
-        settings_service.save(db, {"storage_per_person_gb": (after + 100) / 1024**3})
+        limit_everyone(db, (after + 100) / 1024**3)
     full = family.jule.post("/api/capsules/photos", params={"upload_id": str(uuid.uuid4())}, content=jpeg())
     assert full.status_code == 409 and full.json()["detail"]["code"] == "storage_full"
     assert family.tom.get("/api/photos/storage").json()["used"] == 0

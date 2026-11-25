@@ -1,0 +1,158 @@
+"""nexdiary's side of the settings pass (plan "Einstellungen", konten 1.1.0): deleting with 30 days to bring an account
+back, the storage limit per account that replaces the server's "GB per person" (and what the way of before still does),
+the rights as the module's, the sign-in card's rules, "Ready for the internet?" with nexdiary's own points, the theme at
+the account, and the additions on a database of 0.12.0."""
+
+from __future__ import annotations
+
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app import db as database
+from app.db import SessionLocal
+from app.models import Account, Day
+from app.services import quota
+
+from .conftest import PASSWORD, make_account, new_client, purge_now
+from .test_konten import _released
+from .test_schema import scratch  # noqa: F401 - fixture
+
+
+def test_a_deleted_account_keeps_its_diary_for_thirty_days_and_comes_back(client: TestClient,
+                                                                          operator: Account) -> None:
+    anna = make_account("anna")
+    with new_client(anna) as browser:
+        assert browser.put("/api/days/2026-11-20", json={"title": "Geheim", "text": "Nur fuer mich"}).status_code in (
+            200, 201)
+    assert client.request("DELETE", f"/api/accounts/{anna.id}", json={"current_password": PASSWORD}).status_code == 204
+    listed = {row["name"]: row for row in client.get("/api/accounts").json()}
+    assert listed["anna"]["deleted_at"] and listed["anna"]["purge_at"]
+    # Gone for everybody: no sign-in, its sessions ended; its page is still there.
+    with new_client() as stranger:
+        refused = stranger.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
+        assert refused.status_code in (401, 403)
+    with SessionLocal() as db:
+        assert db.query(Day).filter_by(user_id=anna.id).count() == 1
+    back = client.post(f"/api/accounts/{anna.id}/restore", json={"current_password": PASSWORD})
+    assert back.status_code == 200, back.text
+    with new_client(anna) as browser:
+        signed = browser.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
+        assert signed.status_code == 200
+        assert browser.get("/api/days/2026-11-20").json()["title"] == "Geheim"
+
+
+def test_bringing_back_needs_the_password_and_ends_after_the_thirty_days(client: TestClient,
+                                                                       operator: Account) -> None:
+    anna = make_account("anna")
+    assert client.request("DELETE", f"/api/accounts/{anna.id}", json={"current_password": PASSWORD}).status_code == 204
+    wrong = client.post(f"/api/accounts/{anna.id}/restore", json={"current_password": PASSWORD + "x"})
+    assert wrong.status_code == 401
+    purge_now(anna.id)
+    gone = client.post(f"/api/accounts/{anna.id}/restore", json={"current_password": PASSWORD})
+    assert gone.status_code == 404
+
+
+def test_the_storage_limit_is_the_accounts_own(client: TestClient, operator: Account) -> None:
+    anna, ben = make_account("anna"), make_account("ben")
+    assert anna.storage_limit == 5 * quota.GB, "a new account starts with the server's 5 GB of before"
+    answer = client.put(f"/api/accounts/{anna.id}/storage-limit", json={"limit": 1000, "current_password": PASSWORD})
+    assert answer.status_code == 200 and answer.json()["storage_limit"] == 1000
+    with SessionLocal() as db:
+        assert quota.limit_bytes(db, anna.id) == 1000
+        assert quota.limit_bytes(db, ben.id) == 5 * quota.GB
+    # The limit holds for anna alone: a page past it is refused for her, not for ben.
+    big = "x" * 4000
+    with new_client(anna) as browser:
+        refused = browser.put("/api/days/2026-11-20", json={"title": "T", "text": big})
+        assert refused.status_code == 409 and refused.json()["detail"]["code"] == "storage_full"
+    with new_client(ben) as browser:
+        assert browser.put("/api/days/2026-11-20", json={"title": "T", "text": big}).status_code in (200, 201)
+    none = client.put(f"/api/accounts/{anna.id}/storage-limit", json={"limit": None, "current_password": PASSWORD})
+    assert none.status_code == 200 and none.json()["storage_limit"] is None
+    assert client.put(f"/api/accounts/{anna.id}/storage-limit",
+                      json={"limit": 1000, "current_password": "wrong one"}).status_code == 401
+
+
+def test_the_way_of_before_still_sets_one_limit_for_everybody(client: TestClient, operator: Account) -> None:
+    anna = make_account("anna")
+    assert client.put("/api/settings", json={"storage_per_person_gb": 2}).status_code == 200
+    with SessionLocal() as db:
+        assert quota.limit_bytes(db, anna.id) == 2 * quota.GB
+        assert quota.limit_bytes(db, operator.id) == 2 * quota.GB
+        assert quota.default_limit(db) == 2 * quota.GB
+
+
+def test_the_rights_save_through_the_module_and_the_old_answer_stays(client: TestClient, operator: Account) -> None:
+    anna = make_account("anna")
+    answer = client.put(f"/api/accounts/{anna.id}/permissions", json={"ai_allowed": False})
+    assert answer.status_code == 200 and answer.json() == {"ai_allowed": False, "immich_allowed": True}
+    with SessionLocal() as db:
+        row = db.get(Account, anna.id)
+        assert row is not None and row.ai_allowed is False and row.immich_allowed is True
+
+
+def test_several_operators_and_never_the_last_one(client: TestClient, operator: Account) -> None:
+    anna = make_account("anna")
+    made = client.put(f"/api/accounts/{anna.id}/role", json={"role": "operator", "current_password": PASSWORD})
+    assert made.status_code == 200 and made.json()["role"] == "operator"
+    own = client.put(f"/api/accounts/{operator.id}/role", json={"role": "member", "current_password": PASSWORD})
+    assert own.status_code == 409 and own.json()["detail"]["code"] == "cannot_demote_self"
+
+
+def test_the_sign_in_card_keeps_the_operator_from_locking_out(client: TestClient, operator: Account) -> None:
+    view = client.get("/api/server/sign-in").json()
+    assert view["factor_may_go_on"] is False and view["password_may_go_off"] is False
+    refused = client.put("/api/server/sign-in", json={"factor_required": True})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "own_second_factor_first"
+    refused = client.put("/api/server/sign-in", json={"password_login": False})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "provider_first"
+    assert client.put("/api/server/sign-in", json={"passkeys_allowed": False}).json()["passkeys_allowed"] is False
+
+
+def test_the_second_factor_for_everybody_goes_off_only_with_the_password(client: TestClient,
+                                                                         operator: Account) -> None:
+    from app.services import totp
+
+    from .conftest import require_second_factor
+
+    with SessionLocal() as db:
+        row = db.get(Account, operator.id)
+        assert row is not None
+        row.totp_secret_enc = totp.seal_seed(totp.generate_seed())
+        db.commit()
+    require_second_factor(True)
+    without = client.put("/api/server/sign-in", json={"factor_required": False})
+    assert without.status_code == 401
+    done = client.put("/api/server/sign-in", json={"factor_required": False, "current_password": PASSWORD})
+    assert done.status_code == 200 and done.json()["factor_required"] is False
+
+
+def test_ready_for_the_internet_has_nexdiarys_points_in_their_places(client: TestClient, operator: Account) -> None:
+    found = client.get("/api/server/readiness").json()
+    keys = [point["key"] for point in found["points"]]
+    assert keys == ["address", "factorForAll", "ownAccount", "brake", "encryption", "cookies", "proxy",
+                    "master_key_saved"]
+    saved = next(point for point in found["points"] if point["key"] == "master_key_saved")
+    assert saved["state"] == "warn" and saved["title"] == "ready.master_key_saved.title"
+    with new_client(make_account("anna")) as member:
+        assert member.get("/api/server/readiness").status_code == 403
+
+
+def test_the_theme_is_kept_at_the_account(client: TestClient, operator: Account) -> None:
+    assert client.put("/api/me/theme", json={"theme": "dark"}).json() == {"theme": "dark"}
+    assert client.get("/api/auth/me").json()["profile"]["mode"] == "dark"
+    assert client.put("/api/me/theme", json={"theme": "purple"}).status_code == 422
+
+
+def test_a_database_of_0_12_0_gives_every_account_the_limit_it_had(scratch: Path) -> None:  # noqa: F811
+    _released(scratch, accounts=2)
+    with closing(sqlite3.connect(scratch)) as connection:
+        connection.execute("INSERT INTO settings (key, value) VALUES ('storage_per_person_gb', '3')")
+        connection.commit()
+    database.init_db()
+    with closing(sqlite3.connect(scratch)) as connection:
+        rows = connection.execute("SELECT storage_limit, deleted_at FROM users ORDER BY name").fetchall()
+    assert rows == [(3 * quota.GB, None), (3 * quota.GB, None)]

@@ -19,7 +19,7 @@ from app.db import SessionLocal
 from app.models import Account
 from app.services import backups, quota
 
-from .conftest import PASSWORD, make_account, new_client, person
+from .conftest import PASSWORD, make_account, new_client, person, purge_now
 
 LOOKING_BACK = {"name": "Tagesrückblick", "sections": [
     {"heading": "Was war heute los?", "question": "Was ist passiert?"},
@@ -250,6 +250,7 @@ def test_the_account_going_takes_its_templates_along_and_a_backup_holds_them(cli
         connection.close()
     deleted = client.request("DELETE", f"/api/accounts/{member.id}", json={"current_password": PASSWORD})
     assert deleted.status_code == 204, deleted.text
+    purge_now(member.id)
     with SessionLocal() as db:
         assert db.execute(text("SELECT count(*) FROM writing_templates")).scalar() == 0
 

@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.name:
             for row in accounts:
                 role = "operator" if row.role == OPERATOR else "member"
-                state = ", blocked" if row.blocked_at is not None else ""
+                state = ", deleted" if row.deleted_at is not None else ", blocked" if row.blocked_at is not None else ""
                 print(f"{row.name}  ({role}{state})")
             return 0
         found = nexkonten.login.resolve_login(KontenStore(db), args.name)
@@ -99,6 +99,10 @@ def main(argv: list[str] | None = None) -> int:
         if account is None:
             names = ", ".join(row.name for row in accounts) or "none"
             print(f"No account with the username or address '{args.name}'. Accounts: {names}", file=sys.stderr)
+            return 1
+        if account.deleted_at is not None:
+            print(f"The account '{account.name}' is deleted. An operator can bring it back in Settings, Accounts.",
+                  file=sys.stderr)
             return 1
         if account.blocked_at is not None:
             print(f"The account '{account.name}' is blocked. An operator can unblock it in Settings, Accounts.",

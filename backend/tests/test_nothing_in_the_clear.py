@@ -22,7 +22,7 @@ from app.db import SessionLocal
 from app.models import Account
 from app.services import backups, logs, vault
 
-from .conftest import DATA_DIR, PASSWORD, sign_in
+from .conftest import DATA_DIR, PASSWORD, purge_now, sign_in
 
 
 def forms(word: str) -> list[bytes]:
@@ -294,6 +294,7 @@ def test_a_deleted_account_leaves_neither_its_key_nor_its_texts_in_the_files(
         connection.close()
     deleted = client.request("DELETE", f"/api/accounts/{member.id}", json={"current_password": PASSWORD})
     assert deleted.status_code == 204
+    purge_now(member.id)
     database = get_settings().database_path
     for path in (database, database.with_name(database.name + "-wal"), database.with_name(database.name + "-shm")):
         data = path.read_bytes() if path.exists() else b""

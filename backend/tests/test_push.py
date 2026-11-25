@@ -17,7 +17,7 @@ from app.config import get_settings
 from app.models import Account
 from app.services import push, webpush
 
-from .conftest import DATA_DIR, PASSWORD, make_account, new_client
+from .conftest import DATA_DIR, PASSWORD, make_account, new_client, purge_now
 from .fake_push import ADDRESS, HOST, FakePushService, public_resolver
 from .test_nothing_in_the_clear import deep_log, found_in, journal_kept, word  # noqa: F401 - fixtures
 
@@ -378,6 +378,7 @@ def test_deleting_an_account_takes_its_devices(client: TestClient, account: Acco
         assert browser.post("/api/push/devices", json=push_service.device().subscription()).status_code == 201
     assert client.get("/api/settings/push").json()["devices"] == 1
     assert client.request("DELETE", f"/api/accounts/{rike.id}", json={"current_password": PASSWORD}).status_code == 204
+    purge_now(rike.id)
     assert client.get("/api/settings/push").json()["devices"] == 0
 
 

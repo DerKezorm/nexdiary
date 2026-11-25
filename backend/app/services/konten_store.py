@@ -75,6 +75,8 @@ from ..vendor.nexkonten import EmailChange as EmailChangeData
 from ..vendor.nexkonten.model2 import KIND_BROWSER, KIND_DEVICE, KIND_WAITING
 from ..vendor.nexkonten.model2 import Passkey as PasskeyData
 from ..vendor.nexkonten.model2 import Session as SessionData
+from ..vendor.nexkonten.model3 import SignInSettings
+from . import quota
 
 logger = logging.getLogger("nexdiary.auth")
 
@@ -162,6 +164,24 @@ def _dummy_hash() -> str:
 PICTURE_IN_THREAD = True
 
 
+def theme_of(row: Account) -> str:
+    """Light, dark or as the system: nexdiary keeps it in the profile (``profile.mode``); "" when never chosen."""
+    mode = (row.profile or {}).get("mode") if isinstance(row.profile, dict) else None
+    return mode if mode in nexkonten.profiles.THEMES else ""
+
+
+def rights_of(row: Account) -> frozenset[str]:
+    """What the operator allows the account (``ai_allowed``, ``immich_allowed``), by the module's names."""
+    from ..vendor.nexkonten import config as konten_config
+
+    return frozenset(name for name, on in ((konten_config.FEATURE_AI, row.ai_allowed),
+                                           (konten_config.FEATURE_IMMICH, row.immich_allowed)) if on)
+
+
+#: The module's rights (``config.RIGHTS``) and nexdiary's columns for them.
+RIGHT_COLUMNS = {"ai": "ai_allowed", "immich": "immich_allowed"}
+
+
 class KontenStore:
     """``nexkonten.Store`` and the stores of part 2 over nexdiary's tables, inside one session."""
 
@@ -198,7 +218,7 @@ class KontenStore:
                           else nexkonten.EMAIL_OWN),
             pending_email=self._pending(row.id),
             has_password=has_password(row),
-            blocked=row.blocked_at is not None,
+            blocked=row.out,
             operator=row.role == OPERATOR,
             picture=picture,
             language=row.language or "",
@@ -206,6 +226,11 @@ class KontenStore:
             offered_email_provider=(row.offered_email_provider or "") if offer else "",
             declined_email=row.declined_email or "",
             password_changed_at=_aware(row.password_changed_at) if row.password_changed_at else None,
+            blocked_at=_aware(row.blocked_at) if row.blocked_at else None,
+            deleted_at=_aware(row.deleted_at) if row.deleted_at else None,
+            theme=theme_of(row),
+            storage_limit=row.storage_limit,
+            rights=rights_of(row),
         )
 
     def set_offered_email(self, account_id: AccountId, address: str, provider: str = "") -> None:
@@ -298,6 +323,7 @@ class KontenStore:
             language=new.language or "",
             whats_new_seen=__version__,
             device_key=secrets.token_hex(16),
+            storage_limit=quota.default_limit(self.db),
         )
         self.db.add(row)
         self._flush()
@@ -878,6 +904,105 @@ class KontenStore:
             self.db.flush()
 
     # --- Transaction ---------------------------------------------------------------------------------------------
+    # --- The operator's functions, the theme, the sign-in settings (konten 1.1.0) -------------------------------
+    def active_operators(self) -> int:
+        return int(self.db.scalar(
+            select(func.count()).select_from(Account).where(
+                Account.role == OPERATOR, Account.blocked_at.is_(None), Account.deleted_at.is_(None))) or 0)
+
+    def set_operator(self, account_id: AccountId, operator: bool) -> None:
+        row = self._row(account_id)
+        if row is not None:
+            row.role = OPERATOR if operator else MEMBER
+            self.db.flush()
+
+    def set_blocked(self, account_id: AccountId, at: datetime | None) -> None:
+        row = self._row(account_id)
+        if row is None:
+            return
+        row.blocked_at = at
+        if at is None:
+            row.failed_logins = 0
+            row.locked_until = None
+        self.db.flush()
+
+    def set_deleted(self, account_id: AccountId, at: datetime | None) -> None:
+        row = self._row(account_id)
+        if row is not None:
+            row.deleted_at = at
+            self.db.flush()
+
+    def shut_out(self, account_id: AccountId) -> None:
+        """Blocked or deleted: every session ends (browsers, devices for web push stay registered but nothing signs
+        in), sign-ins waiting for their code go, known browsers are known no more. API tokens are refused while the
+        account is out (``services/apitokens.authenticate``)."""
+        from ..vendor.nexkonten import factor
+        from . import totp
+
+        self.db.execute(delete(AuthSession).where(AuthSession.account_id == int(account_id)))
+        totp.forget_account(int(account_id))
+        factor.drop_waiting(int(account_id))
+        self.renew_device_key(account_id)
+        row = self._row(account_id)
+        if row is not None and row.deleted_at is not None:
+            # A deleted account has no valid link for a new password, not even the operator's (it held for a blocked
+            # one, the draft; before 1.1.0 the links went with the account).
+            self.db.execute(delete(PasswordReset).where(PasswordReset.account_id == int(account_id)))
+
+    def deleted_before(self, moment: datetime) -> list[AccountId]:
+        return list(self.db.scalars(
+            select(Account.id).where(Account.deleted_at.is_not(None), Account.deleted_at <= moment)))
+
+    def purge_account(self, account_id: AccountId) -> None:
+        """Gone for good after its 30 days, as deleting was before 1.1.0 (``accounts.delete_account``: the days,
+        notes, photos and the data key go; time capsules stay with the people they are for; the name stays
+        reserved)."""
+        from . import accounts
+
+        name = accounts.delete_account(self.db, int(account_id))
+        logger.warning("Deleted account removed for good name=%s", name)
+
+    def set_storage_limit(self, account_id: AccountId, limit: int | None) -> None:
+        row = self._row(account_id)
+        if row is not None:
+            row.storage_limit = limit
+            self.db.flush()
+
+    def set_right(self, account_id: AccountId, right: str, allowed: bool) -> None:
+        row = self._row(account_id)
+        column = RIGHT_COLUMNS.get(right)
+        if row is not None and column is not None:
+            setattr(row, column, bool(allowed))
+            self.db.flush()
+
+    def set_theme(self, account_id: AccountId, theme: str) -> None:
+        row = self._row(account_id)
+        if row is not None:
+            row.profile = {**(row.profile if isinstance(row.profile, dict) else {}), "mode": theme}
+            self.db.flush()
+
+    def sign_in_settings(self) -> SignInSettings:
+        from . import settings_service
+
+        return SignInSettings(
+            password_login=bool(settings_service.get(self.db, "password_login")),
+            factor_required=self.factor_required(),
+            passkeys_allowed=self.passkeys_allowed(),
+        )
+
+    def save_sign_in_settings(self, settings: SignInSettings) -> None:
+        from . import settings_service
+
+        settings_service.save(self.db, {"password_login": settings.password_login,
+                                        SWITCH_FACTOR_REQUIRED: settings.factor_required,
+                                        SWITCH_PASSKEYS: settings.passkeys_allowed}, commit=False)
+
+    def active_providers(self) -> int:
+        from ..models import OidcProvider
+
+        return int(self.db.scalar(select(func.count()).select_from(OidcProvider)
+                                  .where(OidcProvider.enabled.is_(True))) or 0)
+
     def commit(self) -> None:
         self.db.commit()
 

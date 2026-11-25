@@ -173,3 +173,66 @@ def check(db: Session, request: Request, operator: Account, unknown_proxy: bool)
         _master_key_saved(db),
     ]
     return {"points": [point.as_dict() for point in points], "open": sum(point.state != OK for point in points)}
+
+
+# --- konten 1.1.0: the module's card ---------------------------------------------------------------------------------
+
+
+def _short_date(value: object, language: str) -> str:
+    """A saved moment as the card says it: the day, in the operator's language."""
+    from datetime import datetime
+
+    try:
+        moment = datetime.fromisoformat(str(value))
+    except ValueError:
+        return str(value)
+    if language.startswith("de"):
+        return f"{moment.day}.{moment.month}.{moment.year}"
+    return moment.strftime("%d %b %Y").lstrip("0")
+
+
+def own_points(db: Session, operator: Account) -> list[Any]:
+    """nexdiary's own points of "Ready for the internet?" (plan "Einstellungen", Sign-in): "Entries encrypted" after the
+    brake against guessing, "Master key saved" at the end. Their words stay nexdiary's (``ready.encryption.*``,
+    ``ready.master_key_saved.*``)."""
+    from ..vendor.nexkonten import readiness as module
+
+    encryption = _encryption()
+    variant = encryption.state
+    if variant == BAD:
+        variant = "missing" if encryption.values.get("missing") else "bad"
+    saved = _master_key_saved(db)
+    values = dict(saved.values)
+    if values.get("when"):
+        values["when"] = _short_date(values["when"], operator.language or "en")
+    return [
+        module.Point("encryption", encryption.state, "ready.encryption.title", f"ready.encryption.{variant}",
+                     {key: value for key, value in encryption.values.items() if key != "missing"}, after="brake"),
+        module.Point("master_key_saved", saved.state, "ready.master_key_saved.title",
+                     f"ready.master_key_saved.{saved.state}", values),
+    ]
+
+
+def module_check(db: Session, request: Request, operator: Account) -> dict[str, Any]:
+    """The card of the shared account module (``nexkonten.readiness``): its six common points in its words, then
+    nexdiary's own. Checked at every call."""
+    from ..vendor.nexkonten import readiness as module
+    from ..vendor.nexkonten import signin
+    from .konten_store import KontenStore
+    from .oidc_store import SqlStore
+
+    settings = get_settings()
+    checking = [entry.label for entry in SqlStore(db).list_providers() if entry.enabled and entry.trusts_second_factor]
+    found = module.check(
+        public_url=settings_service.public_url(db),
+        request_https=came_over_https(request),
+        factor_required=bool(settings_service.get(db, "two_factor_required")),
+        own_factor=signin.has_own_factor(KontenStore(db), operator.id),
+        trusted_proxies=[entry.strip() for entry in settings.trusted_proxies.split(",") if entry.strip()],
+        peer=request.client.host if request.client else "",
+        forwarded=bool(request.headers.get("x-forwarded-for")),
+        cookie_secure=settings.cookie_secure,
+        providers_checking=checking,
+        extra=own_points(db, operator),
+    )
+    return found.as_dict()

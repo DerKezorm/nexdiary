@@ -19,7 +19,7 @@ from app.main import app
 from app.models import Account, Day, FormerName, Setting, UserKey
 from app.services import settings_service, vault
 
-from .conftest import PASSWORD, TAB, make_account, new_client, sign_in
+from .conftest import PASSWORD, TAB, make_account, new_client, purge_now, sign_in
 from .test_schema import scratch  # noqa: F401 - fixture
 
 RECORDS = Path(__file__).parent / "schema"
@@ -49,7 +49,8 @@ def test_an_installation_of_0_12_0_keeps_its_second_factor_switch_on(scratch: Pa
         assert row == ("true",)
         confirmed, proven, source = connection.execute(
             "SELECT email_confirmed, email_proven, email_source FROM users WHERE name = 'p0'").fetchone()
-        assert (confirmed, proven, source) == (1, 0, "provider"), "every address of 0.12.0 counts, none is proven"
+        # konten 1.1.0 (plan E23): addresses of before the update count and are proven; only a new one needs its link.
+        assert (confirmed, proven, source) == (1, 1, "provider"), "every address of 0.12.0 counts and is proven"
         assert all(key for (key,) in connection.execute("SELECT device_key FROM users"))
     # A second start writes nothing more, and a saved "off" stays off.
     with closing(sqlite3.connect(scratch)) as connection:
@@ -130,6 +131,7 @@ def test_the_question_before_deleting_names_numbers_only(client: TestClient, ope
 def test_a_deleted_accounts_name_stays_reserved(client: TestClient, operator: Account) -> None:
     anna = make_account("anna")
     assert client.request("DELETE", f"/api/accounts/{anna.id}", json={"current_password": PASSWORD}).status_code == 204
+    purge_now(anna.id)
     with SessionLocal() as db:
         assert db.scalar(select(FormerName.name).where(FormerName.account_id.is_(None))) == "anna"
     with new_client(make_account("ben")) as ben:

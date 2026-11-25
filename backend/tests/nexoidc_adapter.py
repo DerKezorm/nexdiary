@@ -201,6 +201,20 @@ class Adapter(StandardAdapter):
             "DELETE", f"/api/accounts/{account_id}", json={"current_password": self.password_for(OPERATOR_NAME)}
         )
         assert answer.status_code == 204, answer.text
+        # Since konten 1.1.0 the route deletes with 30 days to bring the account back; the contract asks for the end
+        # of it: the hourly round removes it for good once its days are over (``manage.purge_due``).
+        from datetime import timedelta
+
+        from app.models import Account
+        from app.services.konten_store import KontenStore
+        from app.vendor.nexkonten import manage
+
+        with SessionLocal() as db:
+            row = db.get(Account, account_id)
+            assert row is not None and row.deleted_at is not None
+            row.deleted_at = row.deleted_at - timedelta(days=manage.DELETE_DAYS + 1)
+            db.commit()
+            assert manage.purge_due(KontenStore(db)) == [account_id]
 
     def trip_throttle(self, client: Any) -> None:
         # As many failed runs at the provider from this sender as the brake lets pass (every TestClient is the

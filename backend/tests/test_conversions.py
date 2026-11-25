@@ -14,10 +14,10 @@ from fastapi.testclient import TestClient
 from app import clock
 from app.db import SessionLocal
 from app.models import Account, Attachment
-from app.services import conversions, media_tools, settings_service
+from app.services import conversions, media_tools
 
 from . import media_samples as samples
-from .conftest import MEDIA, new_client
+from .conftest import MEDIA, limit_everyone, new_client, purge_now
 from .test_attachments import DAY, lock, media_files, probe_bytes, send, work_folders
 
 
@@ -187,7 +187,7 @@ def test_a_full_storage_fails_the_conversion_and_keeps_the_original(client: Test
     before = row_of(item["id"]).file_id
     with SessionLocal() as db:
         # Exactly what is held now: any growth is too much.
-        settings_service.save(db, {"storage_per_person_gb": used / (1024**3)})
+        limit_everyone(db, used / (1024**3))
     assert client.post(f"/api/attachments/{item['id']}/convert").status_code == 202
     assert conversions.run_pending() == 1
     row = row_of(item["id"])
@@ -283,6 +283,7 @@ def test_deleting_the_account_stops_its_conversion(client: TestClient, account: 
     started = time.monotonic()
     gone = client.request("DELETE", f"/api/accounts/{jule.id}", json={"current_password": PASSWORD})
     assert gone.status_code == 204, gone.text
+    purge_now(jule.id)
     worker.join(timeout=30)
     assert not worker.is_alive() and time.monotonic() - started < 6, "stopped, not run to its end"
     assert media_files() == [] and work_folders() == []

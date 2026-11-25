@@ -1,4 +1,6 @@
-"""What one person may keep: the operator sets a limit in GB (Settings, Accounts; 0: none) over everything
+"""What one person may keep: the operator sets a limit per account (Settings, Accounts, "Storage limit"; the shared
+account module 1.1.0; none: no limit; accounts of before and new ones start with the server's "GB per person", plan
+E24) over everything
 the person has stored: the sealed photo files, the sealed texts of their days, notes, drafts, values, own questions
 and templates, the time capsules they sent with their photos, and the attachments of their days (counted as the
 bytes that lie in the database or on disk, the seal included). Counted inside the transaction that writes, so two
@@ -7,7 +9,7 @@ write of a sealed text checks right after (``check_after_write``)."""
 
 from __future__ import annotations
 
-from sqlalchemy import text
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from ..errors import error
@@ -34,13 +36,30 @@ USED = (
 )
 
 
-def limit_bytes(db: Session) -> int | None:
-    """The limit per person in bytes; None when there is none."""
+def default_limit(db: Session) -> int | None:
+    """What a new account may keep, in bytes: the server's "GB per person" of before (``storage_per_person_gb``, 5
+    from the start; 0: no limit). Each account keeps its own limit from then on."""
     try:
         gb = float(settings_service.get(db, "storage_per_person_gb") or 0)
     except (TypeError, ValueError):
         gb = 0
     return int(gb * GB) if gb > 0 else None
+
+
+def apply_to_everyone(db: Session, limit: int | None) -> None:
+    """Every account gets ``limit`` as its own (the server's "GB per person" saved through the way of before)."""
+    from ..models import Account
+
+    db.execute(update(Account).values(storage_limit=limit))
+    db.commit()
+
+
+def limit_bytes(db: Session, account_id: int) -> int | None:
+    """The limit of this account in bytes; None when it has none."""
+    from ..models import Account
+
+    limit = db.scalar(select(Account.storage_limit).where(Account.id == account_id))
+    return int(limit) if limit is not None else None
 
 
 def used(db: Session, account_id: int) -> int:
@@ -54,13 +73,13 @@ def check_after_write(db: Session, account_id: int, growth: int) -> None:
     write that does not grow anything is never refused, a person above a lowered limit can still shorten a page."""
     if growth <= 0:
         return
-    limit = limit_bytes(db)
+    limit = limit_bytes(db, account_id)
     if limit is not None and used(db, account_id) > limit:
         db.rollback()
-        raise full(db)
+        raise full(db, limit)
 
 
-def full(db: Session) -> Exception:
-    """The answer when a write would pass the limit."""
-    gb = settings_service.get(db, "storage_per_person_gb")
-    return error("storage_full", "Your storage is full.", 409, max_gb=gb)
+def full(db: Session, limit: int | None) -> Exception:
+    """The answer when a write would pass the limit (``max_gb`` as before: the limit in GB)."""
+    gb = round((limit or 0) / GB, 3)
+    return error("storage_full", "Your storage is full.", 409, max_gb=int(gb) if gb == int(gb) else gb)

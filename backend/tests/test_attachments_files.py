@@ -24,7 +24,7 @@ from app.models import Account, Attachment
 from app.services import attachments, backups, media_sweep, photos, vault
 
 from . import media_samples as samples
-from .conftest import DATA_DIR, MEDIA, PASSWORD, make_account, new_client, sign_in
+from .conftest import DATA_DIR, MEDIA, PASSWORD, make_account, new_client, purge_now, sign_in
 from .test_attachments import DAY, link, media_files, send
 from .test_nothing_in_the_clear import every_file, found_in
 
@@ -116,6 +116,7 @@ def test_deleting_an_account_takes_its_attachments_and_their_files(client: TestC
     assert len(media_files()) == 2
     gone = client.request("DELETE", f"/api/accounts/{jule.id}", json={"current_password": PASSWORD})
     assert gone.status_code == 204, gone.text
+    purge_now(jule.id)
     with SessionLocal() as db:
         assert [row.uid for row in db.query(Attachment)] == [mine["id"]]
     assert len(media_files()) == 1

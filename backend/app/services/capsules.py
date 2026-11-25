@@ -246,7 +246,7 @@ def _chosen(db: Session, sender: Account, ids: list[int], keep: set[int] | None 
     if len(wanted) > RECIPIENTS_MAX:
         raise error("too_many_people", "Too many people at once.", 422, max=RECIPIENTS_MAX)
     rows = list(db.scalars(select(Account).where(Account.id.in_(wanted))))
-    found = {row.id: row for row in rows if row.blocked_at is None or row.id in keep}
+    found = {row.id: row for row in rows if not row.out or row.id in keep}
     if set(found) != set(wanted):
         raise error("person_unknown", "There is no such person.", 422)
     return [found[person] for person in wanted]
@@ -377,7 +377,7 @@ def add_upload(db: Session, account: Account, upload_id: str, drawn: photos.Draw
     preview = vault.seal(dek, drawn.preview, _upload_aad(account.id, uid, True))
     photos._write(photos._path(uid, False), original)
     photos._write(photos._path(uid, True), preview)
-    limit = quota.limit_bytes(db)
+    limit = quota.limit_bytes(db, account.id)
     try:
         inserted = db.execute(
             text(
@@ -400,7 +400,7 @@ def add_upload(db: Session, account: Account, upload_id: str, drawn: photos.Draw
                                                        CapsuleUpload.upload_id == upload_id)).scalar_one_or_none()
         if found is not None:
             return _upload_view(found), False
-        raise quota.full(db)
+        raise quota.full(db, limit)
     row = db.get(CapsuleUpload, uid)
     assert row is not None
     return _upload_view(row), True
@@ -567,7 +567,8 @@ def _capsule(db: Session, uid: str) -> Capsule | None:
 def _sender_blocked(db: Session, capsule: Any) -> bool:
     if capsule.sender_id is None:
         return False
-    return db.scalar(select(Account.blocked_at).where(Account.id == capsule.sender_id)) is not None
+    sender = db.get(Account, capsule.sender_id)
+    return sender is not None and sender.out
 
 
 def _visible(db: Session, viewer: Account, uid: str) -> tuple[Capsule, CapsuleKey]:
@@ -653,9 +654,9 @@ def one(db: Session, viewer: Account, uid: str) -> dict[str, Any]:
         out["photos"] = [_photo_view(row) for row in _photo_rows(db, capsule.id)]
     if mine:
         everyone = _recipients_of(db, capsule.id)
-        out["to"] = [person_view(person) for person in everyone if person.blocked_at is None]
+        out["to"] = [person_view(person) for person in everyone if not person.out]
         #: Recipients the sender cannot see or choose now (blocked): they keep the capsule.
-        out["hidden"] = sum(1 for person in everyone if person.blocked_at is not None)
+        out["hidden"] = sum(1 for person in everyone if person.out)
         out["revision"] = capsule.revision
         out["opened"] = opened_anywhere(db, capsule)
     return out
@@ -671,7 +672,7 @@ def lists(db: Session, viewer: Account) -> dict[str, Any]:
         select(Capsule, CapsuleKey.key_enc, CapsuleKey.read_at, CapsuleKey.zone)
         .join(CapsuleKey, CapsuleKey.capsule_id == Capsule.id)
         .outerjoin(Account, Account.id == Capsule.sender_id)
-        .where(CapsuleKey.user_id == viewer.id, CapsuleKey.recipient.is_(True), Account.blocked_at.is_(None))
+        .where(CapsuleKey.user_id == viewer.id, CapsuleKey.recipient.is_(True), Account.in_use())
         .order_by(Capsule.opens_on, Capsule.id)
     ).all()
     senders: dict[int, dict[str, Any]] = {}
@@ -716,8 +717,8 @@ def lists(db: Session, viewer: Account) -> dict[str, Any]:
             "title": title,
             "opens_on": capsule.opens_on,
             "written_on": capsule.written_on,
-            "to": [person_view(person) for person, _zone in everyone if person.blocked_at is None],
-            "hidden": sum(1 for person, _zone in everyone if person.blocked_at is not None),
+            "to": [person_view(person) for person, _zone in everyone if not person.out],
+            "hidden": sum(1 for person, _zone in everyone if person.out),
             "sealed": bool(capsule.sealed),
             "opened": opened,
             "revision": capsule.revision,
@@ -771,7 +772,7 @@ def unread_count(db: Session, viewer: Account) -> int:
         .join(Capsule, Capsule.id == CapsuleKey.capsule_id)
         .outerjoin(Account, Account.id == Capsule.sender_id)
         .where(CapsuleKey.user_id == viewer.id, CapsuleKey.recipient.is_(True), CapsuleKey.read_at.is_(None),
-               Capsule.opens_on <= horizon, Account.blocked_at.is_(None))
+               Capsule.opens_on <= horizon, Account.in_use())
     ).all()
     return sum(1 for row in rows if is_open_in(row.zone, row.opens_on))
 
@@ -799,7 +800,8 @@ def _insert_key(db: Session, capsule_id: int, sender_id: int, person: int, recip
         text(
             "INSERT INTO capsule_keys (capsule_id, user_id, recipient, zone, key_enc, arrival_sent, open_sent) "
             "SELECT :capsule, users.id, :recipient, :zone, :key, :arrived, 0 FROM users "
-            "WHERE users.id = :person AND (users.blocked_at IS NULL OR users.id = :sender)"
+            "WHERE users.id = :person "
+            "AND ((users.blocked_at IS NULL AND users.deleted_at IS NULL) OR users.id = :sender)"
         ),
         {"capsule": capsule_id, "recipient": recipient, "zone": zone, "key": sealed, "person": person,
          "sender": sender_id,
@@ -867,7 +869,7 @@ def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on
         raise
     written = [photo.uid for photo in chosen if photo.written]
     moment = diary.now()
-    limit = quota.limit_bytes(db)
+    limit = quota.limit_bytes(db, sender.id)
     # The photos move from the uploads into the capsule: what grows is the texts and the difference of the seals.
     growth = len(title_enc) + len(text_enc) + sum(photo.size - photo.upload_size for photo in chosen)
     try:
@@ -895,7 +897,7 @@ def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on
             if count >= CAPSULES_MAX:
                 raise error("too_many_capsules", "There are as many time capsules as there may be.", 409,
                             max=CAPSULES_MAX)
-            raise quota.full(db)
+            raise quota.full(db, limit)
         capsule_id = db.scalar(select(Capsule.id).where(Capsule.uid == uid))
         assert capsule_id is not None
         recipient_ids = {person.id for person in recipients}
@@ -934,7 +936,7 @@ def change(db: Session, sender: Account, uid: str, revision: int, to: list[int],
         raise error("capsule_changed", "This time capsule was changed meanwhile.", 409, revision=capsule.revision)
     title, body = _clean(title, body)
     standing = {person.id: person for person in _recipients_of(db, capsule.id)}
-    blocked = {person for person, row in standing.items() if row.blocked_at is not None}
+    blocked = {person for person, row in standing.items() if row.out}
     recipients = _chosen(db, sender, to, keep=blocked)
     kept_zones = _zones_of(db, capsule.id)
     # The zone kept for who holds it already; the zone of now for who comes in.
@@ -1065,14 +1067,14 @@ def announce(capsule_id: int) -> int:
         if capsule is None or capsule.sender_id is None:
             return 0
         sender = db.get(Account, capsule.sender_id)
-        if sender is None or sender.blocked_at is not None:
+        if sender is None or sender.out:
             return 0
         name, opens_on = name_of(sender), capsule.opens_on
         waiting = list(db.scalars(
             select(CapsuleKey.user_id).join(Account, Account.id == CapsuleKey.user_id)
             .where(CapsuleKey.capsule_id == capsule_id, CapsuleKey.recipient.is_(True),
                    CapsuleKey.arrival_sent.is_(False), CapsuleKey.user_id != capsule.sender_id,
-                   Account.blocked_at.is_(None))))
+                   Account.in_use())))
     for person in waiting:
         with SessionLocal() as db:
             if not _claim(db, capsule_id, person, "arrival_sent"):
@@ -1124,10 +1126,10 @@ def run_once(now: datetime | None = None) -> int:
         try:
             with SessionLocal() as db:
                 account = db.get(Account, row.user_id)
-                if account is None or account.blocked_at is not None or not _due(row.zone, row.opens_on, moment):
+                if account is None or account.out or not _due(row.zone, row.opens_on, moment):
                     continue
                 sender = db.get(Account, row.sender_id) if row.sender_id is not None else None
-                if sender is not None and sender.blocked_at is not None:
+                if sender is not None and sender.out:
                     continue
                 # Marked opened first, only while the capsule still opens by today: a change that moved its day in
                 # between is never told as opened, and once the mark stands no change can move it any more.

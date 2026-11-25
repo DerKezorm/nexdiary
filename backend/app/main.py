@@ -49,6 +49,7 @@ from .routers import avatars as avatars_router
 from .routers import backups as backups_router
 from .routers import locales as locales_router
 from .routers import logs as logs_router
+from .routers import server as server_router
 from .routers import settings as settings_router
 from .routers import totp as totp_router
 from .routers import v1 as v1_router
@@ -82,7 +83,7 @@ logger = logging.getLogger("nexdiary")
 ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, oidc, invites, settings_router, backups_router,
     avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, ai, prompts, immich, push, passkeys,
-    stats, resets, templates, capsules, family, review, book,
+    stats, resets, templates, capsules, family, review, book, server_router,
 ]
 
 
@@ -97,6 +98,14 @@ def _read_log_mode() -> tuple[str, datetime | None]:
 def _write_log_mode(mode: str, until: datetime | None) -> None:
     with SessionLocal() as db:
         settings_service.save(db, {"log_mode": mode, "log_mode_until": until.isoformat() if until else None})
+
+
+def _purge_deleted() -> None:
+    from .services.konten_store import KontenStore
+    from .vendor.nexkonten import manage
+
+    with SessionLocal() as db:
+        manage.purge_due(KontenStore(db))
 
 
 async def _sweep_forever(stop: asyncio.Event) -> None:
@@ -115,6 +124,11 @@ async def _sweep_forever(stop: asyncio.Event) -> None:
         if rounds % 60 == 0:
             with SessionLocal() as db:
                 purge_sessions(db)
+            # Accounts deleted 30 days ago or longer go for good (the shared account module, konten 1.1.0).
+            try:
+                await asyncio.to_thread(_purge_deleted)
+            except Exception:
+                logger.exception("Removing deleted accounts failed")
         rounds += 1
         try:
             await asyncio.wait_for(stop.wait(), 60)

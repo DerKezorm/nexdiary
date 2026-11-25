@@ -50,7 +50,7 @@ from ..vendor.nexoidc import (
     protocol,
     secret_context,
 )
-from . import accounts, settings_service, totp
+from . import accounts, quota, settings_service, totp
 
 logger = logging.getLogger("nexdiary.oidc")
 
@@ -301,7 +301,7 @@ class SqlStore:
         return AccountState(
             id=row.id,
             name=row.name,
-            blocked=row.blocked_at is not None,
+            blocked=row.out,
             has_password=totp.password_account(row),
             # A code from an app or a passkey: either is nexdiary's own second factor.
             has_second_factor=totp.has_second_factor(self.db, row),
@@ -346,7 +346,7 @@ class SqlStore:
             name=name, display_name=shown, role=MEMBER, sign_in=SIGN_IN_OIDC, password_hash="",
             whats_new_seen=__version__, email=address, email_confirmed=bool(address),
             email_proven=bool(address and invitation is not None and invitation.mailed),
-            device_key=secrets.token_hex(16),
+            device_key=secrets.token_hex(16), storage_limit=quota.default_limit(self.db),
         )
         self.db.add(row)
         self.db.flush()

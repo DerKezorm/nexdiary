@@ -13,6 +13,7 @@ from typing import Any, ClassVar
 from sqlalchemy import (
     DDL,
     JSON,
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -23,6 +24,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    and_,
     event,
     text,
 )
@@ -157,6 +159,22 @@ class Account(Base):
     password_reset_notice: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     #: When the password was last set ("Last changed" under Security); None for passwords of 0.12.0.
     password_changed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: Deleted by the operator (the shared account module 1.1.0): gone for everybody and kept 30 days to bring back,
+    #: then purged for good (``services/konten_store.purge_account``). None: not deleted.
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: What this account may keep, in bytes (``services/quota.py``); None: no limit. Accounts of 0.12.0 and new
+    #: accounts get the server's "GB per person" of before (``storage_per_person_gb``) as their own (plan E24).
+    storage_limit: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+    @classmethod
+    def in_use(cls) -> Any:
+        """The SQL condition of ``not out``: neither blocked nor deleted."""
+        return and_(cls.blocked_at.is_(None), cls.deleted_at.is_(None))
+
+    @property
+    def out(self) -> bool:
+        """Blocked or deleted: no way in, not offered to anybody (sharing, capsules, the family question)."""
+        return self.blocked_at is not None or self.deleted_at is not None
     #: Not stored. True on the account of a session that came through a provider which checks the second factor
     #: itself (``AuthSession.provider_checked``): "Require a second factor" does not send that session to set one up.
     provider_checked: ClassVar[bool] = False

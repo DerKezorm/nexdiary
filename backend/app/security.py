@@ -150,7 +150,7 @@ def current_session(db: Session, token: str | None, ip: str | None = None) -> tu
         db.commit()
         return None
     account = db.get(Account, session.account_id)
-    if account is None or account.blocked_at is not None:
+    if account is None or account.out:
         return None
     if session.stage == STAGE_FULL and (now - session.last_seen_at).total_seconds() > TOUCH_SECONDS:
         session.last_seen_at = now

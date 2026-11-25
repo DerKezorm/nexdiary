@@ -449,6 +449,9 @@ _ACCOUNT_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("users", "new_password_origin", "VARCHAR(16) DEFAULT '' NOT NULL"),
     ("users", "password_reset_notice", "BOOLEAN DEFAULT 0 NOT NULL"),
     ("users", "password_changed_at", "DATETIME"),
+    # The shared account module 1.1.0: deleted with 30 days to bring back, a storage limit of its own.
+    ("users", "deleted_at", "DATETIME"),
+    ("users", "storage_limit", "BIGINT"),
     ("invites", "display_name", "VARCHAR(80) DEFAULT '' NOT NULL"),
     ("invites", "mailed", "BOOLEAN DEFAULT 0 NOT NULL"),
     ("password_resets", "origin", "VARCHAR(16) DEFAULT 'self' NOT NULL"),
@@ -487,6 +490,22 @@ def accounts_missing(connection: Connection) -> bool:
     return any(not _has_column(connection, table, column) for table, column, _ in _ACCOUNT_COLUMNS)
 
 
+def _person_limit(connection: Connection) -> int | None:
+    """The server's "GB per person" (``storage_per_person_gb``, 5 when never saved) in bytes; None for no limit."""
+    import json
+
+    from .services.settings_service import DEFAULTS
+
+    row = connection.exec_driver_sql("SELECT value FROM settings WHERE key = 'storage_per_person_gb'").first()
+    try:
+        value = json.loads(row[0]) if row is not None and isinstance(row[0], str) else (
+            row[0] if row is not None else DEFAULTS["storage_per_person_gb"])
+        gb = float(value or 0)
+    except (TypeError, ValueError):
+        gb = 0.0
+    return int(gb * 1024**3) if gb > 0 else None
+
+
 def _additions_accounts(connection: Connection) -> None:
     """The shared account module (``vendor/nexkonten``, ``services/konten_store.py``), on top of 0.12.0: the columns
     and tables above, then what a database of 0.12.0 needs once (only the first time, when the columns came):
@@ -511,6 +530,15 @@ def _additions_accounts(connection: Connection) -> None:
             if (table, column) == ("password_resets", "origin"):
                 connection.exec_driver_sql(
                     "UPDATE password_resets SET origin = 'operator' WHERE created_by IS NOT NULL")
+            if (table, column) == ("users", "deleted_at"):
+                # konten 1.1.0 (plan E23): the first start of 1.1.0 marks every address that counts as proven, so
+                # addresses of before the update need no link; only one entered from now on does.
+                connection.exec_driver_sql(
+                    "UPDATE users SET email_proven = 1 WHERE email <> '' AND email_confirmed = 1")
+            if (table, column) == ("users", "storage_limit"):
+                # Plan E24: the server's "GB per person" of before becomes the limit of every account (0: none).
+                connection.exec_driver_sql(
+                    "UPDATE users SET storage_limit = ? WHERE storage_limit IS NULL", (_person_limit(connection),))
     for statement in _ACCOUNT_TABLES:
         connection.exec_driver_sql(statement)
     if first:

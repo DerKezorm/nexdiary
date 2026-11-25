@@ -244,7 +244,7 @@ def login_code(payload: CodeIn, request: Request, response: Response, db: DbSess
     if token is None or pending is None:
         raise _expired(response, None)
     row = db.get(AccountRow, pending.account_id)
-    if row is None or not totp.has_second_factor(db, row) or row.blocked_at is not None:
+    if row is None or not totp.has_second_factor(db, row) or row.out:
         raise _expired(response, token)
     if row.totp_secret_enc and KontenStore(db).totp_seed(row.id) is None:
         # A different secret.key than the one that sealed the seed. Failing closed is the only safe answer; the

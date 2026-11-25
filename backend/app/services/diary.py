@@ -1360,7 +1360,7 @@ def save_draft(db: Session, account_id: int, dek: bytes, day: str, draft: dict[s
     ensure_open(db, account_id, day)
     moment = now()
     sealed = vault.seal_json(dek, draft, _draft_aad(account_id, day))
-    limit = quota.limit_bytes(db)
+    limit = quota.limit_bytes(db, account_id)
     written = db.execute(
         text(
             "INSERT INTO drafts (user_id, date, content_enc, base_revision, updated_at, auto) "  # noqa: S608 - constants
@@ -1380,7 +1380,7 @@ def save_draft(db: Session, account_id: int, dek: bytes, day: str, draft: dict[s
         ensure_open(db, account_id, day)
         if base_revision >= 0 and not day_exists(db, account_id, day):
             raise error("draft_page_gone", "The page this draft was begun on is gone.", 409)
-        raise quota.full(db)
+        raise quota.full(db, limit)
     return {**draft, "base_revision": base_revision, "updated_at": moment.isoformat(), "auto": False}
 
 
@@ -1390,7 +1390,7 @@ def save_auto_draft(db: Session, account_id: int, dek: bytes, day: str, draft: d
     day has no draft yet, is not locked, and still stands on the revision that was read (-1: no page then), so a page
     the person saved meanwhile is never met by a draft. True when it was kept."""
     sealed = vault.seal_json(dek, draft, _draft_aad(account_id, day))
-    limit = quota.limit_bytes(db)
+    limit = quota.limit_bytes(db, account_id)
     written = db.execute(
         text(
             "INSERT INTO drafts (user_id, date, content_enc, base_revision, updated_at, auto) "  # noqa: S608 - constants

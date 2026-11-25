@@ -27,7 +27,7 @@ from app.db import SessionLocal
 from app.models import Account, Heart, Share, ShareSeen
 from app.services import diary, sharing
 
-from .conftest import PASSWORD, make_account, new_client
+from .conftest import PASSWORD, make_account, new_client, purge_now
 
 NOON = datetime(2026, 10, 6, 12, 0, tzinfo=UTC)
 DAY = "2026-10-05"
@@ -480,9 +480,11 @@ def test_deleting_either_account_deletes_the_shares(family: Family) -> None:
     family.ben.put(f"{family.path}/heart")
     deleted = family.operator.request("DELETE", f"/api/accounts/{family.ben_id}", json={"current_password": PASSWORD})
     assert deleted.status_code == 204
+    purge_now(family.ben_id)
     assert (count(Share), count(Heart)) == (1, 0)
     deleted = family.operator.request("DELETE", f"/api/accounts/{family.jule_id}", json={"current_password": PASSWORD})
     assert deleted.status_code == 204
+    purge_now(family.jule_id)
     assert count(Share) == 0
     assert family.mia.get("/api/shared").json() == []
 

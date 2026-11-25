@@ -56,7 +56,7 @@ _PERSON = (Account.id, Account.name, Account.display_name, Account.avatar_at)
 def people(db: Session, account_id: int) -> list[dict[str, Any]]:
     """The other accounts a day can be shared with: every one that is not blocked, in the order they came. Nothing
     else of them."""
-    rows = db.execute(select(*_PERSON).where(Account.id != account_id, Account.blocked_at.is_(None))
+    rows = db.execute(select(*_PERSON).where(Account.id != account_id, Account.in_use())
                       .order_by(Account.id).limit(PEOPLE_MAX)).all()
     return [person_view(row) for row in rows]
 
@@ -75,7 +75,7 @@ def _owner_shares(db: Session, owner_id: int, day: str) -> list[Any]:
                Heart.at.label("heart"), *_PERSON)
         .join(Account, Account.id == Share.to_user_id)
         .outerjoin(Heart, Heart.share_id == Share.id)
-        .where(Share.owner_id == owner_id, Share.day_date == day, Account.blocked_at.is_(None))
+        .where(Share.owner_id == owner_id, Share.day_date == day, Account.in_use())
         .order_by(Account.id)
     ).all())
 
@@ -122,7 +122,8 @@ def share_day(db: Session, owner_id: int, day: str, to: list[int], with_values: 
                 text(
                     "INSERT INTO shares (owner_id, day_date, to_user_id, with_values, with_notes, created_at) "
                     "SELECT :owner, :day, users.id, :values, :notes, :now FROM users "
-                    "WHERE users.id = :to AND users.id != :owner AND users.blocked_at IS NULL "
+                    "WHERE users.id = :to AND users.id != :owner "
+                    "AND users.blocked_at IS NULL AND users.deleted_at IS NULL "
                     "AND EXISTS (SELECT 1 FROM days WHERE days.user_id = :owner AND days.date = :day) "
                     "ON CONFLICT (owner_id, day_date, to_user_id) DO UPDATE SET "
                     "with_values = excluded.with_values, with_notes = excluded.with_notes"
@@ -152,7 +153,7 @@ def recipients_by_day(db: Session, owner_id: int, days: list[str] | None = None)
     query = (select(Share.day_date, Heart.at.label("heart"), *_PERSON, Share.with_values, Share.with_notes)
              .join(Account, Account.id == Share.to_user_id)
              .outerjoin(Heart, Heart.share_id == Share.id)
-             .where(Share.owner_id == owner_id, Account.blocked_at.is_(None))
+             .where(Share.owner_id == owner_id, Account.in_use())
              .order_by(Share.day_date.desc(), Account.id))
     if days is not None:
         if not days:
@@ -193,7 +194,7 @@ def _share_for(db: Session, viewer_id: int, owner_id: int, day: str) -> Any:
         select(Share.id, Share.with_values, Share.with_notes, Share.created_at)
         .join(Account, Account.id == Share.owner_id)
         .where(Share.owner_id == owner_id, Share.day_date == day, Share.to_user_id == viewer_id,
-               Share.owner_id != viewer_id, Account.blocked_at.is_(None))
+               Share.owner_id != viewer_id, Account.in_use())
     ).first()
     if row is None:
         raise error("not_found", "Not found.", 404)
@@ -326,7 +327,7 @@ def _received(db: Session, viewer_id: int) -> list[Any]:
         .join(Account, Account.id == Share.owner_id)
         .outerjoin(ShareSeen, ShareSeen.share_id == Share.id)
         .outerjoin(Heart, Heart.share_id == Share.id)
-        .where(Share.to_user_id == viewer_id, Share.owner_id != viewer_id, Account.blocked_at.is_(None))
+        .where(Share.to_user_id == viewer_id, Share.owner_id != viewer_id, Account.in_use())
         .order_by(Share.day_date.desc(), Share.created_at.desc(), Share.id.desc())
     ).all())
 
@@ -367,7 +368,7 @@ def unseen_count(db: Session, viewer_id: int) -> int:
         select(func.count()).select_from(Share)
         .join(Account, Account.id == Share.owner_id)
         .outerjoin(ShareSeen, ShareSeen.share_id == Share.id)
-        .where(Share.to_user_id == viewer_id, Share.owner_id != viewer_id, Account.blocked_at.is_(None),
+        .where(Share.to_user_id == viewer_id, Share.owner_id != viewer_id, Account.in_use(),
                ShareSeen.share_id.is_(None))
     ) or 0)
 

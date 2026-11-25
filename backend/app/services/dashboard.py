@@ -50,7 +50,7 @@ def _next_capsule(db: Session, account_id: int) -> tuple[str | None, int | None]
         select(Capsule.opens_on, CapsuleKey.zone)
         .join(CapsuleKey, CapsuleKey.capsule_id == Capsule.id)
         .outerjoin(Account, Account.id == Capsule.sender_id)
-        .where(CapsuleKey.user_id == account_id, CapsuleKey.recipient.is_(True), Account.blocked_at.is_(None))
+        .where(CapsuleKey.user_id == account_id, CapsuleKey.recipient.is_(True), Account.in_use())
         .order_by(Capsule.opens_on)
     ).all()
     for opens_on, zone in rows:

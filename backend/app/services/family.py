@@ -192,7 +192,7 @@ _PERSON = (Account.id, Account.name, Account.display_name, Account.avatar_at, Ac
 def members(db: Session, keep: int | None = None) -> list[Any]:
     """Everybody who joined and is not blocked, in the order they came; at most ``PEOPLE_MAX``, with the person
     ``keep`` always among them."""
-    rows = db.execute(select(*_PERSON).where(Account.blocked_at.is_(None)).order_by(Account.id)).all()
+    rows = db.execute(select(*_PERSON).where(Account.in_use()).order_by(Account.id)).all()
     present = [row for row in rows if taking_part(row.profile)]
     if len(present) <= PEOPLE_MAX:
         return present
@@ -221,7 +221,7 @@ def _open(row: Any) -> str | None:
 def view(db: Session, account: Account, language: str) -> dict[str, Any]:
     """The family question of today as this person may see it. ``family_not_joined`` (403) for anybody who has not
     joined: they see nothing, not even who did. The same for whoever joined again today after leaving today."""
-    if not taking_part(account.profile) or account.blocked_at is not None:
+    if not taking_part(account.profile) or account.out:
         raise error("family_not_joined", "You have not joined the family question.", 403)
     day = today()
     people = members(db, keep=account.id)
@@ -268,7 +268,7 @@ def view_of_date(db: Session, account: Account, day: str, language: str) -> dict
     for a person who has not joined, is blocked or did not answer on that date themselves: they learn nothing, not even
     that others answered. Only the answers of people who joined and are not blocked, as on "Today" (whoever left took
     their answers along)."""
-    if not joined(account.profile) or account.blocked_at is not None:
+    if not joined(account.profile) or account.out:
         return None
     own = db.execute(select(FamilyAnswer.question, FamilyAnswer.text_enc, FamilyAnswer.user_id, FamilyAnswer.date,
                             FamilyAnswer.updated_at)
@@ -331,7 +331,7 @@ def answer(db: Session, account: Account, day: str, words: str, note_uid: str, l
             text(
                 "INSERT INTO family_answers (user_id, date, question, text_enc, note_uid, created_at, updated_at) "
                 "SELECT users.id, :day, :question, :sealed, :note, :now, :now FROM users "
-                "WHERE users.id = :user AND users.blocked_at IS NULL "
+                "WHERE users.id = :user AND users.blocked_at IS NULL AND users.deleted_at IS NULL "
                 "AND json_extract(users.profile, '$.family') = 1 "
                 # Joined again today after leaving today: from tomorrow on. Decided in this statement, so leaving and
                 # joining again on another device in between changes nothing.

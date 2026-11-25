@@ -19,9 +19,9 @@ from app import clock
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Account, Draft, Photo
-from app.services import brakes, pictures, quota, settings_service
+from app.services import brakes, pictures, quota
 
-from .conftest import new_client
+from .conftest import limit_everyone, new_client
 
 NOON = datetime(2026, 10, 6, 12, 0, tzinfo=UTC)
 
@@ -61,10 +61,11 @@ def set_storage(client: TestClient, gb: float) -> None:
 def test_storage_per_person_is_five_gb_unless_the_operator_says_otherwise(client: TestClient, account: Account) -> None:
     assert client.get("/api/settings").json()["storage_per_person_gb"] == 5
     with SessionLocal() as db:
-        assert quota.limit_bytes(db) == 5 * quota.GB
+        # Since konten 1.1.0 each account has its limit; the server's 5 GB of before are what a new one starts with.
+        assert quota.default_limit(db) == 5 * quota.GB
     set_storage(client, 0)
     with SessionLocal() as db:
-        assert quota.limit_bytes(db) is None
+        assert quota.limit_bytes(db, account.id) is None and quota.default_limit(db) is None
     assert client.put("/api/settings", json={"storage_per_person_gb": -1}).status_code == 422
 
 
@@ -110,7 +111,7 @@ def test_two_uploads_at_once_cannot_pass_the_limit_together(client: TestClient, 
         thread.join()
     assert sorted(codes) == [201, 409, 409]
     with SessionLocal() as db:
-        assert quota.used(db, account.id) <= quota.limit_bytes(db)
+        assert quota.used(db, account.id) <= quota.limit_bytes(db, account.id)
 
 
 def test_drafts_count_towards_the_storage_and_replacing_one_does_not_count_it_twice(client: TestClient,
@@ -119,7 +120,7 @@ def test_drafts_count_towards_the_storage_and_replacing_one_does_not_count_it_tw
     assert client.put("/api/days/2026-10-06/draft", json={"text": text, "base_revision": -1}).status_code == 200
     with SessionLocal() as db:
         held = quota.used(db, account.id)
-        settings_service.save(db, {"storage_per_person_gb": (held + 3000) / quota.GB})
+        limit_everyone(db, (held + 3000) / quota.GB)
     # The same draft again, a little longer: it replaces itself.
     assert client.put("/api/days/2026-10-06/draft", json={"text": text + "y" * 100, "base_revision": -1}).status_code == 200
     other = client.put("/api/days/2026-10-05/draft", json={"text": text, "base_revision": -1})
@@ -201,7 +202,7 @@ def test_when_every_place_is_taken_an_upload_is_turned_away_before_its_body_is_r
 def set_room(held_plus: int) -> None:
     """The limit: what one person holds now (every account here holds the same) and ``held_plus`` bytes more."""
     with SessionLocal() as db:
-        settings_service.save(db, {"storage_per_person_gb": held_plus / quota.GB})
+        limit_everyone(db, held_plus / quota.GB)
 
 
 def test_days_notes_values_and_own_questions_count_as_the_bytes_of_their_sealed_texts(
@@ -289,7 +290,7 @@ def test_writes_of_texts_at_the_same_moment_cannot_pass_the_limit_together(
         thread.join()
     assert 1 <= codes.count(201) <= 2 and codes.count(201) + codes.count(409) == 6, codes
     with SessionLocal() as db:
-        assert quota.used(db, account.id) <= quota.limit_bytes(db)  # type: ignore[operator]
+        assert quota.used(db, account.id) <= quota.limit_bytes(db, account.id)  # type: ignore[operator]
 
 
 def test_values_and_own_questions_stop_at_the_limit_too(client: TestClient, account: Account) -> None:

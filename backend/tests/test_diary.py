@@ -18,7 +18,7 @@ from app.db import SessionLocal
 from app.models import Account, Day, Note, ValueDef
 from app.services import diary, vault
 
-from .conftest import make_account, new_client, person
+from .conftest import make_account, new_client, person, purge_now
 
 NOON = datetime(2026, 10, 6, 12, 0, tzinfo=UTC)
 
@@ -509,6 +509,7 @@ def test_deleting_an_account_takes_its_diary_and_its_key(client: TestClient, acc
         assert db.get(UserKey, member.id) is not None
     deleted = client.request("DELETE", f"/api/accounts/{member.id}", json={"current_password": "correct horse battery"})
     assert deleted.status_code == 204
+    purge_now(member.id)
     with SessionLocal() as db:
         from app.models import UserKey
 

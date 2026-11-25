@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from .. import __version__, clock
 from ..models import MEMBER, ROLES, SIGN_IN_PASSWORD, Account, Invite, utcnow
 from ..security import hash_password, hash_token, verify_password
+from . import quota
 
 logger = logging.getLogger("nexdiary.auth")
 
@@ -64,6 +65,7 @@ def create_with_password(db: Session, name: str, password: str, role: str = MEMB
         password_changed_at=utcnow(),
         whats_new_seen=__version__,
         device_key=secrets.token_hex(16),
+        storage_limit=quota.default_limit(db),
     )
     db.add(account)
     if commit:

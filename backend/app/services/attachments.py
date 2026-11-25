@@ -510,7 +510,7 @@ def _insert(db: Session, account_id: int, dek: bytes, *, uid: str, day: str, kin
     """The row, written only while the day is open, has room and the person's storage too, in one statement; how
     many rows were written (0 or 1)."""
     sealed = vault.seal_json(dek, meta, _meta_aad(account_id, uid))
-    limit = quota.limit_bytes(db)
+    limit = quota.limit_bytes(db, account_id)
     try:
         inserted = db.execute(
             text(
@@ -544,9 +544,9 @@ def _refused(db: Session, account_id: int, dek: bytes, day: str, upload_id: str,
     if found is not None:
         return found, False
     ensure_open(db, account_id, day)
-    limit = quota.limit_bytes(db)
+    limit = quota.limit_bytes(db, account_id)
     if limit is not None and quota.used(db, account_id) + growth > limit:
-        raise quota.full(db)
+        raise quota.full(db, limit)
     raise error("attachments_per_day", "There are as many attachments on this day as there may be.", 422,
                 max=PER_DAY)
 

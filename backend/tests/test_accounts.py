@@ -16,7 +16,7 @@ from app.security import SESSION_COOKIE, decrypt_secret, encrypt_secret, hash_to
 from app.services import settings_service
 from app.services.konten_store import LOCK_AFTER as MAX_FAILURES
 
-from .conftest import PASSWORD, SETUP_CODE, TAB, make_account, sign_in
+from .conftest import PASSWORD, SETUP_CODE, TAB, make_account, purge_now, sign_in
 
 GOOD = "a long enough password"
 
@@ -203,6 +203,7 @@ def test_the_operator_manages_accounts(client: TestClient, operator: Account) ->
     assert anna_client.get("/api/auth/me").status_code == 401
     assert client.put(f"/api/accounts/{anna.id}/role", json={"role": "operator", "current_password": PASSWORD}).json()["role"] == OPERATOR
     assert client.request("DELETE", f"/api/accounts/{anna.id}", json={"current_password": PASSWORD}).status_code == 204
+    purge_now(anna.id)
     assert [row["name"] for row in client.get("/api/accounts").json()] == ["tester"]
 
 

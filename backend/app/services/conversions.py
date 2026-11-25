@@ -296,7 +296,7 @@ def _convert(row: Any) -> None:
         sealed = attachments.seal_meta(row.user_id, dek, row.uid, new_meta)
         growth = size + len(sealed) - row.size - len(row.meta_enc)
         with SessionLocal() as db:
-            limit = quota.limit_bytes(db)
+            limit = quota.limit_bytes(db, row.user_id)
             changed = db.execute(
                 text("UPDATE attachments SET file_id = :new, size = :size, meta_enc = :meta, status = 'ready', "  # noqa: S608 - constants
                      "queued_at = NULL WHERE id = :id AND status = 'converting' AND file_id = :old "
