@@ -50,8 +50,22 @@ def fresh_schema_sql() -> str:
     return "".join(" ".join(row[0].split()) + ";\n" for row in rows)
 
 
+def drop_accounts(connection: sqlite3.Connection) -> None:
+    """Takes away what the shared account module added on top of version 18 without a new number (``db.ADDITIONS``):
+    a database of an older version never had it, and the steps after it come before the additions."""
+    for table in ("former_names", "email_changes", "setup_claims", "failed_unknown", "mail_outbox"):
+        connection.execute(f"DROP TABLE IF EXISTS {table}")
+    for index in ("uq_users_name_lower", "ix_users_email_lower"):
+        connection.execute(f"DROP INDEX IF EXISTS {index}")
+    for table, column, _declaration in reversed(database._ACCOUNT_COLUMNS):
+        if any(row[1] == column for row in connection.execute(f'PRAGMA table_info("{table}")')):
+            connection.execute(f'ALTER TABLE "{table}" DROP COLUMN {column}')
+
+
 def drop_v18(connection: sqlite3.Connection) -> None:
-    """Takes away what version 18 added (the attachments of a day, with the triggers of a locked day)."""
+    """Takes away what version 18 added (the attachments of a day, with the triggers of a locked day), and what the
+    account module added on top of it."""
+    drop_accounts(connection)
     connection.execute("DROP TABLE attachments")
 
 
