@@ -343,3 +343,43 @@ def test_the_security_answer_says_whether_a_passkey_can_be_added(client: TestCli
     with SessionLocal() as db:
         settings_service.save(db, {"public_url": "https://diary.example.com"})
     assert can_add("192.168.1.20:8550") is True
+
+
+def test_the_old_way_takes_a_language_as_before(client: TestClient, operator: Account) -> None:
+    """E52: the profile language takes exactly what 0.12.0 took (shipped, or a file of the operator that can be read),
+    the shared module sprachen changes nothing there; a code without a file stays refused (422) as before."""
+    import json
+
+    from app.services import locales
+
+    folder = locales.locales_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "nl.json").write_text(json.dumps({"_meta": {"name": "Nederlands"}, "save": "Opslaan"}), encoding="utf-8")
+    (folder / "it.json").write_text("{not json", encoding="utf-8")
+    locales.forget()
+    try:
+        for code in ("de", "en", "nl", ""):
+            answer = client.put("/api/me/language", json={"language": code})
+            assert answer.status_code == 200, (code, answer.text)
+        for code in ("xx", "it", "NL"):
+            refused = client.put("/api/me/language", json={"language": code})
+            assert refused.status_code == 422 and refused.json()["detail"]["code"] == "unknown_language", code
+        # The page's language by header: an added language is known, an unknown one is not.
+        named = client.get("/api/auth/me", headers={"X-Nexdiary-Language": "nl"})
+        assert named.status_code == 200
+    finally:
+        for name in ("nl.json", "it.json"):
+            (folder / name).unlink(missing_ok=True)
+        locales.forget()
+
+
+def test_a_public_address_on_localhost_with_http_offers_no_passkeys(client: TestClient, operator: Account) -> None:
+    """E52: the account module's rule (``passkeys.can_add``): a public address counts alone and only with https, so
+    http://localhost as the public address offers no passkeys, on localhost neither (nexdiary offered them before)."""
+    from app.services import settings_service
+
+    with SessionLocal() as db:
+        settings_service.save(db, {"public_url": "http://localhost:8550"})
+    for host in ("localhost:8550", "diary.example.com"):
+        assert client.get("/api/auth/me", headers={"Host": host}).json()["passkeys_can_add"] is False, host
+        assert client.get("/api/auth/methods", headers={"Host": host}).json()["passkeys"] is False, host
