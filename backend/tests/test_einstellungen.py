@@ -309,3 +309,21 @@ def test_a_blocked_or_deleted_account_gets_no_push_and_no_immich_until_it_is_bac
         answer = client.post(f"/api/accounts/{anna.id}/{back}", json={"current_password": PASSWORD})
         assert answer.status_code in (200, 204), answer.text
         assert pushed() == 1 and not immich_held(), back
+
+
+def test_mails_pushes_and_answers_name_the_places_of_today(client: TestClient, operator: Account) -> None:
+    """E39: what nexdiary sends and answers names the settings as they are called now, never "account settings" or an
+    API token."""
+    from app.services import notices
+
+    assert "Mein Konto › Sicherheit" in notices.UNLINKED_TEXTS["de"][1]
+    assert "My account › Security" in notices.UNLINKED_TEXTS["en"][1]
+    assert "Mein Konto › Sicherheit" in notices.UNLINKED_MAIL["de"][1][1]
+    assert "My account › Security" in notices.UNLINKED_MAIL["en"][1][1]
+    words = str(notices.UNLINKED_TEXTS) + str(notices.UNLINKED_MAIL)
+    assert "Kontoeinstellungen" not in words and "account settings" not in words
+    answer = client.get("/api/v1/me", headers={"Authorization": "Bearer nxa_nothing"})
+    assert answer.json()["detail"]["message"] == "The operator has not switched API keys on."
+    assert client.put("/api/settings", json={"api_tokens_allowed": True}).status_code == 200
+    answer = client.get("/api/v1/me", headers={"Authorization": "Bearer nxa_nothing"})
+    assert answer.json()["detail"] == {"code": "token_invalid", "message": "No valid API key."}

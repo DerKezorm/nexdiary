@@ -1,0 +1,46 @@
+/**
+ * Where a text sends somebody, it names the place as the navigation of the settings names it today (plan
+ * "Einstellungen", E39): "Mein Konto › Benachrichtigungen", "Server › Allgemein › Web Push", API-Schlüssel. None of the
+ * places of before ("Einstellungen → Anmeldung", "Mein Konto, Sicherheit", "Mein Konto → Erinnerungen", API-Token)
+ * is left, in German or in English.
+ */
+import german from './de.json'
+import english from './en.json'
+
+type Tree = { [key: string]: string | Tree }
+
+function leaves(tree: Tree, prefix = ''): [string, string][] {
+  return Object.entries(tree).flatMap(([name, value]) => {
+    const key = prefix ? `${prefix}.${name}` : name
+    return typeof value === 'string' ? [[key, value] as [string, string]] : leaves(value, key)
+  })
+}
+
+const BEFORE: Record<'de' | 'en', RegExp[]> = {
+  de: [/Einstellungen\s*(→|,|›)/, /Mein Konto\s*(→|,)/, /\bServer,\s*(Allgemein|Anmeldung|Mail|Sicherung|Speicher|Konten|Log)/, /API-Token/, /Kontoeinstellungen/, /→\s*Erinnerungen/, /Sicherungen\s*›/],
+  en: [/Settings\s*(→|,|›)/, /My account\s*(→|,)/, /\bServer,\s*(General|Sign-in|Mail|Backups|Storage|Accounts|Log)/, /API tokens?\b/, /account settings/, /→\s*Reminders/, /›\s*Backups\b/],
+}
+
+// Texts about another program, not about nexdiary's settings (Immich names its own place).
+const ELSEWHERE = new Set(['settings.immich.keyHint'])
+
+describe('the places a text names (E39)', () => {
+  for (const [language, texts] of [['de', german], ['en', english]] as const) {
+    it(`names no place of before in ${language}`, () => {
+      const found = leaves(texts as Tree)
+        .filter(([key]) => !ELSEWHERE.has(key) && !key.startsWith('whatsnew.'))
+        .filter(([, text]) => BEFORE[language].some((pattern) => pattern.test(text)))
+      expect(found).toEqual([])
+    })
+  }
+
+  it('names the places of today', () => {
+    expect(german.server.push.text).toContain('Mein Konto › Benachrichtigungen')
+    expect(english.server.push.renewText).toContain('My account › Notifications')
+    expect(german.errors.push_service_unknown).toContain('Server › Allgemein › Web Push')
+    expect(german.errors.api_off).toContain('API-Schlüssel')
+    expect(english.errors.token_invalid).toBe('No valid API key.')
+    expect(german.ready.master_key_saved.warn).toContain('Server › Speicher und Sicherung › Hauptschlüssel sichern')
+    expect(english.me.passkeys.noAddressOperator).toContain('Server › Sign-in')
+  })
+})

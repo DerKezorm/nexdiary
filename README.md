@@ -132,7 +132,7 @@ docker logs nexdiary
 shows the code, new at every start until nexdiary is set up. To choose it yourself, set `NEXDIARY_SETUP_TOKEN` (at
 least 16 characters; a shorter one is passed over and the log shows a code). The first account gets a display name,
 a username, an address if you like, and a password; then the operator invites the others by link. Everybody signs in
-with their username or their email address. Everything personal (colours, layouts, values, questions, reminders, Immich, tokens) is under "My account" for everybody; "Settings" is the operator's and holds the server.
+with their username or their email address. Everything personal (colours, layouts, values, questions, reminders, Immich, API keys) is under "My account" in the settings for everybody; "Server" is the operator's.
 
 ## nexdiary on the internet
 
@@ -147,20 +147,20 @@ Many people will put nexdiary on the internet; it is made for that. Before you o
    `NEXDIARY_TRUSTED_PROXIES` is the setting for trusted proxies the authentik card means when it warns that the
    server receives a request as `http`: from a proxy named there, nexdiary takes the rightmost value of
    `X-Forwarded-Proto` (the one the proxy wrote, `http` or `https`), from anybody else none.
-4. **A second factor for everybody**: switch "Require a second factor of everybody" on (Settings, Sign-in; an
+4. **A second factor for everybody**: switch "Require a second factor of everybody" on (Server › Sign-in; an
    installation from before 0.13 keeps it on). Right after the password every account then sets one up (a code from
    an app, or a passkey) and keeps the recovery codes. Should the operator lose the phone,
    `NEXDIARY_SECOND_FACTOR_OFF=true` switches the second factor off for everybody until it is taken away again; the
    pages say so plainly while it is set.
-5. **Look at "Ready for the internet?"** (Settings, Sign-in). It checks the points above for itself: https, the
+5. **Look at "Ready for the internet?"** (Server › Sign-in). It checks the points above for itself: https, the
    second factor, your own account with one, the brake, the encryption, the cookies and the proxy.
-6. **Save the master key** (Settings, Backups, Encryption) and keep it apart from the backups. See below.
+6. **Save the master key** (Server › Storage and backups, card Encryption) and keep it apart from the backups. See below.
 7. **Backups somewhere else**, as carefully as the data folder. A backup holds every account and the server's secrets
    (`secret.key`); try a restore with "Check" now and then.
-8. **Leave the switches closed that you do not need**: API tokens, Immich and the AI are off until the operator opens
+8. **Leave the switches closed that you do not need**: API keys, Immich and the AI are off until the operator opens
    them. Pin a version instead of `latest`, update on purpose, back up before.
 9. Nobody, the operator included, sets a password for somebody else. Whoever forgot theirs gets a link to set a new
-   one: the operator sends it (Settings, Accounts), or, where a mail server and the public address are set, the
+   one: the operator sends it (Server › Accounts), or, where a mail server and the public address are set, the
    person asks for it on the sign-in page. The operator's link works once and for 1, 7 or 30 days (one by default),
    the one by mail once and for an hour.
 10. Passkeys work under the public https address, or on localhost.
@@ -170,14 +170,14 @@ anywhere else (behind a proxy only together with `NEXDIARY_TRUSTED_PROXIES`).
 
 ## Sign-in through a provider
 
-Settings, Sign-in has three cards: password sign-in, the public address and the second factor; the list of sign-in
+Server › Sign-in has three cards: password sign-in, the public address and the second factor; the list of sign-in
 providers; and authentik in one step. Any provider that speaks OpenID Connect can go in the list (authentik, Microsoft
 Entra ID, Keycloak, Authelia, Pocket ID), each gets its own button on the sign-in page and its own redirect address,
 `https://<public address>/api/oidc/<short name>/callback`. The provider of nexdiary 0.6 and earlier became the entry
 `oidc` and keeps the address it had, `/api/oidc/callback`.
 
 - Somebody is found only by the link of their account to their identity at that provider, never by a mail address.
-  An account links itself under My account, Security (with its password); new people come by invitation, or, where the
+  An account links itself under My account › Security (with its password); new people come by invitation, or, where the
   operator switches on "New people get an account", as members.
 - "The provider checks the second factor itself" (per provider, on for a new one): then a sign-in through it asks for
   no code of nexdiary's own and sets none up. Off, whoever has a second factor here gives its code after the provider.
@@ -210,23 +210,23 @@ has a data key of their own, wrapped with the master key. That keeps a copy of t
 its own. The master key lies on the same machine, so this is no protection against somebody who owns the whole server;
 it is meant for the copies that leave it.
 
-**A backup cannot be read without the master key**, and the master key is never part of a backup. Settings, Backups,
-Encryption downloads it (it asks for your password). Keep that file somewhere else than the backups, as
+**A backup cannot be read without the master key**, and the master key is never part of a backup. Server › Storage and backups,
+card Encryption, downloads it (it asks for your password). Keep that file somewhere else than the backups, as
 carefully as a password. Lose it and every backup is only ciphertext; so is the live database if the key file is gone.
 
 A backup is one ZIP file with the database and the media files, made while nexdiary runs. Moving to a new server:
 download a backup and the master key, set up nexdiary there with the key in `keys/master.key`, upload the backup under
-Settings, Backups, check it and restore it.
+Server › Storage and backups, check it and restore it.
 
 ## Updating
 
 With an image: `docker compose pull && docker compose up -d`. Built from source: pull the new code and run
 `docker compose up -d --build`. nexdiary adds what the database lacks at the start and makes a backup first; nothing
-needs doing by hand. The way back is under Settings, Backups.
+needs doing by hand. The way back is under Server › Storage and backups.
 
 ## Forgot your password?
 
-Ask the operator for a link (Settings, Accounts), or use "Forgot your password?" on the sign-in page where a mail server
+Ask the operator for a link (Server › Accounts), or use "Forgot your password?" on the sign-in page where a mail server
 is set up (the link by mail holds an hour). If you are the operator yourself, make the link on the server:
 
 ```bash
@@ -271,7 +271,7 @@ it is; it is not sealed with your password.
 
 ## AI
 
-The AI is off until the operator chooses a service, for everybody (Settings, AI): none, a **local model** in
+The AI is off until the operator chooses a service, for everybody (Server › AI provider): none, a **local model** in
 your own network (Ollama or anything that speaks `/v1/chat/completions`), a service on the internet that speaks the same,
 or one that speaks the Messages API. Every person can switch it off for their account.
 
@@ -286,8 +286,8 @@ or one that speaks the Messages API. Every person can switch it off for their ac
   suggestion in the editor; the notes are never changed.
 - With a **template** the headings and questions of the template go along as material, read from the database by their
   id; the AI writes under exactly those headings and leaves a section empty where the notes say nothing.
-- **Writing up on its own** is a second, deliberate step: the operator opens it (Settings, AI, off from the start), and
-  each person switches it on for themselves (My account, AI, off from the start, with a confirmation that says where
+- **Writing up on its own** is a second, deliberate step: the operator opens it (Server › AI provider, off from the start), and
+  each person switches it on for themselves (My account › AI, off from the start, with a confirmation that says where
   the notes go). Then, each morning at the chosen time, yesterday's notes become a draft that waits for you: it is no
   page, in no streak and no statistics and cannot be shared until you accept it. Each day is tried once.
 - A local model is asked not to think (`reasoning_effort: "none"`): a thinking model such as Qwen3 or DeepSeek-R1
@@ -298,7 +298,7 @@ or one that speaks the Messages API. Every person can switch it off for their ac
 
 ## Immich
 
-Photos can come from your own Immich. The operator opens this first (Settings, Immich, closed from the start)
+Photos can come from your own Immich. The operator opens this first (Server › Immich, closed from the start)
 and names the hosts that may be reached. Each person then connects their own: the address and an API key with the
 permissions `asset.read`, `asset.view` and `asset.download` (and, if you want to browse albums, `album.read`).
 "Today" suggests what was uploaded to Immich lately (it often receives a phone's photos hours late), and "All photos"
@@ -309,14 +309,15 @@ never talks to Immich: the small pictures come through nexdiary. Videos are left
 ## Push
 
 Reminders and the notice of a new sign-in arrive by Web Push, to every device a person signs up
-(My account, Reminders). It needs https (or localhost). On an iPhone it works only for the app added to the home
+(My account › Notifications). It needs https (or localhost). On an iPhone it works only for the app added to the home
 screen (Share, Add to Home Screen) and only from iOS 16.4. The server makes its own keys; the operator can add a contact
 and further push services. A push never carries anything written in the diary.
 
 ## For programs
 
-Dashboards and scripts can read the version and the name of a token's account with an API token. Off until the
-operator switches it on; every account then makes its own tokens. Reading only. The routes are in
+Dashboards and scripts can read the version and the name of a key's account with an API key. Off until the
+operator switches it on (Server › General › Interfaces); every account then makes its own keys under My account ›
+Connections › API keys. Reading only. The routes are in
 [docs/api.md](docs/api.md).
 
 ## Security in short

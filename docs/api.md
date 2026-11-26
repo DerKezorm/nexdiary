@@ -5,17 +5,17 @@ anything. What is under `/api/v1` stays as it is: new fields may come, nothing i
 
 ## Switching it on
 
-API tokens are off until the operator switches them on, under **Settings → API**. Then every account makes
-its own tokens under **My account → Connections**:
+API keys are off until the operator switches them on, under **Server › General › Interfaces**. Then every account
+makes its own keys under **My account › Connections › API keys**:
 
-- A token reads as its account, never more.
-- It runs out after 30, 90 or 365 days, or never. The list marks a token a week before it runs out.
+- A key reads as its account, never more.
+- It runs out after 30, 90 or 365 days, or never. The list marks a key a week before it runs out.
 - It is shown once, right after it was made. nexdiary keeps only a checksum.
-- The operator sees every token (never the token itself) and can block one for good.
+- The operator sees every key with its account (never the key itself, nor its start) and can block one for good.
 
 ## Asking
 
-Every request carries the token in a header:
+Every request carries the key in a header:
 
 ```
 Authorization: Bearer nxa_…
@@ -26,22 +26,22 @@ JSON.
 
 | Answer | Code | Meaning |
 |---|---|---|
-| 401 | `api_off` | The operator has not switched API tokens on. |
-| 401 | `token_invalid` | No such token, or it ran out, was blocked or deleted. |
+| 401 | `api_off` | The operator has not switched API keys on. |
+| 401 | `token_invalid` | No such key, or it ran out, was blocked or deleted. |
 | 403 | `origin_refused` | The request came from a web page. |
-| 429 | `slow_down` | More than 600 requests in a minute with this token; `Retry-After` says when to go on. |
+| 429 | `slow_down` | More than 600 requests in a minute with this key; `Retry-After` says when to go on. |
 
-Errors look like `{"detail": {"code": "token_invalid", "message": "No valid API token."}}`.
+Errors look like `{"detail": {"code": "token_invalid", "message": "No valid API key."}}`.
 
 ## Routes
 
 ### `GET /api/v1/me`
 
-Who the token speaks for: `name`, `display_name`, `level` (always `read`) and the nexdiary `version`.
+Who the key speaks for: `name`, `display_name`, `level` (always `read`) and the nexdiary `version`.
 
 ### `GET /api/v1/dashboard`
 
-A few numbers for a dashboard card, all of them for the account of the token and nobody else:
+A few numbers for a dashboard card, all of them for the account of the key and nobody else:
 
 ```json
 {
@@ -69,6 +69,6 @@ A few numbers for a dashboard card, all of them for the account of the token and
 
 **What it deliberately does not give.** No text, title, tag, value (1 to 10) or mood, not even the names of the values;
 no photo; nothing of any other account; for a capsule only the day it opens, never its title, text, sender or
-recipients. The numbers are counts and days, so a card can show them and a leaked token shows no more than that.
+recipients. The numbers are counts and days, so a card can show them and a leaked key shows no more than that.
 
 Reading makes no change: asking never creates a data key for an account that has not written yet.

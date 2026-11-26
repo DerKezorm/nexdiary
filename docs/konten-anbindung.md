@@ -85,6 +85,15 @@ kein Push und keine Immich-Anfrage, solange ein Konto gesperrt oder gelöscht is
 (Adapter `push_ready`); der Betreiber sieht den Anfang eines Schlüssels nicht mehr (alter Weg: `prefix` leer). Zwei
 kleine Fehler von sicherung (Frage 14) sind mit b0d3618 im Modul behoben, ihre Umwege wieder heraus.
 
+**Nachgezogen auf a374e3c und Verweise (E39):** post, log, konten neu kopiert, `check` grün je Modul; die Vorlage
+`nexkonten.cards.test.tsx` von Hand („Gespeichert.“ erst nach echtem Speichern). Kein App-Test erreichte einen echten
+Mailserver; der log-Adapter prüft `Bearer nxa_…`. Alle Orte in Texten, Fehlern, Mails, Pushes, `reset_link`, README
+und `docs/api.md` heißen wie die Navigation (Liste in `einst-fragen/nexdiary.md`, Frage 15), festgehalten von
+`frontend/src/i18n/places.test.ts` und `test_mails_pushes_and_answers_name_the_places_of_today`. Der Anbieter schickt
+nach dem Verknüpfen nach `/settings/security` (`oidc_store.ACCOUNT_PAGE`).
+
+LAEUFE_A374E3C
+
 **Läufe (26.11.2026, nach 7685875, `einst-werkzeug/reihe.sh nexdiary ende`):** ruff sauber; Backend `pytest` (mit
 `NEXDIARY_REQUIRE_FFMPEG=1`, samt Vertragstests aller sieben Module) **2093 bestanden, 4 übersprungen** (2 Einladung mit
 festem Benutzernamen, die nexdiary nie hatte; 1 Schlüssel je Bereich, die nexdiary nicht kennt; 1 eigener Scanner nur

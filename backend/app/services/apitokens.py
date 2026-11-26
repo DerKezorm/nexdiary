@@ -71,7 +71,7 @@ def make(db: Session, account: Account, name: str, level: str, days: int | None 
         raise TokenError("invalid_input", "A token runs out after 30, 90 or 365 days, or never.", 422)
     count = len(db.scalars(select(ApiToken.id).where(ApiToken.account_id == account.id)).all())
     if count >= MAX_TOKENS:
-        raise TokenError("too_many_tokens", "An account holds at most 20 tokens.", 409)
+        raise TokenError("too_many_tokens", "An account holds at most 20 API keys.", 409)
     token = TOKEN_PREFIX + secrets.token_urlsafe(32)
     now = utcnow()
     # The data key before anything is written: making it takes a session of its own, which would wait for ours.

@@ -168,7 +168,7 @@
     "empty": "Noch keine Seite geschrieben. Sobald du den ersten Tag aufgeschrieben hast, siehst du hier deine Serie, dein halbes Jahr und mehr.",
     "unreadable_one": "{{count}} Tag ließ sich nicht lesen und fehlt hier.",
     "unreadable_other": "{{count}} Tage ließen sich nicht lesen und fehlen hier.",
-    "noValue": "Im Moment fragt nexdiary nach keinem Wert. Unter Mein Konto, Schreiben kannst du Werte einschalten.",
+    "noValue": "Im Moment fragt nexdiary nach keinem Wert. Unter Mein Konto › Schreiben kannst du Werte einschalten.",
     "needValue": "Dafür braucht es ein paar Tage mit {{name}}.",
     "tiles": {
       "streak": "Serie",
@@ -589,49 +589,13 @@
     },
     "jump": "Bereich wählen",
     "areas": {
-      "profile": {
-        "title": "Profil",
-        "text": "Bild, Anzeigename und Sprache deines Kontos."
-      },
-      "security": {
-        "title": "Sicherheit",
-        "text": "Passwort, zweiter Faktor, Anmeldeanbieter und deine Geräte."
-      },
-      "appearance": {
-        "title": "Darstellung",
-        "text": "Farben, hell oder dunkel und der Aufbau von „Heute“ und Tagebuch."
-      },
       "writing": {
         "title": "Schreiben",
         "text": "Ziel, Werte, Schreibimpulse, Vorlagen und die Familienfrage."
       },
-      "reminders": {
-        "title": "Erinnerungen",
-        "text": "Wann und auf welchen Geräten nexdiary dich erinnert."
-      },
       "ai": {
         "title": "KI",
         "text": "Ob dir die KI beim Schreiben hilft, und was der Betreiber eingerichtet hat."
-      },
-      "connections": {
-        "title": "Verbindungen",
-        "text": "Dein Immich und API-Token für Programme."
-      },
-      "general": {
-        "title": "Allgemein",
-        "text": "Anhänge und Sprachen für alle auf diesem Server."
-      },
-      "signIn": {
-        "title": "Anmeldung",
-        "text": "Wie man sich anmeldet: Passwort, zweiter Faktor und Anbieter."
-      },
-      "mail": {
-        "title": "Mail",
-        "text": "Der Mailserver, über den nexdiary Einladungen und Links verschickt."
-      },
-      "storage": {
-        "title": "Speicher und Sicherung",
-        "text": "Hauptschlüssel und Sicherungen des Servers."
       },
       "aiServer": {
         "title": "KI-Anbieter",
@@ -640,22 +604,6 @@
       "immich": {
         "title": "Immich",
         "text": "Die Verbindung zu Immich für alle auf diesem Server."
-      },
-      "push": {
-        "title": "Web Push",
-        "text": "Erinnerungen aufs Handy und in den Browser, für alle auf diesem Server."
-      },
-      "accounts": {
-        "title": "Konten",
-        "text": "Wer nexdiary nutzt, mit Rolle und Speicher, und die API-Token aller Konten."
-      },
-      "log": {
-        "title": "Log",
-        "text": "Was auf dem Server geschehen ist."
-      },
-      "about": {
-        "title": "Über nexdiary",
-        "text": "Version, Lizenz, Aktualisierungen und woraus nexdiary gebaut ist."
       }
     }
   },
@@ -691,7 +639,7 @@
     "setup2fa": {
       "title": "Zweiten Faktor einrichten",
       "text": "Der Betreiber verlangt einen zweiten Faktor für jedes Konto, das sich mit Passwort anmeldet. Richte ihn ein, um weiterzumachen.",
-      "passkeyLater": "Lieber ohne App? Einen Passkey kannst du danach unter Mein Konto → Sicherheit anlegen.",
+      "passkeyLater": "Lieber ohne App? Einen Passkey kannst du danach unter Mein Konto › Sicherheit anlegen.",
       "leave": "Abmelden"
     },
     "codes": {
@@ -843,7 +791,7 @@
       "remove": "Passkey {{name}} entfernen",
       "removeText": "Mit diesem Passkey kommt danach niemand mehr herein. Lösche ihn auch auf dem Gerät, wenn du ihn nicht mehr brauchst.",
       "unavailable": "Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.",
-      "noAddressOperator": "Trag zuerst die öffentliche Adresse ein (<settings>Einstellungen → Anmeldung</settings>).",
+      "noAddressOperator": "Trag zuerst die öffentliche Adresse ein (<settings>Server › Anmeldung</settings>).",
       "noAddressMember": "Dein Betreiber muss erst die öffentliche Adresse eintragen."
     },
     "signOut": {
@@ -862,42 +810,6 @@
     "disableText": "Danach meldet dich das Passwort allein an. Gib es ein, um den zweiten Faktor auszuschalten.",
     "lowCodes": "Nur noch wenige Wiederherstellungscodes. Erzeuge neue, solange du dich noch anmelden kannst.",
     "required": "Ausschalten geht nicht: Der Betreiber verlangt ihn für alle."
-  },
-  "apiTokens": {
-    "title": "API-Token",
-    "text": "Für Programme wie eine Karte in nexdeck. Ein Token liest, was du lesen darfst, und nie mehr. Ändern kann ein Token nichts.",
-    "none": "Noch keine Token.",
-    "new": "Neues Token",
-    "name": "Name, damit du es wiedererkennst",
-    "lifetime": "Läuft ab",
-    "lifetimeDays": {
-      "30": "in 30 Tagen",
-      "90": "in 90 Tagen",
-      "365": "in einem Jahr"
-    },
-    "lifetimeNever": "nie",
-    "make": "Anlegen",
-    "shownOnce": "Token „{{name}}“ angelegt. Es steht nur jetzt hier. Kopier es in dein Programm; nexdiary speichert nur eine Prüfsumme.",
-    "token": "Token",
-    "header": "Als Kopfzeile im Programm",
-    "tryIt": "Zum Ausprobieren",
-    "never": "läuft nie ab",
-    "runsOut": "läuft am {{day}} ab",
-    "ranOut": "abgelaufen am {{day}}",
-    "blocked": "vom Betreiber gesperrt",
-    "deleteNamed": "Token {{name}} löschen",
-    "off": "Der Betreiber hat API-Token nicht eingeschaltet. Frag ihn, wenn du nexdiary mit einem Programm verbinden willst.",
-    "offForOperator": "API-Token sind ausgeschaltet.",
-    "offOperator": "Einschalten unter Einstellungen, API.",
-    "whatItDoes": "Was die API kann",
-    "whatItDoesText": "Jede Anfrage trägt das Token in der Kopfzeile Authorization: Bearer, die Antworten sind JSON. Alles Weitere steht in docs/api.md.",
-    "readOnly": "Ein Token liest nur.",
-    "copyNamed": "Kopieren: {{what}}",
-    "done": "Habe ich",
-    "used": "zuletzt {{when}}",
-    "unused": "nie benutzt",
-    "waitsForSecondFactor": "Wirkt erst, wenn du einen zweiten Faktor einrichtest.",
-    "setUpSecondFactor": "Jetzt einrichten"
   },
   "server": {
     "mailHintPost": "Der Mailserver, über den nexdiary Einladungen, Links für ein neues Passwort und zum Bestätigen einer Adresse, den Bescheid bei einer neuen Anmeldung und Hinweise zu den Konten verschickt.",
@@ -920,21 +832,8 @@
       }
     },
     "signin": "Anmeldung",
-    "ownSecondFactorFirst": "Richte zuerst deinen eigenen zweiten Faktor ein (Mein Konto, Sicherheit), sonst wärst du der Erste, der nicht mehr weiterkommt. Nicht betroffen ist, wer sich über einen Anbieter anmeldet, bei dem „{{trusts}}“ an ist.",
-    "apiTokens": {
-      "title": "API-Token",
-      "text": "Konten verbinden nexdiary mit Programmen wie nexdeck. Ein Token liest nur und nie mehr als sein Konto. Ab Werk aus.",
-      "allow": "Konten dürfen API-Token anlegen",
-      "allowHint": "Jedes Konto legt eigene Token unter Mein Konto, Verbindungen an.",
-      "blocked": "gesperrt",
-      "block": "Sperren",
-      "blockNamed": "Token {{name}} von {{account}} sperren",
-      "blockTitle": "Token „{{name}}“ von {{account}} sperren?",
-      "blockText": "Das Token antwortet danach wie keines, für immer. Das Konto sieht es als „vom Betreiber gesperrt“ und kann ein neues anlegen, solange API-Token eingeschaltet sind.",
-      "offHint": "Schaltest du API-Token ab, antwortet jedes Token mit 401. Die Token bleiben stehen und gehen wieder, wenn du einschaltest."
-    },
+    "ownSecondFactorFirst": "Richte zuerst deinen eigenen zweiten Faktor ein (Mein Konto › Sicherheit), sonst wärst du der Erste, der nicht mehr weiterkommt. Nicht betroffen ist, wer sich über einen Anbieter anmeldet, bei dem „{{trusts}}“ an ist.",
     "mail": "Mail",
-    "mailHint": "Nur für Einladungen. Ohne Server reicht der Link zum Kopieren.",
     "mailTestTitle": "Ausprobieren",
     "backupHolds": "Eine Datei mit allem: Konten, Einstellungen und alles, was ihr schreibt, verschlüsselt. Sie enthält auch die Server-Geheimnisse; bewahre sie wie ein Passwort auf. Der Hauptschlüssel ist nie dabei: ohne ihn ist eine Sicherung nicht lesbar, auch nicht für dich.",
     "otherMasterKey": "Diese Sicherung stammt von einem anderen Server. Ihre Tagebücher sind mit dessen Hauptschlüssel verschlüsselt, und der fehlt hier. Lege zuerst die Datei keys/master.key des alten Servers (oder die unter „Hauptschlüssel sichern“ gespeicherte, umbenannt in master.key) in den Datenordner und starte nexdiary neu, dann geht es.",
@@ -953,7 +852,7 @@
     "template": "Vorlage herunterladen",
     "languageCode": "Sprachcode",
     "upload": "Sprache hochladen",
-    "languageAdded": "Sprache hinzugefügt. Sie erscheint unter Mein Konto, Profil.",
+    "languageAdded": "Sprache hinzugefügt. Sie erscheint unter Mein Konto › Profil.",
     "storage": "Speicher je Person",
     "storageHint": "Wie viel jede Person für Fotos und Entwürfe belegen darf. 0 heißt unbegrenzt.",
     "storageGb": "GB je Person",
@@ -997,7 +896,7 @@
     },
     "push": {
       "title": "Web Push",
-      "text": "Damit Erinnerungen aufs Handy und in den Browser kommen. Ist von Anfang an eingerichtet; jede Person meldet ihre Geräte unter Mein Konto → Erinnerungen an.",
+      "text": "Damit Erinnerungen aufs Handy und in den Browser kommen. Ist von Anfang an eingerichtet; jede Person meldet ihre Geräte unter Mein Konto › Benachrichtigungen an.",
       "ready_one": "Bereit · {{count}} Gerät in der Familie angemeldet",
       "ready_other": "Bereit · {{count}} Geräte in der Familie angemeldet",
       "contact": "Kontakt für die Push-Dienste",
@@ -1007,7 +906,7 @@
       "keysText": "nexdiary hat beim ersten Start ein eigenes Schlüsselpaar erzeugt. Neu erzeugen meldet alle Geräte ab; jede Person muss sie neu anmelden.",
       "renew": "Neu erzeugen",
       "renewTitle": "Neues Schlüsselpaar erzeugen?",
-      "renewText": "Alle Geräte in der Familie werden abgemeldet. Jede Person muss sie unter Mein Konto → Erinnerungen neu anmelden.",
+      "renewText": "Alle Geräte in der Familie werden abgemeldet. Jede Person muss sie unter Mein Konto › Benachrichtigungen neu anmelden.",
       "renewed": "Neues Schlüsselpaar erzeugt. Alle Geräte sind abgemeldet.",
       "probe": "Probe an meine Geräte",
       "hosts": "Weitere Push-Dienste",
@@ -1026,7 +925,7 @@
     "masterKey": {
       "save": "Hauptschlüssel sichern",
       "confirmText": "Mit dieser Datei und einer Sicherung lässt sich jedes Tagebuch lesen. Bewahre sie getrennt von den Sicherungen auf. Bestätige mit deinem Passwort und deinem zweiten Faktor.",
-      "factorFirst": "Richte zuerst deinen eigenen zweiten Faktor ein (Mein Konto, Sicherheit). Ohne ihn gibt nexdiary den Hauptschlüssel nicht heraus.",
+      "factorFirst": "Richte zuerst deinen eigenen zweiten Faktor ein (Mein Konto › Sicherheit). Ohne ihn gibt nexdiary den Hauptschlüssel nicht heraus.",
       "withPasskey": "Mit Passkey bestätigen",
       "download": "Herunterladen",
       "savedAt": "Zuletzt gesichert am {{when}}.",
@@ -1357,7 +1256,7 @@
     "immich_not_allowed": "Dein Betreiber hat Immich für dein Konto nicht freigegeben.",
     "note_unreadable": "Diese Notiz ist in der Datenbank beschädigt und lässt sich nur noch löschen.",
     "account_locked": "Zu viele falsche Versuche. Das Konto wartet eine Viertelstunde.",
-    "api_off": "Der Betreiber hat API-Token nicht eingeschaltet.",
+    "api_off": "Der Betreiber hat API-Schlüssel nicht eingeschaltet (Server › Allgemein › Schnittstellen).",
     "avatar_not_a_picture": "Das ist kein Bild, das nexdiary annimmt (JPEG, PNG, WebP, GIF, HEIC oder AVIF).",
     "avatar_too_large": "Das Bild ist zu groß, höchstens {{max_mb}} MB.",
     "backup_damaged": "Die Sicherung ist beschädigt. Nichts wurde geändert.",
@@ -1412,7 +1311,7 @@
     "photo_too_large": "Das Foto ist zu groß, höchstens {{max_mb}} MB.",
     "prompt_too_long": "Die Frage ist zu lang (höchstens {{max}} Zeichen).",
     "provider_first": "Richte zuerst einen Anmeldeanbieter ein, sonst kommt außer dir niemand mehr herein.",
-    "public_url_missing": "Für Mails braucht nexdiary seine öffentliche Adresse; der Betreiber trägt sie unter Einstellungen ein.",
+    "public_url_missing": "Für Mails braucht nexdiary seine öffentliche Adresse; der Betreiber trägt sie unter Server › Anmeldung ein.",
     "search_busy": "Eine Suche läuft noch. Versuch es gleich noch einmal.",
     "search_empty": "Gib ein, wonach du suchst.",
     "search_slow_down": "Zu viele Suchen auf einmal. Warte eine Minute.",
@@ -1422,19 +1321,19 @@
     "second_factor_unavailable": "Der zweite Faktor lässt sich auf dieser Installation nicht prüfen. Bitte den Betreiber, ihn zurückzusetzen.",
     "secret_required": "Bitte das Client-Geheimnis eintragen.",
     "sign_in_required": "Bitte erst anmelden.",
-    "slow_down": "Zu viele Anfragen mit diesem Token. Eine Minute warten.",
+    "slow_down": "Zu viele Anfragen mit diesem API-Schlüssel. Eine Minute warten.",
     "slow_down_writing": "Gerade kommt zu viel auf einmal. Warte eine Minute und versuch es dann noch einmal.",
     "stats_too_often": "Zu oft in die Statistik geschaut. Warte eine Minute.",
     "storage_full": "Dein Speicher ist voll (höchstens {{max_gb}} GB). Lösche Fotos oder frag den Betreiber nach mehr Platz.",
     "tag_too_long": "Ein Tag ist zu lang (höchstens {{max}} Zeichen).",
     "text_too_long": "Der Text ist zu lang (höchstens {{max}} Zeichen).",
     "title_too_long": "Die Überschrift ist zu lang (höchstens {{max}} Zeichen).",
-    "token_invalid": "Kein gültiges API-Token.",
+    "token_invalid": "Kein gültiger API-Schlüssel.",
     "too_large": "Die Datei ist größer als erlaubt, höchstens {{max_mb}} MB.",
     "too_many_notes": "An diesem Tag stehen schon {{max}} Notizen. Mehr gehen nicht.",
     "too_many_photos": "An diesem Tag stehen schon {{max}} Fotos. Mehr gehen nicht.",
     "too_many_tags": "Höchstens {{max}} Tags je Tag.",
-    "too_many_tokens": "Ein Konto hat höchstens 20 Token.",
+    "too_many_tokens": "Ein Konto hat höchstens 20 API-Schlüssel.",
     "too_many_uploads": "Zu viele Fotos in kurzer Zeit. Warte eine Minute.",
     "too_many_values": "Höchstens {{max}} Werte.",
     "totp_enabled": "Der zweite Faktor ist schon an.",
@@ -1453,7 +1352,7 @@
     "too_many_people": "Mit so vielen auf einmal geht das nicht.",
     "cover_other_day": "Als Titelbild geht nur ein Foto von diesem Tag.",
     "ai_off": "Auf diesem Server ist keine KI eingerichtet.",
-    "ai_switched_off": "Du hast die KI für dich abgeschaltet (Mein Konto, KI).",
+    "ai_switched_off": "Du hast die KI für dich abgeschaltet (Mein Konto › KI).",
     "ai_incomplete": "Die KI ist noch nicht ganz eingerichtet. Der Betreiber muss Adresse und Modell eintragen.",
     "ai_provider_unknown": "Diese Art von KI-Dienst gibt es nicht.",
     "ai_address_missing": "Gib die Adresse des Dienstes an.",
@@ -1519,7 +1418,7 @@
     "immich_too_often": "Zu viele Anfragen an Immich. Warte eine Minute.",
     "push_endpoint_invalid": "Diese Adresse ist keine eines Push-Dienstes.",
     "push_endpoint_refused": "Diese Adresse wird nie erreicht.",
-    "push_service_unknown": "An diesen Push-Dienst schickt nexdiary nichts. Der Betreiber kann ihn unter Einstellungen → Web Push eintragen.",
+    "push_service_unknown": "An diesen Push-Dienst schickt nexdiary nichts. Der Betreiber kann ihn unter Server › Allgemein › Web Push eintragen.",
     "push_unreachable": "Der Server erreicht den Push-Dienst nicht.",
     "push_keys_invalid": "Die Schlüssel dieses Geräts sind nicht gültig.",
     "push_too_many_devices": "Höchstens {{max}} Geräte. Melde zuerst eines ab.",
@@ -1637,7 +1536,7 @@
     "own_account": {
       "title": "Dein eigenes Konto",
       "ok": "Hat einen zweiten Faktor.",
-      "bad": "Hat noch keinen zweiten Faktor, und es darf alles einstellen. Richte ihn unter Mein Konto, Sicherheit ein."
+      "bad": "Hat noch keinen zweiten Faktor, und es darf alles einstellen. Richte ihn unter Mein Konto › Sicherheit ein."
     },
     "brake": {
       "title": "Schutz vor Raten",
@@ -1668,7 +1567,7 @@
     "master_key_saved": {
       "title": "Hauptschlüssel gesichert",
       "ok": "Zuletzt am {{when}}. Bewahre ihn getrennt von den Sicherungen auf.",
-      "warn": "Noch nie gesichert. Ohne ihn ist eine Sicherung nicht lesbar: Server, Sicherung, Hauptschlüssel sichern."
+      "warn": "Noch nie gesichert. Ohne ihn ist eine Sicherung nicht lesbar: Server › Speicher und Sicherung › Hauptschlüssel sichern."
     }
   },
   "textPhoto": {

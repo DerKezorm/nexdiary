@@ -57,7 +57,7 @@ logger = logging.getLogger("nexdiary.oidc")
 APP_NAME = "nexdiary"
 #: Where nexdiary's sign-in and account pages are, as the module sends the browser there.
 LOGIN_PAGE = "/login"
-ACCOUNT_PAGE = "/konto"
+ACCOUNT_PAGE = "/settings/security"
 HOME = "/"
 
 

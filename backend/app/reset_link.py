@@ -101,11 +101,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"No account with the username or address '{args.name}'. Accounts: {names}", file=sys.stderr)
             return 1
         if account.deleted_at is not None:
-            print(f"The account '{account.name}' is deleted. An operator can bring it back in Settings, Accounts.",
+            print(f"The account '{account.name}' is deleted. An operator can bring it back under Server › Accounts.",
                   file=sys.stderr)
             return 1
         if account.blocked_at is not None:
-            print(f"The account '{account.name}' is blocked. An operator can unblock it in Settings, Accounts.",
+            print(f"The account '{account.name}' is blocked. An operator can unblock it under Server › Accounts.",
                   file=sys.stderr)
             return 1
         if account.role != OPERATOR and not settings_service.get(db, "password_login"):

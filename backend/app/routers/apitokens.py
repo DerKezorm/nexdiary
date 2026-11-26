@@ -99,7 +99,7 @@ def own_tokens(account: Account, db: DbSession) -> TokensOut:
 @router.post("/api-tokens", response_model=MadeOut, status_code=201, summary="Make an API token; shown once")
 def make_token(body: TokenIn, account: Account, db: DbSession) -> MadeOut:
     if not apitokens.allowed(db):
-        raise error("api_off", "The operator has not switched API tokens on.", 403)
+        raise error("api_off", "The operator has not switched API keys on.", 403)
     if body.level not in apitokens.LEVELS or (body.days is not None and body.days not in apitokens.LIFETIMES):
         raise error("invalid_input", "No such level or lifetime.", 422)
     store = SchluesselStore(db)

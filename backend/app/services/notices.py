@@ -293,10 +293,10 @@ def _send_reset(account_id: int, by: str) -> None:
 UNLINKED_TEXTS = {
     "de": ("Verknüpfung gelöst", (
         "Der Betreiber hat die Verknüpfung deines Kontos mit {provider} gelöst. Über {provider} meldest du dich "
-        "hier erst wieder an, wenn du dein Konto in deinen Kontoeinstellungen neu verknüpfst.")),
+        "hier erst wieder an, wenn du dein Konto unter Mein Konto › Sicherheit neu verknüpfst.")),
     "en": ("Link removed", (
         "The operator removed the link between your account and {provider}. You sign in here through {provider} again "
-        "only once you link your account anew in your account settings.")),
+        "only once you link your account anew under My account › Security.")),
 }
 
 
@@ -305,13 +305,13 @@ UNLINKED_TEXTS = {
 UNLINKED_MAIL = {
     "de": ("Eine Anmeldeverknüpfung deines nexdiary-Kontos wurde gelöst", (
         "Der Betreiber ({by}) hat die Verknüpfung zwischen deinem nexdiary-Konto {name} und {provider} gelöst.",
-        ("Über {provider} meldest du dich erst wieder an, wenn du dein Konto in deinen Kontoeinstellungen neu "
+        ("Über {provider} meldest du dich erst wieder an, wenn du dein Konto unter Mein Konto › Sicherheit neu "
          "verknüpfst."),
         "Hast du damit nicht gerechnet? Frag den Betreiber.",
     )),
     "en": ("A sign-in link of your nexdiary account was removed", (
         "The operator ({by}) removed the link between your nexdiary account {name} and {provider}.",
-        "You sign in through {provider} again only once you link your account anew in your account settings.",
+        "You sign in through {provider} again only once you link your account anew under My account › Security.",
         "If you did not expect this, ask the operator.",
     )),
 }

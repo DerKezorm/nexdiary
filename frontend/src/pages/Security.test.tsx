@@ -303,7 +303,7 @@ describe('the own account, Security', () => {
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
       await show(<SecurityCard me={me} />, '/settings/security')
-      expect(hint()!.textContent).toBe('Trag zuerst die öffentliche Adresse ein (Einstellungen → Anmeldung).')
+      expect(hint()!.textContent).toBe('Trag zuerst die öffentliche Adresse ein (Server › Anmeldung).')
       expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/settings/sign-in')
       expect(button('Passkey hinzufügen', box)).toBeUndefined()
     })
@@ -321,7 +321,7 @@ describe('the own account, Security', () => {
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
       await show(<SecurityCard me={me} />, '/settings/security')
-      expect(hint()!.textContent).toBe('Enter the public address first (Settings → Sign-in).')
+      expect(hint()!.textContent).toBe('Enter the public address first (Server › Sign-in).')
       act(() => root.unmount())
       box.remove()
       await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/settings/security')
