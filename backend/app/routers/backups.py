@@ -33,7 +33,10 @@ def _error(code: str, text: str, status: int) -> Exception:
 
 
 router = APIRouter()
+# E53: the description of the interface keeps the names nexdiary's own backup routes had (``FORMER_SCHEMAS``,
+# ``former_names``): operationIds, summaries and schemas of 0.12.0.
 router.include_router(routes.router(operator=OperatorAccount, confirm=_confirm, error=_error,
-                                    prefix="/api/server/storage"))
+                                    prefix="/api/server/storage", schema_names=routes.FORMER_SCHEMAS))
 router.include_router(routes.legacy_router(prefix="/api/backups", password_header="x-nexdiary-password",
-                                           operator=OperatorAccount, confirm=_confirm, error=_error))
+                                           operator=OperatorAccount, confirm=_confirm, error=_error,
+                                           **routes.former_names("/api/backups")))
