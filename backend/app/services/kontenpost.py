@@ -89,6 +89,12 @@ def new_sign_in(db: Session, account: Account) -> nexkonten.Mail | None:
     return nexkonten.sessions.new_sign_in(konto, known=False) if konto is not None else None
 
 
+def _deleted(db: Session, account_id: object) -> bool:
+    """A deleted account gets no mail in its 30 days (plan "Einstellungen")."""
+    account = db.get(Account, int(account_id)) if str(account_id).isdigit() else None  # type: ignore[call-overload]
+    return account is not None and account.deleted_at is not None
+
+
 def queue(db: Session, letter: nexpost.Letter) -> None:
     nexpost.outbox.queue(PostStore(db), letter)
     db.commit()
@@ -99,7 +105,7 @@ def send_now(db: Session, mail: nexkonten.Mail | None, *, by: str = "", where: s
     """At once through the mail server. ``keep``: a mail the server did not take waits in the outbox for another
     try (True: it counts as on its way). ``keep=False``: ``mailer.MailError`` for the caller. False when there is
     nothing to send or no server."""
-    if mail is None or not mailer.configured(db):
+    if mail is None or not mailer.configured(db) or _deleted(db, mail.account_id):
         return False
     try:
         letter = letter_of(db, mail, by=by, where=where, days=days, base=base)

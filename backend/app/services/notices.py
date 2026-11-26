@@ -201,8 +201,8 @@ def _send(account_id: int, address: str, agent: str, moment: datetime) -> None:
     try:
         with SessionLocal() as db:
             account = db.get(Account, account_id)
-            if account is None:
-                return
+            if account is None or account.deleted_at is not None:
+                return  # a deleted account hears nothing in its 30 days
             db.expunge(account)
             mail_to = account.email if mailer.configured(db) and account.email_confirmed else ""
 
@@ -263,8 +263,8 @@ def _send_reset(account_id: int, by: str) -> None:
     try:
         with SessionLocal() as db:
             account = db.get(Account, account_id)
-            if account is None:
-                return
+            if account is None or account.deleted_at is not None:
+                return  # a deleted account hears nothing in its 30 days
             db.expunge(account)
             mail_to = account.email if mailer.configured(db) and account.email_confirmed else ""
 
@@ -332,8 +332,8 @@ def _send_unlinked(account_id: int, by: str, provider: str) -> None:
     try:
         with SessionLocal() as db:
             account = db.get(Account, account_id)
-            if account is None:
-                return
+            if account is None or account.deleted_at is not None:
+                return  # a deleted account hears nothing in its 30 days
             db.expunge(account)
             mail_to = account.email if mailer.configured(db) else ""
 

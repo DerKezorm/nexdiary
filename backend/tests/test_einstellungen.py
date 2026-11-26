@@ -214,3 +214,33 @@ def test_the_old_key_routes_go_through_the_key_module_in_their_old_form(client: 
     assert on_the_card[token["id"]]["blocked"] is True
     assert client.delete(f"/api/api-tokens/{token['id']}").status_code == 204
     assert len(client.get("/api/api-tokens").json()["tokens"]) == 19
+
+
+def test_a_deleted_account_gets_no_mail_in_its_thirty_days(client: TestClient, operator: Account) -> None:
+    from datetime import UTC, datetime
+
+    from app.models import MailOutbox
+    from app.services import kontenpost, notices, settings_service
+    from app.services.post_store import PostStore
+    from app.vendor import nexkonten
+
+    with SessionLocal() as db:
+        settings_service.save(db, {"smtp_host": "mail.example.com", "smtp_from": "diary@example.com"})
+        anna = Account(name="anna", email="anna@example.com", email_confirmed=True, language="de",
+                       deleted_at=datetime.now(UTC))
+        db.add(anna)
+        db.commit()
+        db.refresh(anna)
+        db.expunge(anna)
+    notices.provider_unlinked(anna, "tester", "Pocket ID")
+    notices.factor_reset(anna, "tester")
+    notices.settle()
+    with SessionLocal() as db:
+        assert db.query(MailOutbox).count() == 0
+        assert PostStore(db).recipient(anna.id) is None
+        mail = nexkonten.Mail(nexkonten.MAIL_FACTOR_RESET, "anna@example.com", anna.id, "anna", "")
+        assert kontenpost.send_now(db, mail) is False
+        # Brought back, she hears of it again.
+        db.get(Account, anna.id).deleted_at = None  # type: ignore[union-attr]
+        db.commit()
+        assert PostStore(db).recipient(anna.id) is not None

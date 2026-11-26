@@ -208,7 +208,8 @@ class PostStore:
         from . import diary, kontenpost
 
         row = self.db.get(Account, int(account)) if str(account).isdigit() else None  # type: ignore[call-overload]
-        if row is None or not row.email or not row.email_confirmed:
+        if row is None or row.deleted_at is not None or not row.email or not row.email_confirmed:
+            # A deleted account gets no mail in its 30 days (plan "Einstellungen").
             return None
         zone = diary.zone_of(row)
         return Recipient(row.email, kontenpost.language_for(self.db, row), row.display_name or row.name,
