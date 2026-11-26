@@ -19,4 +19,21 @@ def _refuse(code: str, message: str, status: int, values: dict[str, Any]) -> Exc
     return error(code, message, status, **values)
 
 
-router = api.router(operator=require_operator, error=_refuse)
+#: The names these routes had in ``/openapi.json`` up to 0.12.0 (nexdiary's own router), kept so the description of the
+#: interface stays as it was; the module only adds ``/template`` and the fields ``built_in``, ``own``.
+OPERATION_IDS = {
+    "list": "list_locales_api_locales_get",
+    "read": "read_locale_api_locales__code__get",
+    "upload": "upload_locale_api_locales__code__put",
+    "remove": "delete_locale_api_locales__code__delete",
+}
+SUMMARIES = {
+    "list": "Languages the operator added",
+    "read": "The texts of one added language",
+    "upload": "Add or replace a language (operator)",
+    "remove": "Remove an added language (operator)",
+}
+SCHEMA_NAMES = {"LanguageEntry": "LocaleEntry", "LocaleEntry": "LocaleEntry"}
+
+router = api.router(operator=require_operator, error=_refuse, operation_ids=OPERATION_IDS, summaries=SUMMARIES,
+                    schema_names=SCHEMA_NAMES)
