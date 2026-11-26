@@ -146,7 +146,7 @@ def every_token(_operator: OperatorAccount, db: DbSession) -> list[AnyTokenOut]:
             id=row["id"],
             account=row["account"]["name"],
             level=row["right"],
-            prefix=row["prefix"],
+            prefix="",  # the operator no longer sees the start of a key (schluessel, E36)
             created_at=row["created_at"],
             last_used_at=row["last_used_at"],
             expires_at=row["expires_at"],
@@ -171,7 +171,7 @@ def block_token(token_id: Annotated[int, Path(ge=1)], _operator: OperatorAccount
         id=row["id"],
         account=row["account"]["name"],
         level=row["right"],
-        prefix=row["prefix"],
+        prefix="",  # the operator no longer sees the start of a key (schluessel, E36)
         created_at=row["created_at"],
         last_used_at=row["last_used_at"],
         expires_at=row["expires_at"],

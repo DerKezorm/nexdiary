@@ -456,9 +456,15 @@ def send_to_person(account_id: int, message_for: Callable[[str], Message]) -> Re
     """One message to every device of a person, each in the language it signed up in (``message_for`` gets it).
     A device that left is removed; the others note when they last took a message."""
     from ..db import SessionLocal
+    from ..models import Account
 
     result = Result()
     with SessionLocal() as db:
+        holder = db.get(Account, account_id)
+        if holder is None or holder.out:
+            # Blocked or deleted (konten 1.1.0, ``on_shut_out``): nothing goes out, the devices stay signed up, so
+            # that the account comes back whole.
+            return result
         if not has_devices(db, account_id):
             return result
         dek = vault.dek_of(account_id)

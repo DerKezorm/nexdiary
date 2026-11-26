@@ -68,7 +68,7 @@ export function AreaContent({ area }: { area: AreaSlug }) {
         </>
       )
     case 'log':
-      return <LogCard things={t('settings.things')} />
+      return <LogCard things={t('settings.things')} thingsDative={t('settings.thingsDative')} />
     case 'about':
       return <AboutArea />
   }

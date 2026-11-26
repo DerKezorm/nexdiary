@@ -205,20 +205,6 @@ def write_archive(target: Path, manifest: dict[str, Any]) -> dict[str, Any]:
     return manifest
 
 
-#: What the check says of a backup sealed under another master key, in the language of the operator who asks (the
-#: module's page shows an app's own refusal as it is given). TODO sicherung 1.0.1: the module has no words of an app's
-#: own for a refusal; until it has, nexdiary hands its sentence in the asker's language (``routers/backups._viewer``).
-OTHER_MASTER_KEY = {
-    "de": ("Diese Sicherung stammt von einem anderen Server. Ihre Tagebücher sind mit dessen Hauptschlüssel "
-           "verschlüsselt, und der fehlt hier. Lege zuerst die Datei keys/master.key des alten Servers (oder die unter "
-           "„Hauptschlüssel sichern“ gespeicherte, umbenannt in master.key) in den Datenordner und starte "
-           "nexdiary neu, dann geht es."),
-    "en": ("This backup comes from another server. Its diaries are sealed with that server's master key, which is "
-           "missing here. Put the old server's keys/master.key (or the file saved with “Save master key”, renamed to "
-           "master.key) into the data folder and restart nexdiary first, then it works."),
-}
-
-
 class _Budget:
     """Bytes one check or one restore may still read, shared by every member of one archive; each member gets the
     smaller of its own limit and what is left, and what it took is counted off."""
@@ -340,15 +326,11 @@ class NexdiaryHooks(nexsicherung.AppHooks):
                                 and (full.stat().st_size != media[rel][0]
                                      or tools.sha256_file(full) != media[rel][1])),
         }
-        blocked = blocked_text = ""
-        if schema > db.SCHEMA_VERSION:
-            # The module's page says this one in every language by its code.
-            blocked = "backup_too_new"
-        elif not fits:
-            blocked = "backup_other_master_key"
-            blocked_text = OTHER_MASTER_KEY.get(str(viewer), OTHER_MASTER_KEY["en"])
-        return Checked(database_ok=database_ok, files_ok=not damaged, damaged=sorted(damaged), blocked=blocked,
-                       blocked_text=blocked_text, details=details)
+        # A newer schema counts as newer like a newer version (``too_new``, also on the old route); a backup sealed
+        # under another master key is refused by its code, the page says it in nexdiary's words (``blockedText``).
+        return Checked(database_ok=database_ok, files_ok=not damaged, damaged=sorted(damaged),
+                       blocked="" if fits else "backup_other_master_key", details=details,
+                       too_new=schema > db.SCHEMA_VERSION)
 
     # --- How it comes back, at the next start
 

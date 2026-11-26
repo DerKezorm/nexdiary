@@ -223,7 +223,7 @@ def main() -> int:
             listed = page.get_by_test_id("provider-list")
             expect(listed).to_contain_text("E2E Login", timeout=15000)
             check(listed.inner_text().count("aktiv") == 1, "the new entry is listed, on")
-            listed.get_by_role("button", name="Bearbeiten", exact=True).click()  # oidc 1.2.0: one row, plain names
+            page.get_by_role("button", name="Bearbeiten: E2E Login", exact=True).click()
             page.get_by_role("dialog").get_by_label("Name auf dem Knopf").fill("E2E Anbieter")
             page.get_by_role("dialog").get_by_role("button", name="Speichern").click()
             expect(listed).to_contain_text("E2E Anbieter", timeout=15000)
@@ -242,7 +242,7 @@ def main() -> int:
 
             # --- 34 continued: remove with the question, the authentik card's steps ---------------------------
             page.reload()
-            page.get_by_test_id("provider-list").get_by_role("button", name="Entfernen", exact=True).click()
+            page.get_by_role("button", name="Entfernen: E2E Anbieter", exact=True).click()
             question = page.get_by_role("dialog")
             expect(question).to_contain_text("1 Konto verliert die Verknüpfung", timeout=15000)
             question.get_by_role("button", name="Entfernen").click()

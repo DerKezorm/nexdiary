@@ -28,9 +28,10 @@ export function SettingsPage() {
   const area = findArea(where.area)
   if (!area) return null
   const things = t('settings.things')
+  const thingsDative = t('settings.thingsDative')
   const kit = NEXUI_TEXTS[languageOf(i18n.language)]
   const words = (info: Area) => {
-    const shared = info.own ? null : areaText(kit, info.slug, { app: APP, things })
+    const shared = info.own ? null : areaText(kit, info.slug, { app: APP, things, thingsDative })
     const title = shared?.title || t(`settings.areas.${info.key ?? info.slug}.title`)
     const text = shared?.text || t(`settings.areas.${info.key ?? info.slug}.text`)
     return { title, text }
@@ -56,6 +57,7 @@ export function SettingsPage() {
             <SettingsNav
               app={APP}
               things={things}
+              thingsDative={thingsDative}
               groups={groups}
               about={{ href: areaPath(ABOUT_AREA.slug), slug: ABOUT_AREA.slug }}
               current={area.slug}
@@ -64,7 +66,7 @@ export function SettingsPage() {
             />
           }
         >
-          <AreaPage slug={area.slug} app={APP} things={things} title={own?.title} subtitle={own?.text}>
+          <AreaPage slug={area.slug} app={APP} things={things} thingsDative={thingsDative} title={own?.title} subtitle={own?.text}>
             <AreaContent key={area.slug} area={area.slug} />
           </AreaPage>
         </SettingsLayout>

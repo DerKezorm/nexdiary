@@ -73,9 +73,7 @@ def test_a_backup_from_a_newer_nexdiary_is_not_restored(client: TestClient, oper
     name = write_archive(entries)
     brief = client.post(f"/api/backups/{name}/check").json()
     assert brief["schema"] == database.SCHEMA_VERSION + 98
-    # Since the shared backup module ``too_new`` speaks of the version in the manifest; a newer schema under the same
-    # version is refused by nexdiary's own check, under the code of before.
-    assert brief["database_ok"] is False and brief["usable"] is False and brief["blocked"] == "backup_too_new"
+    assert brief["database_ok"] is False and brief["usable"] is False and brief["too_new"] is True
     refused = client.post(f"/api/backups/{name}/restore", json={"password": PASSWORD})
     assert refused.status_code == 400 and refused.json()["detail"]["code"] == "backup_too_new"
     assert not backups.pending_folder().exists(), "nothing laid out for the next start"

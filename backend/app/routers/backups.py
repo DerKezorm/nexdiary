@@ -32,14 +32,8 @@ def _error(code: str, text: str, status: int) -> Exception:
     return error(code, text, status)
 
 
-def _viewer(account: Any) -> str:
-    """The language of the operator who asks: a check of a backup sealed under another master key says so in it
-    (``backup_hooks.OTHER_MASTER_KEY``)."""
-    return "de" if str(getattr(account, "language", "") or "").startswith("de") else "en"
-
-
 router = APIRouter()
-router.include_router(routes.router(operator=OperatorAccount, confirm=_confirm, error=_error, viewer=_viewer,
+router.include_router(routes.router(operator=OperatorAccount, confirm=_confirm, error=_error,
                                     prefix="/api/server/storage"))
 router.include_router(routes.legacy_router(prefix="/api/backups", password_header="x-nexdiary-password",
-                                           operator=OperatorAccount, confirm=_confirm, error=_error, viewer=_viewer))
+                                           operator=OperatorAccount, confirm=_confirm, error=_error))

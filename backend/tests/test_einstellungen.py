@@ -244,3 +244,45 @@ def test_a_deleted_account_gets_no_mail_in_its_thirty_days(client: TestClient, o
         db.get(Account, anna.id).deleted_at = None  # type: ignore[union-attr]
         db.commit()
         assert PostStore(db).recipient(anna.id) is not None
+
+
+def test_a_blocked_or_deleted_account_gets_no_push_and_no_immich_until_it_is_back(
+        client: TestClient, operator: Account, push_service: object) -> None:
+    from app.models import PushDevice
+    from app.services import immich, push
+
+    from .test_push import sign_up
+
+    anna = make_account("anna")
+    with new_client(anna) as browser:
+        sign_up(browser, push_service)  # type: ignore[arg-type]
+
+    def pushed() -> int:
+        return push.send_to_person(anna.id, lambda lang: push.Message("Hallo", "Text", "/", "probe")).sent
+
+    def immich_held() -> bool:
+        """Immich open on the server, anna allowed and not linked: ``immich_not_connected`` while she is in."""
+        with SessionLocal() as db:
+            try:
+                immich._usable(db, anna.id, b"")
+            except Exception as refused:  # noqa: BLE001 - which refusal tells
+                code = getattr(refused, "detail", {}).get("code")
+                assert code in ("immich_not_allowed", "immich_not_connected"), code
+                return code == "immich_not_allowed"
+        raise AssertionError("anna has no link to Immich")
+
+    with SessionLocal() as db:
+        immich.operator_save(db, allowed=True, hosts=None)
+    assert pushed() == 1 and not immich_held()
+    for out, back in (("block", "unblock"), ("delete", "restore")):
+        if out == "block":
+            assert client.post(f"/api/accounts/{anna.id}/block", json={"current_password": PASSWORD}).status_code == 204
+        else:
+            assert client.request("DELETE", f"/api/accounts/{anna.id}",
+                                  json={"current_password": PASSWORD}).status_code == 204
+        assert pushed() == 0 and immich_held(), out
+        with SessionLocal() as db:
+            assert db.query(PushDevice).filter_by(user_id=anna.id).count() == 1, "the browser stays signed up"
+        answer = client.post(f"/api/accounts/{anna.id}/{back}", json={"current_password": PASSWORD})
+        assert answer.status_code in (200, 204), answer.text
+        assert pushed() == 1 and not immich_held(), back

@@ -301,7 +301,7 @@ describe("the operator's pages say what they hold", () => {
     expect(box.textContent).toContain("It holds the server's secrets too; keep it like a password.")
   })
 
-  it('shows the operator whose key it is and its first characters, never what it is called', async () => {
+  it('shows the operator whose key it is, never its first characters or what it is called (schluessel since E36)', async () => {
     // The module's overview (schluessel 1.0.0): nexdiary's store never opens the sealed name for the operator.
     answers['GET /api/connections/admin/keys'] = {
       keys: [{ id: 1, kind: 'api', name: null, right: 'read', options: {}, areas: null, prefix: 'nxa_Ab3d', created_at: '2026-10-01T10:00:00Z',
@@ -310,7 +310,7 @@ describe("the operator's pages say what they hold", () => {
     }
     await show(<AllKeys />, '/settings/accounts')
     const row = box.querySelector('[data-testid="all-keys-row"]')!
-    expect(row.textContent).toContain('nxa_Ab3d')
+    expect(row.textContent).not.toContain('nxa_Ab3d')
     expect(row.textContent).toContain('anna')
     expect(row.textContent).not.toContain('undefined')
     expect(row.textContent).not.toContain('null')

@@ -320,6 +320,23 @@ class Adapter(StandardAdapter):
             row.deleted_at = row.deleted_at - timedelta(days=days)
             db.commit()
 
+    def push_ready(self, account_id: Any) -> bool | None:
+        """Whether a push to the account would go out now: one browser of the account (its sealed row stands in, the
+        push service answers "taken", a data key of nothing: a seeded account has none), then ``push.send_to_person`` as every notice of nexdiary sends."""
+        from datetime import UTC, datetime
+        from unittest import mock
+
+        from app.services import push
+
+        browser = push.Device(uid="contract", endpoint="https://push.example.com/contract", p256dh="", auth="",
+                              name="Firefox", lang="en", phone=False, created_at=datetime.now(UTC), last_used_at=None)
+        with (mock.patch.object(push, "has_devices", return_value=True),
+              mock.patch.object(push, "devices_of", return_value=[browser]),
+              mock.patch.object(push.vault, "dek_of", return_value=bytes(32)),
+              mock.patch.object(push, "_deliver", return_value="sent")):
+            result = push.send_to_person(int(account_id), lambda lang: push.Message("t", "b", "/", "contract"))
+        return result.sent == 1
+
     def provider_active(self, on: bool) -> None:
         """An active sign-in provider (one row of ``oidc_providers``), or none."""
         from sqlalchemy import delete

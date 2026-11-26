@@ -8,6 +8,6 @@ import type { LogRequest } from '../../vendor/nexlog/log'
 
 const request: LogRequest = <T,>(path: string, init: Parameters<LogRequest>[1] = {}) => api<T>(path, init)
 
-export function LogCard({ things }: { things: string }) {
-  return <SharedLogCard request={request} base="/api/logs" things={things} />
+export function LogCard({ things, thingsDative }: { things: string; thingsDative: string }) {
+  return <SharedLogCard request={request} base="/api/logs" things={things} thingsDative={thingsDative} />
 }

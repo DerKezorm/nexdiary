@@ -31,6 +31,7 @@ export function ConnectionKeys() {
     <ApiKeysCard
       request={keyRequest}
       things={t('settings.things')}
+      thingsDative={t('settings.thingsDative')}
       docsHref={DOCS}
       securityHref="/settings/security"
       operator={me?.role === 'operator'}

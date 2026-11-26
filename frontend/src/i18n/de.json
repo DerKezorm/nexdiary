@@ -389,7 +389,8 @@
     "done": "Fertig"
   },
   "settings": {
-    "things": "Einträgen",
+    "things": "Einträge",
+    "thingsDative": "Einträgen",
     "family": {
       "title": "Familienfrage",
       "text": "Eine Frage am Tag für die ganze Familie, für jedes Alter.",
@@ -933,6 +934,7 @@
     "mailHint": "Nur für Einladungen. Ohne Server reicht der Link zum Kopieren.",
     "mailTestTitle": "Ausprobieren",
     "backupHolds": "Eine Datei mit allem: Konten, Einstellungen und alles, was ihr schreibt, verschlüsselt. Sie enthält auch die Server-Geheimnisse; bewahre sie wie ein Passwort auf. Der Hauptschlüssel ist nie dabei: ohne ihn ist eine Sicherung nicht lesbar, auch nicht für dich.",
+    "otherMasterKey": "Diese Sicherung stammt von einem anderen Server. Ihre Tagebücher sind mit dessen Hauptschlüssel verschlüsselt, und der fehlt hier. Lege zuerst die Datei keys/master.key des alten Servers (oder die unter „Hauptschlüssel sichern“ gespeicherte, umbenannt in master.key) in den Datenordner und starte nexdiary neu, dann geht es.",
     "restoreWould": "Wiederherstellen würde {{add}} hinzufügen, {{change}} ändern und {{remove}} entfernen.",
     "backupContent": "{{accounts}}, {{files}}",
     "countAccounts_one": "{{count}} Konto",

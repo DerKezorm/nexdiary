@@ -376,6 +376,9 @@ def save(db: Session, account_id: int, dek: bytes, *, url: str | None, key: str 
 def _usable(db: Session, account_id: int, dek: bytes) -> Link:
     if not open_for_all(db):
         raise fail("immich_closed", 403)
+    if account_id in _held:
+        # Blocked or deleted meanwhile (``on_shut_out``): no request to its Immich, not even one already on its way in.
+        raise fail("immich_not_allowed", 403)
     check_allowed(db, account_id)
     link = load(db, account_id, dek)
     if link is None or not link.key:
@@ -477,11 +480,25 @@ async def waiting(account_id: int) -> AsyncIterator[None]:
             del _lines[account_id]
 
 
+#: Accounts that went out (blocked or deleted) since the start: nexdiary asks their Immich nothing more until they
+#: are back (konten 1.1.0 ``on_shut_out``/``on_back``). The sessions are gone with them anyway.
+_held: set[int] = set()
+
+
+def hold(account_id: int) -> None:
+    _held.add(int(account_id))
+
+
+def release(account_id: int) -> None:
+    _held.discard(int(account_id))
+
+
 def forget() -> None:
     """For the tests."""
     with _people_lock:
         _people.clear()
     _lines.clear()
+    _held.clear()
 
 
 def _log(what: str, status: str, started: float) -> None:

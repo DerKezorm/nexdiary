@@ -23,6 +23,18 @@ const api = makeSicherungApi((path, init) => {
 
 const number = (value: unknown) => (typeof value === 'number' ? value : 0)
 
+/** The times of the cards in the person's own time zone (`profile.timezone`), as everywhere in nexdiary. */
+function inZone(iso: string, language: string, zone?: string | null): string {
+  const moment = new Date(iso)
+  if (Number.isNaN(moment.getTime())) return iso
+  const options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
+  try {
+    return moment.toLocaleString(language, zone ? { ...options, timeZone: zone } : options)
+  } catch {
+    return moment.toLocaleString(language, options)
+  }
+}
+
 export function StorageArea({ children }: { children?: ReactNode }) {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
@@ -55,6 +67,8 @@ export function StorageArea({ children }: { children?: ReactNode }) {
       facts={facts}
       details={details}
       language={languageOf(i18n.language)}
+      when={(iso, language) => inZone(iso, language, me?.profile.timezone)}
+      blockedText={{ backup_other_master_key: { de: i18n.getFixedT('de')('server.otherMasterKey'), en: i18n.getFixedT('en')('server.otherMasterKey') } }}
     >
       {children}
     </SharedStorageArea>

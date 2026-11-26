@@ -71,10 +71,11 @@ def test_a_token_speaks_for_its_own_account_only(client: TestClient, operator: A
         assert own.get("/api/v1/me", headers=bearer(token)).json()["name"] == "rita"
         listed = own.get("/api/api-tokens").json()["tokens"]
         assert [item["name"] for item in listed] == ["nexdeck"]
-    # The operator sees that rita has a token, never its secret, and cannot delete it as its own.
+    # The operator sees that rita has a token, never its secret, and since the key module's E36 not even its start
+    # (the field of before stays, empty); nor can the operator delete it as its own.
     every = client.get("/api/admin/api-tokens").json()
-    assert [(item["account"], item["prefix"]) for item in every] == [("rita", token[:8])]
-    assert all(token not in str(item) for item in every)
+    assert [(item["account"], item["prefix"]) for item in every] == [("rita", "")]
+    assert all(token not in str(item) and token[:8] not in str(item) for item in every)
     assert client.delete(f"/api/api-tokens/{every[0]['id']}").status_code == 404
     assert client.get("/api/api-tokens").json()["tokens"] == []
 

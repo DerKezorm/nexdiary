@@ -390,6 +390,7 @@
   },
   "settings": {
     "things": "entries",
+    "thingsDative": "entries",
     "family": {
       "title": "Family question",
       "text": "One question a day for the whole family, for every age.",
@@ -933,6 +934,7 @@
     "mailHint": "For invitations only. Without a server, the link to copy is enough.",
     "mailTestTitle": "Try it",
     "backupHolds": "One file with everything: accounts, settings and all you write, sealed. It holds the server's secrets too; keep it like a password. The master key is never in it: without that, a backup cannot be read, not even by you.",
+    "otherMasterKey": "This backup comes from another server. Its diaries are sealed with that server's master key, which is missing here. Put the old server's keys/master.key (or the file saved with “Save master key”, renamed to master.key) into the data folder and restart nexdiary first, then it works.",
     "restoreWould": "A restore would add {{add}}, change {{change}} and remove {{remove}}.",
     "backupContent": "{{accounts}}, {{files}}",
     "countAccounts_one": "{{count}} account",
