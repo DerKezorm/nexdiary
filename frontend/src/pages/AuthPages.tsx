@@ -240,7 +240,7 @@ export function SetupPage() {
             {t(note)}
           </p>
         ))}
-        <UpdateSetupRow app="nexdiary" checked={updateCheck} onChange={setUpdateCheck} language={i18n.language} />
+        <UpdateSetupRow app="nexdiary" checked={updateCheck} onChange={setUpdateCheck} language={i18n.language} bell={false} />
         <Primary name="setupSubmit" busy={busy}>
           {t('auth.setup.submit')}
         </Primary>

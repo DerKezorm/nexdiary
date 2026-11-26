@@ -59,8 +59,7 @@ def configure_updates() -> AppConfig:
         update_url=lambda: get_settings().update_url,
         read_switch=_read_switch,
         write_switch=_write_switch,
-        # No bell in nexdiary: no background look (U19). TODO updates 0.1.1: the contract tests assume a bell
-        # (question 1 in einst-fragen/nexdiary-module.md); the adapter skips the bell's cases.
+        # No bell in nexdiary: no background look (U19); an operator's visit of "Über" asks at most once a day.
         on_newer=None,
     ))
 

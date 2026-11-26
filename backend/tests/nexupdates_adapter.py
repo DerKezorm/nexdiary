@@ -6,17 +6,15 @@ routes under ``/api/about`` with nexdiary's sessions and its check of operators,
 "Nach neuen Versionen sehen". The database is the one of the test session (``tests/conftest.py`` empties it before
 every test); accounts are made when a test asks for a client, so the setup route still finds an empty installation.
 
-nexdiary has no bell (U19): nothing looks in the background, and nobody is ever told in a bell. ``bell`` is therefore
-always empty, and ``look`` with the switch on first holds that the look asked nothing, then skips the case, which is
-about a bell. TODO updates 0.1.1: the module's contract has no form for an app without a bell (question 1 in
-``einst-fragen/nexdiary-module.md``).
+nexdiary has no bell (U19): nothing looks in the background, and nobody is ever told in a bell (``has_bell = False``,
+updates 0.1.2: the contract then holds that the background asks nothing and that an operator's visit of "Über"
+asks once).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-import pytest
 from updates_contract import StandardAdapter
 
 OPERATOR_NAME = "tester"
@@ -26,6 +24,7 @@ class Adapter(StandardAdapter):
     package = "app.vendor.nexupdates"
     prefix = "/api/about"
     also: tuple[str, ...] = ()
+    has_bell = False
 
     def start(self) -> None:
         self._clients: list[Any] = []
@@ -83,18 +82,3 @@ class Adapter(StandardAdapter):
                 "password": "a long enough password", "language": "de", "update_check": on,
             })
         assert answer.status_code == 200, answer.text
-
-    def look(self) -> None:
-        from app.vendor.nexupdates import check
-
-        before = check._known
-        assert check.look_once() is None
-        assert check._known is before, "without a bell the background asks nothing (U19)"
-        if check.switch_on():
-            pytest.skip("nexdiary has no bell: the background never asks and nobody is told (U19)")
-
-    def bell(self) -> list[str]:
-        return []
-
-    def bell_notices(self) -> list[tuple[str, str, str]]:
-        return []
