@@ -77,13 +77,21 @@ rot); Adapter `nexlog_adapter.py`, `nexsicherung_adapter.py`, `nexschluessel_ada
 um `age_deletion`, `provider_active`, `readiness`, `nexpost_adapter.py` um `account`, `client`. Angepasst ohne
 Abschwächen: `test_totp.py`, `test_hardening_auth.py` (Schlüsselwege beim geschuldeten Faktor, siehe oben).
 
-**Läufe (26.11.2026, `einst-werkzeug/reihe.sh nexdiary ende`):** ruff sauber; Backend `pytest` (mit
-`NEXDIARY_REQUIRE_FFMPEG=1`, samt Vertragstests aller sieben Module) **2089 bestanden, 4 übersprungen** (2 Einladung mit
+**Nachgezogen auf `bauplaene-stand` 7685875** (E33 bis E38, Fassungen unverändert, `check` grün je Modul):
+„Einträge“/„Einträgen“ als `things`/`thingsDative`; „Andere Hauptschlüssel“ als Wortlaut der App über `blockedText`
+(der Satz vom Server und `routers/backups._viewer` sind weg); neueres Schema als `too_new` der App (alter Weg wieder
+`too_new: true`); Zeiten der Sicherungskarten in der Zone der Person (`when`); `KontenStore.on_shut_out`/`on_back`:
+kein Push und keine Immich-Anfrage, solange ein Konto gesperrt oder gelöscht ist, die Browser bleiben angemeldet
+(Adapter `push_ready`); der Betreiber sieht den Anfang eines Schlüssels nicht mehr (alter Weg: `prefix` leer). Zwei
+kleine Modulfehler mit Umweg (`TODO sicherung 1.0.1` in `tsconfig.json` und `eslint.config.js`, Frage 14).
+
+**Läufe (26.11.2026, nach 7685875, `einst-werkzeug/reihe.sh nexdiary ende`):** ruff sauber; Backend `pytest` (mit
+`NEXDIARY_REQUIRE_FFMPEG=1`, samt Vertragstests aller sieben Module) **2093 bestanden, 4 übersprungen** (2 Einladung mit
 festem Benutzernamen, die nexdiary nie hatte; 1 Schlüssel je Bereich, die nexdiary nicht kennt; 1 eigener Scanner nur
-auf den Entwicklungsrechnern); Frontend `npm run lint` sauber, `vitest` **1092 bestanden** (94 Dateien), `npm run
-build` sauber. Playwright kopflos gegen den Bau: `draft_on_leave.py` alle 5 Prüfungen, `nexoidc_e2e.py` alle 9
-(alte Adresse `/einstellungen/anmeldung` führt nach `/settings/sign-in`; Knöpfe der Anbieterzeile heißen in oidc 1.2.0
-schlicht „Bearbeiten“/„Entfernen“, Haken statt Schalter).
+auf den Entwicklungsrechnern); Frontend `npm run lint` sauber, `vitest` **1112 bestanden** (94 Dateien), `npm run
+build` sauber. Playwright kopflos gegen den Bau: `draft_on_leave.py` alle 5 Prüfungen, `nexoidc_e2e.py` alle 9 (alte
+Adresse `/einstellungen/anmeldung` führt nach `/settings/sign-in`, Knöpfe „Bearbeiten: <Name>“/„Entfernen: <Name>“ mit
+`exact=True`).
 
 ### Konto-Module 1.0.0 (26.11.2026, Zweig `konten`)
 
