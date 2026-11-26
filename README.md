@@ -154,7 +154,7 @@ Many people will put nexdiary on the internet; it is made for that. Before you o
    pages say so plainly while it is set.
 5. **Look at "Ready for the internet?"** (Server › Sign-in). It checks the points above for itself: https, the
    second factor, your own account with one, the brake, the encryption, the cookies and the proxy.
-6. **Save the master key** (Server › Storage and backups, card Encryption) and keep it apart from the backups. See below.
+6. **Save the master key** (Server › Storage and backups › Encryption) and keep it apart from the backups. See below.
 7. **Backups somewhere else**, as carefully as the data folder. A backup holds every account and the server's secrets
    (`secret.key`); try a restore with "Check" now and then.
 8. **Leave the switches closed that you do not need**: API keys, Immich and the AI are off until the operator opens
@@ -210,8 +210,8 @@ has a data key of their own, wrapped with the master key. That keeps a copy of t
 its own. The master key lies on the same machine, so this is no protection against somebody who owns the whole server;
 it is meant for the copies that leave it.
 
-**A backup cannot be read without the master key**, and the master key is never part of a backup. Server › Storage and backups,
-card Encryption, downloads it (it asks for your password). Keep that file somewhere else than the backups, as
+**A backup cannot be read without the master key**, and the master key is never part of a backup. Server › Storage and backups ›
+Encryption downloads it (it asks for your password). Keep that file somewhere else than the backups, as
 carefully as a password. Lose it and every backup is only ciphertext; so is the live database if the key file is gone.
 
 A backup is one ZIP file with the database and the media files, made while nexdiary runs. Moving to a new server:

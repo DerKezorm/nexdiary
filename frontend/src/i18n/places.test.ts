@@ -21,6 +21,9 @@ const BEFORE: Record<'de' | 'en', RegExp[]> = {
   en: [/Settings\s*(→|,|›)/, /My account\s*(→|,)/, /\bServer,\s*(General|Sign-in|Mail|Backups|Storage|Accounts|Log)/, /API tokens?\b/, /account settings/, /→\s*Reminders/, /›\s*Backups\b/],
 }
 
+// E46: a place is written group › area › card, never "…, Karte …" nor with an arrow between two places.
+const FORM: RegExp[] = [/,\s*(Karte|card)\s+\S/, /(Konto|account|Server|Allgemein|General|Sicherheit|Security)\s*→/, /→\s*(Sicherheit|Security|Anmeldung|Sign-in|Verbindungen|Connections)/]
+
 // Texts about another program, not about nexdiary's settings (Immich names its own place).
 const ELSEWHERE = new Set(['settings.immich.keyHint'])
 
@@ -29,7 +32,7 @@ describe('the places a text names (E39)', () => {
     it(`names no place of before in ${language}`, () => {
       const found = leaves(texts as Tree)
         .filter(([key]) => !ELSEWHERE.has(key) && !key.startsWith('whatsnew.'))
-        .filter(([, text]) => BEFORE[language].some((pattern) => pattern.test(text)))
+        .filter(([, text]) => [...BEFORE[language], ...FORM].some((pattern) => pattern.test(text)))
       expect(found).toEqual([])
     })
   }
