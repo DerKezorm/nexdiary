@@ -9,6 +9,8 @@
  *   photo as a block of its own (`photo.ts`). `photo:` is no address a browser could load; the server keeps only ids of
  *   the person's own photos of the day. A cut after the id (`#crop=…&rot=…`) stays when it is exactly the canonical
  *   form (`lib/textPhoto.ts`); any other fragment is dropped and the photo stays, whole;
+ * - the one link a page keeps is a person from nexfolk mentioned in it, `[name](nexfolk:<id>)` with plain words
+ *   (`mention.ts`, V33): no address a browser could follow; where it leads, the page decides when it is shown;
  * - code becomes text, a heading of any level a subheading, a dividing line nothing.
  *
  * Pure functions on the Markdown tree (mdast), so they are tested without a browser. The same pass runs on what is
@@ -32,6 +34,10 @@ const HOLDS_BLOCKS = new Set(['root', 'blockquote', 'listItem'])
 const BLOCKS = new Set(['paragraph', 'heading', 'blockquote', 'list', 'diaryPhoto'])
 /** The one address a picture may have: a photo of the person, by its id, with a fragment perhaps (read strictly). */
 const PHOTO_URL = /^photo:([0-9a-f]{32})(#.*)?$/s
+/** The one address a link may have: a person from nexfolk, by the id of the contact. */
+const MENTION_URL = /^nexfolk:([A-Za-z0-9_-]{1,64})$/
+/** The longest name a mention keeps. */
+export const MENTION_NAME_MAX = 200
 /** Form without words: gone. */
 const DROPPED = new Set(['thematicBreak', 'definition', 'footnoteDefinition', 'yaml', 'toml'])
 
@@ -58,6 +64,16 @@ function clean(node: MdNode, parent: string): MdNode[] {
     if (node.type === 'heading') out.depth = 2
     if (node.children) out.children = cleanChildren(node.children, node.type)
     return [out]
+  }
+  // A person mentioned: plain words and the address of a contact, nothing else.
+  if (node.type === 'link' && typeof node.url === 'string') {
+    const person = MENTION_URL.exec(node.url)
+    const name = textOf(node).replace(/\s+/g, ' ').trim()
+    const plain = (node.children ?? []).every((child) => child.type === 'text')
+    if (person && plain && name && name.length <= MENTION_NAME_MAX) {
+      const mention: MdNode = { type: 'diaryMention', id: person[1], name }
+      return HOLDS_BLOCKS.has(parent) ? [{ type: 'paragraph', children: [mention] }] : [mention]
+    }
   }
   // Links keep their words, with whatever bold or italic they had inside.
   if ((node.type === 'link' || node.type === 'linkReference') && node.children) return cleanChildren(node.children, parent)

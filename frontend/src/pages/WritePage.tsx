@@ -1159,7 +1159,16 @@ export default function WritePage() {
           )}
           {loaded && <AddNote date={date} disabled={formulating} onAdded={(note) => setNotes((current) => (current.some((item) => item.id === note.id) ? current : [...current, note]))} />}
         </section>
-        {loaded && <ElsewhereCard date={date} onPerson={(name) => !page.tags.includes(name) && changed({ tags: [...page.tags, name] })} />}
+        {loaded && (
+          <ElsewhereCard
+            date={date}
+            onPerson={(person) => {
+              // V33: the person as a mention in the text where the caret is, and the name among the tags.
+              editor.current?.insertMention(person.id, person.name)
+              if (!page.tags.includes(person.name)) changed({ tags: [...page.tags, person.name] })
+            }}
+          />
+        )}
       </aside>
 
       {/* On a phone: "Save" always in reach, above the keyboard. */}

@@ -34,6 +34,7 @@ import { errorText } from '../lib/errors'
 import { nameOf } from '../lib/people'
 import { uploadPhoto } from '../lib/upload'
 import { textPhotoIds } from '../lib/markdown'
+import { useMentionLink } from '../lib/mentions'
 import { useAuth } from '../state/auth'
 import { useDayAttachments } from '../state/attachments'
 import { useImmichDay, useImmichReady } from '../state/immich'
@@ -43,6 +44,8 @@ type Loaded = { day: DayPage; notes: Note[]; photos: Photo[]; values: ValueDef[]
 export function EntryPage() {
   const { date = '' } = useParams()
   const { t, i18n } = useTranslation()
+  // A person from nexfolk mentioned in the page leads to the contact there (V33).
+  const mention = useMentionLink()
   const { me } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -258,7 +261,7 @@ export function EntryPage() {
         <div className="px-6 py-8 sm:px-12 sm:py-10">
           <p className="text-sm font-semibold tracking-wide text-muted uppercase">{longDate(day.date, i18n.language, true)}</p>
           <h1 className="mt-1 mb-6 font-display text-3xl font-semibold tracking-tight break-words sm:text-[2.6rem] sm:leading-tight">{day.title || t('journal.untitled')}</h1>
-          <Markdown text={day.text} />
+          <Markdown text={day.text} mention={mention} />
           {dayPhotos.length > 0 && (
             <PhotoGallery className="mt-6" photos={dayPhotos.map((photo) => ({ id: photo.id, src: photoUrl(photo.id, true), width: photo.width, height: photo.height }))} alt={t('photos.alt')} onOpen={openPhoto} />
           )}

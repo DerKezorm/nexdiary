@@ -19,11 +19,26 @@
  * that is not exactly that form is no cut, the photo shows whole). Every other picture, an address or `data:` or
  * `photo:` anywhere else, is nothing but the characters it is written with and is never loaded.
  *
+ * One link is known: `[name](nexfolk:<id>)`, a person from nexfolk mentioned in the page (V33, `editor/mention.ts`).
+ * It is read as a mention, never as an address: where it leads is the page's business (the contact in the writer's
+ * nexfolk, from the connection of the moment), and without that it is the name as text. Every other link stays the
+ * characters it is written with.
+ *
  * `tame` gives the same limits to the editor: its parser (remark) takes seconds or overflows the stack on such texts.
  */
 import { cutOfAddress, formatFragment, isCut, type TextCut } from './textPhoto'
 
-export type Inline ={ kind: 'text'; text: string } | { kind: 'break' } | { kind: 'strong' | 'em'; children: Inline[] }
+export type Inline =
+  | { kind: 'text'; text: string }
+  | { kind: 'break' }
+  | { kind: 'strong' | 'em'; children: Inline[] }
+  | { kind: 'mention'; id: string; name: string }
+
+/** A person mentioned: `[name](nexfolk:<id>)` where it starts, the name without line breaks and at most 200
+ * characters (escapes allowed), the id as nexfolk gives it. The same form as the server's `diary.MENTION`. */
+const MENTION_AT = /\[((?:\\.|[^\]\\\n]){1,200})\]\(nexfolk:([A-Za-z0-9_-]{1,64})\)/y
+/** The id of a contact as a mention may hold it. */
+export const MENTION_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 export type Block =
   | { kind: 'paragraph'; children: Inline[] }
@@ -50,7 +65,7 @@ const PUNCTUATION = /[!-/:-@[-`{-~]/
 const BACKSLASH = '\\'
 const NEWLINE = '\n'
 /** The characters that can mean something inside a block; everything else is taken in one piece. */
-const SPECIAL = new Set([BACKSLASH, NEWLINE, '*', '_'])
+const SPECIAL = new Set([BACKSLASH, NEWLINE, '*', '_', '['])
 
 function startsBlock(line: string): boolean {
   return HEADING.test(line) || QUOTE.test(line) || ITEM.test(line) || RULE.test(line)
@@ -269,6 +284,21 @@ function inline(text: string, from: number, to: number): Inline[] {
       index += run
       continue
     }
+    if (char === '[') {
+      // A mention, unless it is a picture (`![`): looked for at a `[` only and never further than a mention can be
+      // long (a few hundred characters), so the reading stays linear.
+      MENTION_AT.lastIndex = index
+      const found = text[index - 1] === '!' ? null : MENTION_AT.exec(text)
+      if (found && index + found[0].length <= to) {
+        flush()
+        out.push({ kind: 'mention', id: found[2], name: unescapeText(found[1]) })
+        index += found[0].length
+        continue
+      }
+      plain.add(char)
+      index++
+      continue
+    }
     // Plain characters up to the next one that may mean something, in one piece.
     let end = index + 1
     while (end < to && !SPECIAL.has(text[end])) end++
@@ -326,6 +356,9 @@ export function plainText(markdown: string): string {
       case 'text':
         words.push(node.text)
         break
+      case 'mention':
+        words.push(node.name)
+        break
       case 'break':
         words.push(' ')
         break
@@ -372,6 +405,7 @@ function inlineMarkdown(nodes: Inline[]): string {
     if (typeof node === 'string') out.push(node)
     else if (node.kind === 'text') out.push(escapeText(node.text))
     else if (node.kind === 'break') out.push(BACKSLASH + NEWLINE)
+    else if (node.kind === 'mention') out.push(`[${escapeText(node.name)}](nexfolk:${node.id})`)
     else {
       const mark = marksLeft > 0 ? (node.kind === 'strong' ? '**' : '*') : ''
       marksLeft -= 2

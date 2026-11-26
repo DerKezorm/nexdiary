@@ -360,9 +360,26 @@ def text_photo_ids(markdown: str) -> list[str]:
 
 
 def strip_images(markdown: str, *, keep_caption: bool = False) -> str:
-    """The text without its pictures: for counting words, for the start of a page in a list, for the search (which
-    finds a caption, but not the id behind it)."""
-    return PHOTO_IMAGE.sub(lambda match: match.group(1) if keep_caption else "", markdown)
+    """The text without its pictures, and every person mentioned as nothing but the name (``plain_mentions``): for
+    counting words, for the start of a page in a list, for the search (which finds a caption and a name, but not the
+    id behind them), for the AI and for programs."""
+    return plain_mentions(PHOTO_IMAGE.sub(lambda match: match.group(1) if keep_caption else "", markdown))
+
+
+# --- People in the text (V33) ----------------------------------------------------------------------------------------
+
+#: A person from nexfolk mentioned in a page: ``[name](nexfolk:<id>)``, the id of the contact in the person's nexfolk
+#: (module verbinden, ``people.read``). The address of nexfolk is not in the text: where the page is shown to its
+#: writer, the link is made from the connection of the moment (``routers/elsewhere.links``); without one the name
+#: stands as text. Part of the page, so sealed with it like every other word. Not after ``!`` (that is a picture).
+MENTION = re.compile(r"(?<!!)\[((?:\\.|[^\]\\\n]){1,200})\]\(nexfolk:([A-Za-z0-9_-]{1,64})\)")
+#: The id of a contact as a mention may hold it.
+MENTION_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+def plain_mentions(markdown: str) -> str:
+    """The text with every person mentioned as the name alone (escapes as they were)."""
+    return MENTION.sub(lambda match: match.group(1), markdown)
 
 
 def scrub_text_photos(db: Session, account_id: int, day: str, markdown: str) -> str:

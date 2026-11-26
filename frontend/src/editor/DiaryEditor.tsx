@@ -33,6 +33,7 @@ import { TextCropDialog } from '../components/CropEditor'
 import { PHOTO_ACCEPT } from '../lib/upload'
 import { tame } from '../lib/markdown'
 import { normalHeading } from '../lib/templates'
+import { insertMention } from './mention'
 import { CUT_EVENT, insertPhoto, type CutRequest } from './photo'
 import { diaryPlugins, HEADING_LEVEL } from './setup'
 
@@ -44,6 +45,9 @@ export type DiaryEditorHandle = {
   moveToEnd: () => void
   /** A photo of the person's own into the text where the caret is, as a block of its own with a caption. */
   insertPhoto: (id: string) => void
+  /** A person from nexfolk into the text where the caret is, or at the end while nobody has written in the editor
+   * yet (V33, `mention.ts`). */
+  insertMention: (id: string, name: string) => void
   /** The view of the editor for whoever must reach into it: the page, and the tests with their key presses. */
   withView: (action: (view: EditorView) => void) => void
   /** The text as it stands this moment. `onChange` comes a little after the typing (Milkdown waits for a pause);
@@ -154,6 +158,8 @@ export function DiaryEditor({
   const [cutting, setCutting] = useState<CutRequest | null>(null)
   // The first text only: the editor is not controlled after it started.
   const first = useRef(value)
+  /** Whether the caret was ever put into the text: before that its place says nothing (the very start). */
+  const touched = useRef(false)
   const shownLabel = useRef(label)
   const template = useRef(sections)
 
@@ -299,6 +305,11 @@ export function DiaryEditor({
       }),
     withView,
     insertPhoto: (id: string) => withView((view) => insertPhoto(view, id)),
+    insertMention: (id: string, name: string) =>
+      withView((view) => {
+        if (!touched.current && !view.hasFocus()) view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
+        insertMention(view, id, name)
+      }),
     getMarkdown: () => {
       const instance = editor.current
       return instance ? instance.action(getMarkdown()).replace(/\s+$/, '') : null
@@ -372,7 +383,7 @@ export function DiaryEditor({
             {placeholder}
           </div>
         )}
-        <div ref={root} data-diary-editor />
+        <div ref={root} data-diary-editor onFocus={() => (touched.current = true)} />
       </div>
       {cutting && (
         <TextCropDialog

@@ -221,6 +221,15 @@ body {
   .prose-diary p {
     margin: 0 0 1em;
   }
+  /* A person from nexfolk mentioned in the page (V33): in the editor and, where it leads somewhere, as a link. */
+  .prose-diary .diary-mention {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .prose-diary a.diary-mention:hover {
+    text-decoration: underline;
+  }
   .prose-diary h2 {
     font-family: var(--font-display);
     font-size: 1.35rem;

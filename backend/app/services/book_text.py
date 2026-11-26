@@ -154,7 +154,9 @@ def _photos(line: str) -> Iterator[tuple[str, str, str]]:
 
 
 def blocks(markdown: str) -> list[Block]:
-    """The page as blocks, in their order. Lines of one paragraph (or one quote) are joined; a photo stands alone."""
+    """The page as blocks, in their order. Lines of one paragraph (or one quote) are joined; a photo stands alone. A
+    person mentioned (``diary.MENTION``) is the name on paper."""
+    markdown = diary.plain_mentions(markdown)
     found: list[Block] = []
     paragraph: list[str] = []
     quote: list[str] = []

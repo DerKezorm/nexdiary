@@ -92,6 +92,17 @@ def test_people_come_by_name_only(client: TestClient, account: Account, partners
     answer = client.get("/api/elsewhere/people", params={"q": "Mia"}).json()
     assert answer == {"nexfolk": {"problem": None, "items": [{"id": "p1", "name": "Mia Muster"}]}}
     assert partners.asked[-1][1:] == ("nexfolk", "/api/v1/people", {"q": "Mia", "limit": "10"})
+    # A person whose id no mention could hold (V33, ``diary.MENTION``) is left out.
+    real_call = partners.call
+
+    def odd(*args: Any, **kwargs: Any) -> reach.Answer:
+        real_call(*args, **kwargs)
+        return reach.Answer(200, {"people": [{"id": "a b)", "name": "Odd"}, {"id": "p2", "name": " Lou  Leh "}]}, "")
+
+    partners.call = odd  # type: ignore[method-assign]
+    elsewhere.nexverbinden.call = odd  # type: ignore[attr-defined]
+    answer = client.get("/api/elsewhere/people", params={"q": "o"}).json()
+    assert answer == {"nexfolk": {"problem": None, "items": [{"id": "p2", "name": "Lou Leh"}]}}
 
 
 def test_nothing_of_the_partners_reaches_the_log(client: TestClient, account: Account, partners: Partners) -> None:

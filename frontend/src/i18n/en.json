@@ -1906,6 +1906,6 @@
     "noEvents": "No events on this day.",
     "noTasks": "No tasks done on this day.",
     "people": "Person from nexfolk",
-    "peopleHint": "Type a name; a tap adds it to the tags"
+    "peopleHint": "Type a name; a tap puts the person into the entry and among the tags"
   }
 }

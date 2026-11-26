@@ -40,6 +40,9 @@ let draftGate: Promise<void> | null = null
 let seenState: unknown = 'unset'
 /** What the AI answers next: a suggestion, or an error code. */
 let suggestion: { title: string; text: string } | string = { title: 'Kastanien', text: 'Am Abend habe ich mit Mia Kastanien gesammelt.' }
+/** Whether nexfolk is connected (the card "Aus deinen anderen Apps" offers people then). */
+let folk = false
+const CONTACT = '3f2a9c1e-7b4d-4e2a-9f00-1c2d3e4f5a6b'
 
 function page(fields: Partial<Day>): Day {
   return { date: DATE, title: '', text: '', tags: [], values: {}, cover: 'illu:baum.abend.herbst', cover_chosen: false, written_by: 'self', words: 0, revision: 0, created_at: '', updated_at: '2026-10-06T17:00:00+00:00', ...fields }
@@ -101,6 +104,8 @@ function serve(): void {
         if (typeof suggestion === 'string') return json({ detail: { code: suggestion, message: 'x' } }, 502)
         return json({ ...suggestion, length: body!.length })
       }
+      if (url.startsWith('/api/elsewhere/day')) return json({ date: DATE, nextime: null, nextasks: null, nexfolk: folk })
+      if (url.startsWith('/api/elsewhere/people')) return json({ nexfolk: { problem: null, items: [{ id: CONTACT, name: 'Mia Muster' }] } })
       if (url === '/api/ai') return json(aiState)
       if (url.startsWith('/api/prompts/pool')) return json({ questions: pool })
       if (url === '/api/notes' && method === 'POST') {
@@ -196,6 +201,7 @@ beforeEach(async () => {
   pool = []
   dayNotes = []
   sharedWith = []
+  folk = false
   draftGate = null
   seenState = 'unset'
   aiState = { provider: 'local', to: '', model: 'llama3.1:8b', mine: true, available: true }
@@ -326,6 +332,33 @@ describe('writing a day up', () => {
     expect(puts()[1].body).not.toHaveProperty('tags')
     expect(day!.title).toBe('Abends')
     expect(day!.tags).toEqual(['herbst', 'familie'])
+  })
+
+  it('puts a person from nexfolk into the text as a mention and among the tags on a tap (V33)', async () => {
+    folk = true
+    day = page({ title: 'Am See', text: 'Ein Tag am See', tags: ['herbst'], revision: 0 })
+    await show()
+    const field = await until(() => box.querySelector<HTMLInputElement>('#elsewhere-people'), 'the field for people')
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(field, 'Mia')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const person = await until(() => box.querySelector<HTMLButtonElement>(`[data-person="${CONTACT}"]`), 'the person from nexfolk')
+    await act(async () => person.click())
+    expect(box.querySelector(`[contenteditable] .diary-mention[data-mention="${CONTACT}"]`)!.textContent).toBe('Mia Muster')
+    await act(async () => saveButtons()[0].click())
+    await idle()
+    // Nobody had written in the editor yet: the mention goes at the end, a space before it.
+    expect(puts()[0].body!.text).toBe(`Ein Tag am See [Mia Muster](nexfolk:${CONTACT})`)
+    expect(puts()[0].body!.tags).toEqual(['herbst', 'Mia Muster'])
+  })
+
+  it('offers no people while nexfolk is not connected', async () => {
+    day = page({ title: 'Am See', text: 'Ein Tag am See', revision: 0 })
+    await show()
+    await idle()
+    expect(box.querySelector('#elsewhere-people')).toBeNull()
   })
 
   it('saves the last words typed, even when Save comes right after them', async () => {

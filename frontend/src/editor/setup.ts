@@ -1,6 +1,6 @@
 /**
  * The diary's editor: Milkdown as in nexlore, cut down to a small bar. Paragraphs, subheadings,
- * quotes, lists, bold and italic; undo and redo. No links, no pictures, no code, no tables, no raw HTML: what Markdown
+ * quotes, lists, bold and italic; undo and redo; a person from nexfolk mentioned (`mention.ts`). No other links, no pictures, no code, no tables, no raw HTML: what Markdown
  * would otherwise make of them is turned into text (`flatten.ts`) before it reaches the page.
  *
  * Pasting brings text and those formats only: the schema has nothing else to take (ProseMirror's own parser keeps what
@@ -79,6 +79,7 @@ import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
 import { $inputRule, $prose, $remark, $useKeymap } from '@milkdown/kit/utils'
 
 import { remarkFlatten } from './flatten'
+import { mentionSchema } from './mention'
 import { photoMarkdown, photoSchema, photoView } from './photo'
 
 /** The only heading a page has: the subheading (the title of the day stands above the text, outside it). */
@@ -212,6 +213,7 @@ export const diaryPlugins: MilkdownPlugin[] = [
   photoSchema,
   photoView,
   photoMarkdown,
+  mentionSchema,
 
   wrapInBlockquoteInputRule,
   wrapInBulletListInputRule,

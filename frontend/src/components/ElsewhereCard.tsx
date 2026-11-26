@@ -1,9 +1,11 @@
 /**
- * **Entwurf** (Runde 2 V19; question 10 in einst-fragen/nexdiary-module.md): what the other nex apps know about the
+ * Runde 2 V19, place and people confirmed (V33; words of the look back a first form, questions 10 and 11 in
+ * einst-fragen/nexdiary-module.md): what the other nex apps know about the
  * day being written, over the connections made with a click (the shared module verbinden). The events of the day from
- * nextime and the tasks done on it from nextasks, to look back while writing; and people from nexfolk, whose name a
- * tap adds to the day's tags ("people in the entry"). Nothing of it is kept unless the person adds a name. Shows only
- * where at least one of these apps is connected (V20).
+ * nextime and the tasks done on it from nextasks, to look back while writing; and people from nexfolk: a tap puts the
+ * person into the text as a mention that leads to the contact in nexfolk, and the name among the day's tags (V33).
+ * Nothing of it is kept unless the person adds someone. Shows only where at least one of these
+ * apps is connected (V20).
  */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +14,8 @@ import { api } from '../api/client'
 
 type Part = { problem: string | null; items: { title: string; start?: string; end?: string; all_day?: boolean; at?: string }[] } | null
 type Day = { date: string; nextime: Part; nextasks: Part; nexfolk: boolean }
-type People = { nexfolk: { problem: string | null; items: { id: string; name: string }[] } | null }
+export type Person = { id: string; name: string }
+type People = { nexfolk: { problem: string | null; items: Person[] } | null }
 
 function timeOf(iso: string | undefined, language: string): string {
   if (!iso) return ''
@@ -20,11 +23,11 @@ function timeOf(iso: string | undefined, language: string): string {
   return Number.isNaN(moment.getTime()) ? '' : moment.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })
 }
 
-export function ElsewhereCard({ date, onPerson }: { date: string; onPerson: (name: string) => void }) {
+export function ElsewhereCard({ date, onPerson }: { date: string; onPerson: (person: Person) => void }) {
   const { t, i18n } = useTranslation()
   const [day, setDay] = useState<Day | null>(null)
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState<{ id: string; name: string }[]>([])
+  const [found, setFound] = useState<Person[]>([])
   useEffect(() => {
     let alive = true
     api<Day>('/api/elsewhere/day', { query: { date } }).then((answer) => alive && setDay(answer), () => alive && setDay(null))
@@ -93,8 +96,9 @@ export function ElsewhereCard({ date, onPerson }: { date: string; onPerson: (nam
                   key={person.id}
                   type="button"
                   className="rounded-full border border-line px-3 py-1 text-sm hover:bg-sheet-2"
+                  data-person={person.id}
                   onClick={() => {
-                    onPerson(person.name)
+                    onPerson(person)
                     setQuery('')
                     setFound([])
                   }}

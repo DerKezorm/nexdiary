@@ -1,7 +1,7 @@
 /**
  * The card "Aus deinen anderen Apps" in the writing view (Entwurf, module verbinden): shown only where nextime,
  * nextasks or nexfolk is connected; the events and tasks of the day; a partner that does not answer says so; a person
- * from nexfolk becomes a tag on a tap.
+ * from nexfolk is handed to the page on a tap, with its id (the page puts the mention and the tag, V33).
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import '../i18n'
 import { changeLanguage } from '../i18n'
 import { idle } from '../test/wait'
-import { ElsewhereCard } from './ElsewhereCard'
+import { ElsewhereCard, type Person } from './ElsewhereCard'
 
 let day: unknown
 let root: Root
@@ -28,7 +28,7 @@ function serve(): void {
   )
 }
 
-async function show(onPerson: (name: string) => void = () => undefined): Promise<void> {
+async function show(onPerson: (person: Person) => void = () => undefined): Promise<void> {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   box = document.createElement('div')
   document.body.appendChild(box)
@@ -69,10 +69,10 @@ it('shows the events and the tasks done, and says when an app does not answer', 
   expect(calls).toEqual(['/api/elsewhere/day?date=2026-10-06'])
 })
 
-it('adds a person from nexfolk to the tags on a tap', async () => {
+it('hands a person from nexfolk with the id of the contact to the page on a tap', async () => {
   day = { date: '2026-10-06', nextime: null, nextasks: null, nexfolk: true }
-  const added: string[] = []
-  await show((name) => added.push(name))
+  const added: Person[] = []
+  await show((person) => added.push(person))
   const field = box.querySelector<HTMLInputElement>('#elsewhere-people')!
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
   await act(async () => {
@@ -84,5 +84,6 @@ it('adds a person from nexfolk to the tags on a tap', async () => {
   expect(calls).toContain('/api/elsewhere/people?q=Mia')
   const person = [...box.querySelectorAll('button')].find((button) => button.textContent === 'Mia Muster')!
   await act(async () => person.click())
-  expect(added).toEqual(['Mia Muster'])
+  expect(added).toEqual([{ id: 'p1', name: 'Mia Muster' }])
+  expect(box.querySelector('[data-person]'), 'the list is gone after the tap').toBeNull()
 })

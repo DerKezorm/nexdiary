@@ -1906,6 +1906,6 @@
     "noEvents": "Keine Termine an diesem Tag.",
     "noTasks": "Keine Aufgaben an diesem Tag erledigt.",
     "people": "Person aus nexfolk",
-    "peopleHint": "Namen tippen, antippen fügt ihn bei den Tags dazu"
+    "peopleHint": "Namen tippen, antippen setzt ihn in den Eintrag und bei den Tags dazu"
   }
 }

@@ -283,7 +283,8 @@ def shared_day(db: Session, viewer_id: int, owner_id: int, day: str) -> dict[str
         "from": person_view(owner),
         "date": day,
         "title": content["title"],
-        "text": content["text"],
+        # A person mentioned is the name alone for the viewer: the contact lives in the writer's nexfolk (V33).
+        "text": diary.plain_mentions(content["text"]),
         "tags": content["tags"],
         "cover": cover,
         "cover_crop": crop,
