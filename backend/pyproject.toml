@@ -3,7 +3,7 @@ target-version = "py313"
 line-length = 120
 # The shared modules and their contract tests come unchanged from the modules' own repository and are linted there.
 extend-exclude = ["app/vendor", "tests/nexkonten", "tests/nexoidc", "tests/nexpost", "tests/nexlog",
-                  "tests/nexsicherung", "tests/nexschluessel"]
+                  "tests/nexsicherung", "tests/nexschluessel", "tests/nexsprachen"]
 
 [tool.ruff.lint]
 extend-select = ["E501", "E402", "S608", "B", "I"]
