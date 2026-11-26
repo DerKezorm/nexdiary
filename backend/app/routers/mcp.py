@@ -10,13 +10,14 @@ The session cookie counts for nothing at ``/api/mcp``; the middleware lets the p
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 
 from fastapi import Request
 
 from ..db import SessionLocal
 from ..deps import DbSession, client_ip, require_account, require_operator
 from ..errors import error
-from ..services import settings_service
+from ..services import notices, settings_service
 from ..services.mcp_store import CONFIG, McpStore
 from ..vendor.nexmcp import api
 from ..vendor.nexmcp.errors import McpRefused
@@ -32,9 +33,16 @@ def _address(request: Request) -> str:
     return public or str(request.base_url).rstrip("/")
 
 
+def _notify(event: str, request: Any) -> None:
+    """MCP decision 14: nexdiary has no bell; a request waiting for the person goes to the person's browsers by push."""
+    if event == "waiting":
+        notices.mcp_waiting(int(request.account_id), int(request.id), str(request.key_name), str(request.tool))
+
+
 def _refused(refusal: McpRefused) -> Exception:
     return error(refusal.code, refusal.message, refusal.status, **refusal.details)
 
 
 router = api.router(config=CONFIG, store=_store, account=require_account, operator=require_operator,
-                    address=_address, sender=client_ip, prefix="/api/connections/mcp", error=_refused)
+                    address=_address, sender=client_ip, prefix="/api/connections/mcp", error=_refused,
+                    notify=_notify)

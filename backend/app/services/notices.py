@@ -367,3 +367,46 @@ def forget() -> None:
     settle()
     with _lock:
         _recent.clear()
+
+
+# --- An AI program waits for a yes (MCP decision 14) -----------------------------------------------------------------
+
+#: nexdiary has no bell: a request of an AI program waiting for the person goes to the person's browsers by push.
+#: Only the program's name as the person gave it, never the arguments (they may hold what the person wrote).
+MCP_TEXTS = {
+    "de": {"title": "Ein Programm wartet auf dein Ja", "body": "„{key}“ möchte „{tool}“. Tippe hier zum Ansehen."},
+    "en": {"title": "A program waits for your yes", "body": "“{key}” would like to “{tool}”. Tap here to look."},
+}
+MCP_TOOLS = {
+    "de": {"add_note": "eine Notiz anlegen"},
+    "en": {"add_note": "add a note"},
+}
+
+
+def mcp_waiting(account_id: int, request_id: int, key_name: str, tool: str) -> bool:
+    """In the background: a push to the person's browsers that a request of an AI program waits for them."""
+    if not _room(account_id):
+        return False
+    later(_send_mcp, account_id, request_id, key_name, tool)
+    return True
+
+
+def _send_mcp(account_id: int, request_id: int, key_name: str, tool: str) -> None:
+    from ..db import SessionLocal
+
+    with SessionLocal() as db:
+        account = db.get(Account, account_id)
+        if account is None or account.out:
+            return
+        language = account.language
+
+    def for_lang(lang: str) -> push.Message:
+        chosen = language_of(lang or language)
+        words = MCP_TEXTS[chosen]
+        named = MCP_TOOLS[chosen].get(tool, tool)
+        path = f"/mcp/requests/{request_id}"
+        return push.Message(title=words["title"], body=words["body"].format(key=key_name[:60], tool=named), url=path,
+                            desk=path, tag=f"mcp-{request_id}", urgency="high")
+
+    result = push.send_to_person(account_id, for_lang)
+    logger.info("MCP request pushed request_id=%s devices=%s", request_id, result.sent)
