@@ -18,7 +18,7 @@ import { AreaContent } from './settings/SettingsAreas'
 const APP = 'nexdiary'
 
 /** The cards of Server › General in their order (ui 1.1.3, U-3): the line under the title names exactly these. */
-export const GENERAL_PARTS: readonly GeneralPart[] = ['limits', 'features', 'interfaces', 'nexApps', 'webPush', 'languages']
+const GENERAL_PARTS: readonly GeneralPart[] = ['limits', 'features', 'interfaces', 'nexApps', 'webPush', 'languages']
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
