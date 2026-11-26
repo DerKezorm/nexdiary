@@ -11,9 +11,8 @@ import { MemoryRouter } from 'react-router-dom'
 import type { Me } from '../../api/client'
 import '../../i18n'
 import { changeLanguage } from '../../i18n'
-import { LOCAL_URL, MESSAGES_URL, PROVIDER_NAME } from '../../lib/aiProviders'
 import { AccountArea } from '../AccountPage'
-import { AiCard } from './AiCard'
+import { AiProviderSettings } from './KiAreas'
 import { PromptsCard } from './PromptsCard'
 import { idle } from '../../test/wait'
 
@@ -35,6 +34,8 @@ const SETS = [
   ['menschen', 'Familie und Freunde', false], ['rueckblick', 'Rückblick am Sonntag', false],
 ] as const
 
+const ME_AI = { available: true, reason: null, enabled: true, allowed: true, mine: true, mode: 'shared', api: 'openai', model: 'llama3.1:8b', local: true, to: '', own: null }
+
 function serve(): void {
   calls = []
   vi.stubGlobal(
@@ -52,6 +53,9 @@ function serve(): void {
       if (url === '/api/settings/ai') return json(settings)
       if (url === '/api/settings/ai/probe') return json({ seconds: 2.1 })
       if (url === '/api/settings/ai/models') return json([{ id: 'model-a', name: 'Model A' }, { id: 'model-b', name: '' }])
+      if (url === '/api/server/ai') return json(VIEW)
+      if (url === '/api/me/ai' && method === 'PUT') return json({ ...ME_AI, ...(body!.mine === false ? { mine: false, available: false, reason: 'ai_switched_off' } : {}) })
+      if (url === '/api/me/ai') return json(ME_AI)
       if (url === '/api/ai') return json({ provider: 'local', to: '', model: 'llama3.1:8b', mine: true, available: true })
       if (url === '/api/prompts' && method === 'PUT') {
         choice = { ...choice, on: body!.on as boolean }
@@ -129,51 +133,25 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const saves = () => calls.filter((call) => call.method === 'PUT' && call.url === '/api/settings/ai').map((call) => call.body)
+const VIEW = {
+  enabled: true, mode: 'shared', modes: ['shared', 'own'], api: 'openai', url: 'http://ollama:11434/v1/', model: 'llama3.1:8b',
+  key_set: false, complete: true, hosts: [], per_minute: 6, per_day: 60, server_day: 0, used_today: 0,
+  messages_url: 'https://api.example.com/v1/',
+}
 
 describe('the AI under Server', () => {
-  it('starts with none and sets up a local model with its address, without a key, and tries it', async () => {
-    await show(<AiCard />)
-    expect(button('Keine KI')!.getAttribute('aria-checked')).toBe('true')
-    await click(button('Lokales Modell'))
-    expect(field('Adresse')!.value).toBe(LOCAL_URL)
-    // Optional for a local model: only where its service asks for one.
-    expect(field('API-Schlüssel (falls nötig)')!.value).toBe('')
-    expect(box.textContent).not.toContain('Was hinausgeht')
-    type(field('Modell')!, 'llama3.1:8b')
-    await click(button('Speichern und ausprobieren'))
-    expect(saves()).toEqual([{ provider: 'local', url: LOCAL_URL, model: 'llama3.1:8b' }])
-    expect(calls.filter((call) => call.url === '/api/settings/ai/probe')).toHaveLength(1)
-    expect(box.textContent).toContain('Gespeichert. Probe: Das Modell hat in 2,1 Sekunden geantwortet.')
+  it('shows the cards of the module and then nexdiary\'s own for the morning writing', async () => {
+    settings = { provider: 'local', url: 'http://ollama:11434/v1/', model: 'llama3.1:8b', key_set: false, auto_allowed: false }
+    await show(<AiProviderSettings />)
+    const cards = [...box.querySelectorAll('[data-card]')].map((card) => card.getAttribute('data-card'))
+    expect(cards).toEqual(['ai-service', 'ai-who', 'ai-limits', 'ai-auto'])
+    expect(calls.some((call) => call.url === '/api/server/ai')).toBe(true)
   })
 
-  it('fills in the address of the Messages API, takes a key and never shows it', async () => {
-    await show(<AiCard />)
-    await click(button(PROVIDER_NAME.messages!))
-    expect(field('Adresse')).toBeUndefined()
-    expect(box.textContent).toContain('Was hinausgeht: beim Druck auf „Ausformulieren mit KI“ die Notizen dieses einen Tages')
-    const key = `k-${Math.random().toString(36).slice(2)}`
-    type(field('API-Schlüssel')!, key)
-    await click(button('Modelle abrufen'))
-    expect(calls.find((call) => call.url === '/api/settings/ai/models')!.body).toEqual({ provider: 'messages', url: MESSAGES_URL, key })
-    expect(box.querySelector('select')).not.toBeNull()
-    await act(async () => {
-      const select = box.querySelector('select')!
-      select.value = 'model-b'
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
-    await click(button('Speichern und ausprobieren'))
-    expect(saves()).toEqual([{ provider: 'messages', url: MESSAGES_URL, model: 'model-b', key }])
-    expect(field('API-Schlüssel')!.value).toBe('')
-    expect(field('API-Schlüssel')!.placeholder).toBe('gespeichert, leer lassen zum Behalten')
-  })
-
-  it('switches the AI off at once with "Keine KI"', async () => {
-    settings = { provider: 'local', url: LOCAL_URL, model: 'llama3.1:8b', key_set: false }
-    await show(<AiCard />)
-    await click(button('Keine KI'))
-    expect(saves()).toEqual([{ provider: 'none' }])
-    expect(box.textContent).toContain('Gespeichert.')
+  it('has no card for the morning writing while there is no service', async () => {
+    settings = { provider: 'none', url: '', model: '', key_set: false }
+    await show(<AiProviderSettings />)
+    expect(box.querySelector('[data-card="ai-auto"]')).toBeNull()
   })
 })
 
@@ -201,12 +179,13 @@ describe('the writing prompts under General', () => {
 })
 
 describe('the AI under My account', () => {
-  it('switches the AI off for oneself and says what the operator set up', async () => {
+  it('switches the AI off for oneself through the module and says where the text goes', async () => {
     await show(<AccountArea part="ai" />, '/settings/ai')
-    expect(box.textContent).toContain('Vom Betreiber eingestellt: Lokales Modell (llama3.1:8b)')
-    expect(box.textContent).toContain('Ollama oder ein anderer Dienst im eigenen Netz. Nichts verlässt das Haus.')
-    await click(box.querySelector<HTMLInputElement>('[data-testid="ai-own"]')!)
-    expect(calls.filter((call) => call.url === '/api/me/preferences').map((call) => call.body)).toEqual([{ ai: false }])
-    expect(setMe).toHaveBeenCalledWith(expect.objectContaining({ profile: expect.objectContaining({ ai: false }) }))
+    expect(box.querySelector('[data-card="ai-me"]')).not.toBeNull()
+    expect(box.querySelector('[data-card="ai-events"]')).not.toBeNull()
+    const mine = box.querySelector<HTMLInputElement>('[data-card="ai-me"] input[type="checkbox"]')!
+    expect(mine.checked).toBe(true)
+    await click(mine)
+    expect(calls.filter((call) => call.url === '/api/me/ai' && call.method === 'PUT').map((call) => call.body)).toEqual([{ mine: false }])
   })
 })

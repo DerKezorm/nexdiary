@@ -16,7 +16,7 @@ import { idle } from '../test/wait'
 import { AREAS } from './settings/areas'
 import { FormerAboutAddress, FormerAccountAddress, FormerSettingsAddress, SettingsPage } from './SettingsPage'
 
-vi.mock('./settings/AiCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AiCard') }))
+vi.mock('./settings/KiAreas', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AiProviderSettings', 'AiAccountSettings') }))
 vi.mock('./settings/AttachmentsCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AttachmentsCard') }))
 vi.mock('./settings/ImmichCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ImmichCard', 'ImmichServerCard') }))
 vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('WhenCard', 'PushServerCard') }))
@@ -181,7 +181,7 @@ describe('nothing got lost', () => {
       security: ['SecurityCard'],
       appearance: ['appearance', 'LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard'],
       writing: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
-      ai: ['ai-own'],
+      ai: ['AiAccountSettings'],
       notifications: ['NotifyWays', 'WhenCard'],
       connections: ['InstallCard', 'ImmichCard', 'ConnectionKeys', 'ConnectionTools'],
       // "Web Push", an area of its own before, is a card under General (plan E13).
@@ -189,7 +189,7 @@ describe('nothing got lost', () => {
       'sign-in': ['SignInArea'],
       mail: ['MailArea'],
       storage: ['StorageArea', 'EncryptionCard'],
-      'ai-provider': ['AiCard'],
+      'ai-provider': ['AiProviderSettings'],
       immich: ['ImmichServerCard'],
       accounts: ['AccountsTab', 'WhatYouSee', 'AllKeys'],
       log: ['LogCard'],

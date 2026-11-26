@@ -13,7 +13,7 @@ import '../i18n'
 import { changeLanguage } from '../i18n'
 import { AutoDraftCard, CatchUpCard } from '../components/CatchUp'
 import { AccountArea, AutoWrite } from './AccountPage'
-import { AiCard } from './settings/AiCard'
+import { AutoAllowedCard } from './settings/KiAreas'
 import { idle } from '../test/wait'
 
 const auth = vi.hoisted(() => ({
@@ -227,7 +227,7 @@ describe('where it shows', () => {
 
 describe('the second bolt of the operator', () => {
   it('is off from the start and saved on its own', async () => {
-    await mount(<AiCard />)
+    await mount(<AutoAllowedCard />)
     const bolt = box.querySelector<HTMLInputElement>('[data-testid="ai-auto-allowed"]')!
     expect(bolt.checked).toBe(false)
     await act(async () => bolt.click())
@@ -237,7 +237,7 @@ describe('the second bolt of the operator', () => {
 
   it('has no place while there is no service', async () => {
     operator = { provider: 'none', url: '', model: '', key_set: false, auto_allowed: false }
-    await mount(<AiCard />)
+    await mount(<AutoAllowedCard />)
     expect(box.textContent).not.toContain('Automatisches Ausformulieren erlauben')
   })
 })

@@ -1889,5 +1889,14 @@
       "entries": "Seiten, Notizen, Werte und die Suche. Ohne diesen Haken sieht das Programm nur Zahlen und Daten, keine Texte."
     },
     "sees": "Was ein KI-Programm liest, geht unverschlüsselt an dieses Programm und seinen Anbieter. nexdiary kann es danach nicht zurückholen. Geteilte Tage anderer, Antworten anderer auf die Familienfrage und Zeitkapseln sieht kein Programm."
+  },
+  "ki": {
+    "outgoingTitle": "Was hinausgeht",
+    "tasks": {
+      "formulate": "Ausformulieren mit KI",
+      "auto": "Automatisch ausformulieren",
+      "followups": "Erst fragen lassen",
+      "summary": "Zusammenfassen im Rückblick"
+    }
   }
 }

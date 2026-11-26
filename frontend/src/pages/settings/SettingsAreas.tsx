@@ -8,13 +8,13 @@ import { useAuth } from '../../state/auth'
 import { AboutArea } from '../AboutPage'
 import { AccountArea } from '../AccountPage'
 import { AccountsTab } from './AccountsTab'
-import { AiCard } from './AiCard'
 import { AppearanceArea } from './AppearanceArea'
 import type { AreaSlug } from './areas'
 import { AttachmentsCard } from './AttachmentsCard'
 import { ConnectionsArea } from './ConnectionsArea'
 import { ImmichServerCard } from './ImmichCards'
 import { AllKeys, Interfaces } from './KeysCards'
+import { AiProviderSettings } from './KiAreas'
 import { LogCard } from './LogArea'
 import { NotificationsArea } from './NotificationsArea'
 import { PushServerCard } from './PushCards'
@@ -56,7 +56,7 @@ export function AreaContent({ area }: { area: AreaSlug }) {
     case 'storage':
       return <StorageWithKey />
     case 'ai-provider':
-      return <AiCard />
+      return <AiProviderSettings />
     case 'immich':
       return <ImmichServerCard />
     case 'accounts':

@@ -1889,5 +1889,14 @@
       "entries": "Pages, notes, values and the search. Without this box the program sees numbers and dates only, no text."
     },
     "sees": "What an AI program reads goes to that program and its provider unencrypted. nexdiary cannot take it back afterwards. No program sees days others shared, the answers of others to the family question or time capsules."
+  },
+  "ki": {
+    "outgoingTitle": "What goes out",
+    "tasks": {
+      "formulate": "Write up with AI",
+      "auto": "Write up automatically",
+      "followups": "Ask me first",
+      "summary": "Summing up in the look back"
+    }
   }
 }

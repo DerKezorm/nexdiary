@@ -19,7 +19,6 @@ import { AccountButton } from '../components/AccountButton'
 import { Avatar } from '../components/Avatar'
 import { changeLanguage, languageOptions, type LanguageOption } from '../i18n'
 import { confirmOf } from '../lib/accountButton'
-import { providerName } from '../lib/aiProviders'
 import { problemText } from '../lib/errors'
 import { useAiState } from '../state/ai'
 import { useAuth } from '../state/auth'
@@ -27,6 +26,7 @@ import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, PAGES, screenFields, USERNAME
 import { SignOutCard, UnconfirmedEmailBox } from '../vendor/nexkonten/AccountCards'
 import { Box, Card as KitCard, CheckboxRow, ConfirmDialog, Field, Notice, Segment, SelectField } from '../vendor/nexui'
 import { pagePart } from './settings/accountPages'
+import { AiAccountSettings } from './settings/KiAreas'
 import type { AccountSlug } from './settings/areas'
 import { Outcome, PasswordConfirm, useAction } from './settings/kitParts'
 import { FamilyCard, GoalCard } from './settings/PersonalCards'
@@ -81,39 +81,26 @@ function SignOut() {
   return <SignOutCard t={(key, values) => t(key, values)} things={t('settings.things')} onSignOut={() => void signOut().then(() => navigate('/login', { replace: true }))} />
 }
 
-/** "KI beim Schreiben": the own switch, and below it what the operator set up for everybody. */
+/** Mein Konto › KI (plan E61, the shared module ki): the module's cards (the own switch "KI für mich", where the text
+ * goes, an own access where the operator lets each account have one, "Was ging hinaus"), and nexdiary's morning
+ * writing, where the operator opened it, the AI works and the person has it on. */
 function AiPart({ me }: { me: Me }) {
   const { t } = useTranslation()
-  const { setMe } = useAuth()
   const ai = useAiState()
-  const action = useAction()
   const mine = me.profile.ai !== false
-  const provider = ai?.provider ?? 'none'
+  const morning = ai && me.ai_allowed !== false && mine && ai.provider !== 'none' && ai.auto_allowed
   return (
-    <KitCard id="ai-own" icon="Sparkles" title={t('me.ai.title')} subtitle={t('me.ai.text')}>
-      <CheckboxRow
-        testId="ai-own"
-        label={t('me.ai.mine')}
-        hint={t('me.ai.mineHint')}
-        checked={mine}
-        onChange={(value) => {
-          setMe({ ...me, profile: { ...me.profile, ai: value } })
-          void action.run(async () => setMe({ ...me, profile: await authApi.preferences({ ai: value }) })).then(
-            (worked) => worked || setMe(me),
-          )
-        }}
-      />
-      {me.ai_allowed === false && (
-        <div role="status" data-ai-not-allowed>
-          <Notice tone="warn">{t('me.ai.notAllowed')}</Notice>
-        </div>
+    <AiAccountSettings>
+      {/* What goes out when, in nexdiary's words (the sentence the operator's card had before the module). */}
+      <KitCard id="ai-outgoing" icon="Sparkles" title={t('ki.outgoingTitle')}>
+        <p className="m-0 text-sm">{t('server.ai.outgoing')}</p>
+      </KitCard>
+      {morning && (
+        <KitCard id="ai-morning" icon="Sparkles" title={t('autowrite.title')} subtitle={t('me.ai.text')}>
+          <AutoWrite me={me} to={ai.to} model={ai.model} />
+        </KitCard>
       )}
-      {ai && me.ai_allowed !== false && (
-        <Box title={`${t('me.ai.byOperator')} ${providerName(provider, t)}${provider === 'local' && ai.model ? ` (${ai.model})` : ''}`} hint={t(`server.ai.${provider}Note`)} testId="ai-by-operator" />
-      )}
-      {ai && me.ai_allowed !== false && mine && ai.provider !== 'none' && ai.auto_allowed && <AutoWrite me={me} to={ai.to} model={ai.model} />}
-      <Outcome problem={action.problem} />
-    </KitCard>
+    </AiAccountSettings>
   )
 }
 

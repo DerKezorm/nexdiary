@@ -22,6 +22,25 @@ des Kontos, Kontenliste aus dem Modul.
 
 ## 0. Stand (26.11.2026)
 
+### Durchgang „Module“ (26.11.2026, Zweig `einst-module`)
+
+Aus `bauplaene-module` (`einst-module`, zuletzt de70ac2), je `tools/sync.py copy`, `check` grün. Nach den Entwürfen in
+nexlore (Update-Prüfung U1 bis U21, MCP-Modul samt Entscheidungen 1 bis 16, KI-Anbieter K1 bis K18) und
+`AUFTRAG-MODULE.md`, `AUFTRAG-RUNDE2.md`. Fragen und Modulfehler in `einst-fragen/nexdiary-module.md`.
+
+| Modul | Fassung | was nexdiary dafür gebaut hat | alte Wege als Hüllen | Umwege (`TODO`) |
+|---|---|---|---|---|
+| sicherung | 1.0.4 (mit ui 1.1.1, schluessel 1.1.0) | nichts Eigenes; kein App-Test suchte den alten Wortlaut oder klickte „Jetzt sichern“ | `/api/backups/*` wie bisher | – |
+| updates | 0.1.1 | `services/updates.py` = Konfiguration des Moduls (Schalter `update_check` wie bisher, ungespeichert an; keine Glocke, also kein Blick im Hintergrund, U19), `routers/about.py` = Wege des Moduls mit den Namen von 0.12.0, Kästchen „Nach neuen Versionen sehen“ auf der Einrichtungsseite (`SetupIn.update_check`, `at_setup`), Über-Seite über `useUpdates` (Mitglieder ohne Karte, U15), Satz „was hinausgeht“ nennt Push und „Automatisch ausformulieren“ | `/api/about…` dieselben Wege; Mitglieder bekommen die alte Form leer mit `hidden` (U21) | `updates 0.1.1`: Vertrag kennt keine App ohne Glocke (Adapter überspringt die Glocken-Fälle) |
+| mcp | 1.1.0 (neu) | Tabellen `mcp_keys`, `mcp_clients`, `mcp_codes`, `mcp_spent`, `mcp_tool_rights`, `mcp_requests` als Zusatz (`db.ADDITIONS`, 0.12.0 startet weiter); Art `mcp` (`nxdm_`, Stufen read/write, Extra `entries` „Einträge lesen“), Programme über OAuth (`/api/oauth/…`, Zustimmung `/oauth/authorize`), Werkzeuge `diary_overview`, `list_days`, `read_day`, `search_entries` (10 je Minute), `list_values`, `add_note` (`services/mcp_tools.py`); Namen der Schlüssel, Angaben und Antworten der Rückfragen mit dem Datenschlüssel der Person versiegelt; MCP ab Werk aus (404); „KI erlaubt“ ruht Schlüssel und Programme (über `nexki.chain.for_programs`); Rückfragen melden sich per Push (MCP 14); Karten: „KI-Werkzeuge (MCP)“ mit Rechten je Werkzeug und wartenden Rückfragen, `McpOperatorSettings` unter „Schnittstellen“, Seiten `/oauth/authorize` und `/mcp/requests/<id>`; Programmwege ohne Tab-Kopf (`middleware.PROGRAM_PATHS`) | `/api/api-tokens` und `/api/admin/api-tokens` zeigen und berühren nur API-Schlüssel wie bisher | `mcp 1.1.0`: `foreign_call` übersprungen (kein Werkzeug nennt Fremdes) |
+| ki | 0.1.0 (neu) | `services/ki_store.py` über die Einstellungen von vorher (`ai_provider` …, neu `ai_enabled`, `ai_mode`, Grenzen), eigene Zugänge in `ai_own_access`, „Was ging hinaus“ in `ai_events` (Text mit dem Datenschlüssel der Person versiegelt); `services/ai.py` fragt über `nexki.ask` (Aufgaben `formulate_*`, `auto_*`, `followups`, `summary_*`; 6 je Minute, 60 je Tag), Material zwischen Marken, `settings.adopt` beim Start; Wege `/api/server/ai`, `/api/me/ai`; Bereiche Server › KI-Anbieter (Modulkarten plus „Automatisch ausformulieren“) und Mein Konto › KI (Modulkarten plus „Was hinausgeht“ und das Ausformulieren am Morgen) | `/api/ai…`, `/api/settings/ai…` mit Form und Kennungen von 0.12.0 (`ai_off` 403, `ai_daily_limit`), `operator_view` dazu `enabled` | `ki 0.1.0`: Modelllisten des Moduls ohne Beschreibung (Schema `ModelsIn` doppelt) |
+| verbinden | – | **offen**: nicht kopiert; nexdiary zeigt keine Partnerkarte (V20) | – | – |
+
+**Commits:** ki ist **nicht committet**: der pre-commit-Wächter (`secret_scan.py` im `.git/hooks` des Repos) lässt die
+zwei Dateien mit Produktnamen des Moduls (`backend/app/vendor/nexki/config.py`, `frontend/src/vendor/nexki/ki.ts`, K14)
+nicht durch, und den Wächter zu ändern war mir nicht erlaubt. Der Test der App (`tests/test_no_attribution.py`) gibt die
+zwei Pfade frei; der Hook braucht dieselben zwei Zeilen.
+
 ### Durchgang „Einstellungen“ (26.11.2026, Zweig `einst-desktop`)
 
 Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29, dazu E31, E33,
