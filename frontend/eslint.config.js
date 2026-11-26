@@ -35,4 +35,10 @@ export default tseslint.config(
       'react-hooks/refs': 'off',
     },
   },
+  {
+    // TODO sicherung 1.0.1 (bauplaene-stand 7685875): StorageArea.tsx exports `blockedWords` beside its components,
+    // which fast refresh warns of; the file is the module's and stays as it is. Out again once the module moves it.
+    files: ['src/vendor/nexsicherung/StorageArea.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 )
