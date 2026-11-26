@@ -110,6 +110,10 @@ von 0.12.0 (`operationId` wie `list_locales_api_locales_get`, die Zusammenfassun
 `routers/locales.OPERATION_IDS`, `SUMMARIES`, `SCHEMA_NAMES`). Die Beschreibung gibt nexdiary nur mit
 `NEXDIARY_API_DOCS` aus; der Vertragstest liest sie über `description()` des Adapters (`app.openapi()`).
 
+**Knopfgrößen (Galerie-Endlauf):** `components/AccountButton.tsx` gibt die Größe aus `BUTTONS` weiter
+(`buttonSize`); die kleinen Knöpfe des Moduls („Verwalten“, „Passkey entfernen“, Links erneut senden …) sind klein
+(`AccountButton.test.tsx`, Mutation rot).
+
 **Alte Namen in der API-Beschreibung (E53, 0e372f1):** `routers/backups.py` gibt `routes.FORMER_SCHEMAS` und
 `routes.former_names("/api/backups")` mit (operationIds, summaries, Schemas der eigenen Sicherungswege von 0.12.0);
 die Sprachwege seit a335909. `tests/test_openapi_names.py` hält jeden Weg und jedes Schema von `konten` fest
