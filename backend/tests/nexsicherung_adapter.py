@@ -34,6 +34,8 @@ class Adapter(StandardAdapter):
         self.operation_ids = names["operation_ids"]
         self.summaries = names["summaries"]
         self.schema_names = names["schema_names"]
+        # The old routes check {name} with the pattern and length of 0.12.0 again (part of former_names).
+        self.name_pattern = bool(names.get("name_pattern", False))
 
     def description(self) -> dict[str, Any]:
         """nexdiary publishes its description only with NEXDIARY_API_DOCS: the contract reads its own."""
