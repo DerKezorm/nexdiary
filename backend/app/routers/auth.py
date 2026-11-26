@@ -226,7 +226,7 @@ LANGUAGE_HEADER = "x-nexdiary-language"
 
 
 def _known(language: str) -> bool:
-    return language in SHIPPED or language in {item.code for item in locales.available()}
+    return language in SHIPPED or locales.known(language)
 
 
 def interface_language(request: Request) -> str:
@@ -245,7 +245,7 @@ def interface_language(request: Request) -> str:
 
 def check_language(language: str) -> str:
     """Empty (the browser decides) or a language nexdiary has."""
-    if language and language not in SHIPPED and language not in {item.code for item in locales.available()}:
+    if language and language not in SHIPPED and not locales.known(language):
         raise error("unknown_language", "nexdiary does not have this language.", 422)
     return language
 
