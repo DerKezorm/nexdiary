@@ -54,7 +54,7 @@ export function PasswordConfirm({ title, text, confirm, icon, danger = false, pa
       onConfirm={() => void run(() => onConfirm(value))}
       testId={testId}
     >
-      {password && <Field label={t('settings.ownPassword')} type="password" value={value} onChange={(event) => setValue(event.target.value)} autoComplete="current-password" autoFocus />}
+      {password && <Field label={t('account.currentPassword')} type="password" value={value} onChange={(event) => setValue(event.target.value)} autoComplete="current-password" autoFocus />}
     </ConfirmDialog>
   )
 }

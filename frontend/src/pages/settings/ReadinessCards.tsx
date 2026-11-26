@@ -40,7 +40,7 @@ function SaveMasterKey({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         }}
       >
         <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{factor ? t('server.masterKey.confirmText') : t('server.masterKey.factorFirst')}</p>
-        {factor && withPassword && <Field label={t('settings.ownPassword')} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" autoFocus />}
+        {factor && withPassword && <Field label={t('account.currentPassword')} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" autoFocus />}
         {factor && me.totp && <Field label={t('auth.code.label')} value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" mono />}
         {action.problem && <Notice tone="danger">{errorText(action.problem, action.values)}</Notice>}
         <Buttons end>
