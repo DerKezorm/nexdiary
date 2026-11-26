@@ -629,18 +629,57 @@ _KI_TABLES: tuple[str, ...] = (
 )
 
 
+#: The shared module verbinden: connections with the other nex apps (``models_verbinden``).
+_VB_TABLES: tuple[str, ...] = (
+    (
+        "CREATE TABLE IF NOT EXISTS vb_codes ( code_hash VARCHAR(64) NOT NULL, account_id INTEGER NOT NULL, partner "
+        "VARCHAR(32) NOT NULL, partner_base VARCHAR(500) NOT NULL, redirect_uri VARCHAR(2048) NOT NULL, challenge "
+        "VARCHAR(200) NOT NULL, areas_granted JSON, expires_at DATETIME NOT NULL, PRIMARY KEY (code_hash), FOREIGN "
+        "KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS vb_connections ( id VARCHAR(64) NOT NULL, account_id INTEGER NOT NULL, partner "
+        "VARCHAR(32) NOT NULL, partner_base VARCHAR(500) NOT NULL, partner_account VARCHAR(200) NOT NULL, uses JSON "
+        "NOT NULL, grants JSON NOT NULL, areas_granted JSON, areas_used JSON, held TEXT NOT NULL, issued_access_hash "
+        "VARCHAR(64) NOT NULL, issued_refresh_hash VARCHAR(64) NOT NULL, issued_access_expires DATETIME NOT NULL, "
+        "created_at DATETIME NOT NULL, used_at DATETIME, ok_at DATETIME, state VARCHAR(16) NOT NULL, stale_since "
+        "DATETIME, problem VARCHAR(64), partner_version VARCHAR(40) NOT NULL, PRIMARY KEY (id), CONSTRAINT "
+        "uq_vb_connection_partner UNIQUE (account_id, partner), FOREIGN KEY(account_id) REFERENCES users (id) ON "
+        "DELETE CASCADE, UNIQUE (issued_access_hash), UNIQUE (issued_refresh_hash) )"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS vb_pending ( state_hash VARCHAR(64) NOT NULL, account_id INTEGER NOT NULL, "
+        "partner VARCHAR(32) NOT NULL, partner_base VARCHAR(500) NOT NULL, verifier VARCHAR(200) NOT NULL, "
+        "areas_granted JSON, created_at DATETIME NOT NULL, PRIMARY KEY (state_hash), FOREIGN KEY(account_id) "
+        "REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS vb_spent ( token_hash VARCHAR(64) NOT NULL, connection_id VARCHAR(64) NOT NULL, "
+        "at INTEGER NOT NULL, PRIMARY KEY (token_hash) )"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS vb_waiting ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, partner_base "
+        "VARCHAR(500) NOT NULL, token TEXT NOT NULL, since DATETIME NOT NULL, PRIMARY KEY (id) )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_vb_codes_account_id ON vb_codes (account_id)",
+    "CREATE INDEX IF NOT EXISTS ix_vb_connections_account_id ON vb_connections (account_id)",
+    "CREATE INDEX IF NOT EXISTS ix_vb_pending_account_id ON vb_pending (account_id)",
+    "CREATE INDEX IF NOT EXISTS ix_vb_spent_connection_id ON vb_spent (connection_id)",
+)
+
+
 def mcp_missing(connection: Connection) -> bool:
     """The database still lacks the tables of the AI tools or of "what went out" to the AI (made by 0.12.0 or the
     accounts' additions before)."""
     found = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
-    return any(connection.exec_driver_sql(found, (name,)).first() is None for name in ("mcp_requests", "ai_events",
-                                                                                      "ai_own_access"))
+    tables = ("mcp_requests", "ai_events", "ai_own_access", "vb_connections")
+    return any(connection.exec_driver_sql(found, (name,)).first() is None for name in tables)
 
 
 def _additions_mcp(connection: Connection) -> None:
-    """The shared modules mcp and ki: their tables. Nothing else changes; MCP stays off until the operator switches
-    it on (it never was on in nexdiary, decision 5)."""
-    for statement in _MCP_TABLES + _KI_TABLES:
+    """The shared modules mcp, ki and verbinden: their tables. Nothing else changes; MCP stays off until the operator
+    switches it on (it never was on in nexdiary, decision 5)."""
+    for statement in _MCP_TABLES + _KI_TABLES + _VB_TABLES:
         connection.exec_driver_sql(statement)
 
 

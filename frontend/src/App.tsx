@@ -12,6 +12,7 @@ import { QuickPage } from './pages/QuickPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { FormerAboutAddress, FormerAccountAddress, FormerSettingsAddress, SettingsPage } from './pages/SettingsPage'
 import { ConsentRoute, RequestRoute } from './pages/settings/McpCards'
+import { ConnectRoute, ReturnRoute } from './pages/settings/VerbindenParts'
 import { SharedEntryPage, SharedPage } from './pages/SharedPage'
 import { StatsPage } from './pages/StatsPage'
 import { TodayPage } from './pages/TodayPage'
@@ -75,6 +76,23 @@ export default function App() {
         element={
           <SignedIn>
             <ConsentRoute />
+          </SignedIn>
+        }
+      />
+      {/* Another nex app asks to connect, and the way back from one (the shared module verbinden). */}
+      <Route
+        path="connect/app"
+        element={
+          <SignedIn>
+            <ConnectRoute />
+          </SignedIn>
+        }
+      />
+      <Route
+        path="connect/return"
+        element={
+          <SignedIn>
+            <ReturnRoute />
           </SignedIn>
         }
       />

@@ -30,6 +30,7 @@ from .routers import (
     book,
     capsules,
     diary,
+    elsewhere,
     family,
     health,
     immich,
@@ -46,6 +47,7 @@ from .routers import (
     sharing,
     stats,
     templates,
+    verbinden,
 )
 from .routers import avatars as avatars_router
 from .routers import backups as backups_router
@@ -88,7 +90,7 @@ ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, oidc, invites, settings_router, backups_router,
     avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, ai, prompts, immich, push, passkeys,
     stats, resets, templates, capsules, family, review, book, server_router, mail_router,
-    connections_router, mcp, ki,
+    connections_router, mcp, ki, verbinden, elsewhere,
 ]
 
 
@@ -115,6 +117,15 @@ def _adopt_ai() -> None:
         ki_settings.adopt(KiStore(db), CONFIG, resolver=ki_client.resolver)
 
 
+def _retry_connections() -> None:
+    """Revocations at a partner that was not reachable when an account disconnected (module verbinden)."""
+    from .services.verbinden_store import CONFIG, VerbindenStore
+    from .vendor import nexverbinden
+
+    with SessionLocal() as db:
+        nexverbinden.retry_waiting(VerbindenStore(db), CONFIG, datetime.now(UTC))
+
+
 def _purge_deleted() -> None:
     from .services.konten_store import KontenStore
     from .vendor.nexkonten import manage
@@ -139,6 +150,10 @@ async def _sweep_forever(stop: asyncio.Event) -> None:
         if rounds % 60 == 0:
             with SessionLocal() as db:
                 purge_sessions(db)
+            try:
+                await asyncio.to_thread(_retry_connections)
+            except Exception:
+                logger.exception("Retrying revocations at other nex apps failed")
             # Accounts deleted 30 days ago or longer go for good (the shared account module, konten 1.1.0).
             try:
                 await asyncio.to_thread(_purge_deleted)

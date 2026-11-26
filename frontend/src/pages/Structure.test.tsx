@@ -37,6 +37,7 @@ vi.mock('./settings/AccountsTab', async (original) => ({ ...(await original()), 
 vi.mock('./settings/SignInArea', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SignInArea') }))
 vi.mock('./settings/KeysCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ConnectionKeys', 'Interfaces', 'AllKeys') }))
 vi.mock('./settings/McpCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ConnectionTools') }))
+vi.mock('./settings/VerbindenParts', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('OtherApps', 'OtherAppsOperator') }))
 vi.mock('./settings/InstallCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('InstallCard') }))
 vi.mock('./settings/AppearanceArea', async () => {
   const { createElement, Fragment } = await import('react')
@@ -183,9 +184,9 @@ describe('nothing got lost', () => {
       writing: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
       ai: ['AiAccountSettings'],
       notifications: ['NotifyWays', 'WhenCard'],
-      connections: ['InstallCard', 'ImmichCard', 'ConnectionKeys', 'ConnectionTools'],
+      connections: ['InstallCard', 'OtherApps', 'ImmichCard', 'ConnectionKeys', 'ConnectionTools'],
       // "Web Push", an area of its own before, is a card under General (plan E13).
-      general: ['AttachmentsCard', 'Interfaces', 'PushServerCard', 'LanguagesArea'],
+      general: ['AttachmentsCard', 'Interfaces', 'OtherAppsOperator', 'PushServerCard', 'LanguagesArea'],
       'sign-in': ['SignInArea'],
       mail: ['MailArea'],
       storage: ['StorageArea', 'EncryptionCard'],

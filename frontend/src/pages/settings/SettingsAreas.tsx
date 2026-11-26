@@ -15,6 +15,7 @@ import { ConnectionsArea } from './ConnectionsArea'
 import { ImmichServerCard } from './ImmichCards'
 import { AllKeys, Interfaces } from './KeysCards'
 import { AiProviderSettings } from './KiAreas'
+import { OtherAppsOperator } from './VerbindenParts'
 import { LogCard } from './LogArea'
 import { NotificationsArea } from './NotificationsArea'
 import { PushServerCard } from './PushCards'
@@ -45,6 +46,7 @@ export function AreaContent({ area }: { area: AreaSlug }) {
         <>
           <AttachmentsCard />
           <Interfaces />
+          <OtherAppsOperator />
           <PushServerCard />
           <LanguagesArea />
         </>

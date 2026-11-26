@@ -161,9 +161,11 @@ CLIENT_HEADER = b"x-nexdiary-client"
 CLIENT_PATTERN = re.compile(rb"^[A-Za-z0-9_-]{8,64}$")
 #: The API for programs: a token in ``Authorization``, no tab, an ``Origin`` refused (``routers/v1.py``).
 API_PREFIX = "/api/v1/"
-#: The routes of AI tools (``routers/mcp.py``): ``/api/mcp`` with a key and an ``Origin`` refused, and the program's
-#: side of OAuth (a form, no cookie). The consent (``/api/oauth/authorize``) is a page's and needs the tab.
-PROGRAM_PATHS = ("/api/mcp", "/api/oauth/register", "/api/oauth/token", "/api/oauth/revoke")
+#: The routes of programs, without a tab of nexdiary's pages: AI tools (``routers/mcp.py``: ``/api/mcp`` with a key,
+#: the program's side of OAuth) and the other nex apps (``routers/verbinden.py``: token, revoke, retire). The consents
+#: (``/api/oauth/authorize``, ``/api/connect/consent``) and the starts are a page's and need the tab.
+PROGRAM_PATHS = ("/api/mcp", "/api/oauth/register", "/api/oauth/token", "/api/oauth/revoke", "/api/connect/token",
+                 "/api/connect/revoke", "/api/connect/retire")
 #: Largest body an ordinary request may carry (a day's page is the largest).
 MAX_BODY = 16 * 1024 * 1024
 #: Where another limit holds, checked while streaming: a backup brought in from elsewhere, every route that takes

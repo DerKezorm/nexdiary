@@ -1080,3 +1080,6 @@ __all__ = [
     "WritingTemplates",
     "utcnow",
 ]
+
+# The tables of the shared module verbinden live beside these (registered on the same Base).
+from . import models_verbinden  # noqa: E402, F401
