@@ -239,6 +239,25 @@ describe('the devices', () => {
     expect([remove.dataset.kind, remove.dataset.size, remove.dataset.icon, remove.textContent]).toEqual(['danger', 'sm', 'Trash2', 'Entfernen'])
   })
 
+  it('sends the probe to every own device from both places, as "Probe senden" did before (Funktionsabgleich)', async () => {
+    // This browser signed up: the kit's "Probemeldung schicken" under "Dieser Browser".
+    browserPush({ permission: 'granted', subscribed: true })
+    devices = [PHONE, { id: 'b'.repeat(32), name: 'Firefox unter Windows', phone: false, since: '2026-10-07T18:00:00+00:00', last: null }]
+    lookupId = 'b'.repeat(32)
+    await show(<NotificationsArea me={me} />)
+    await click(box.querySelector<HTMLElement>('[data-testid="notify-browser"]')!.querySelector<HTMLButtonElement>('[data-icon="Send"]')!)
+    expect(calls.filter((call) => call.url === '/api/push/test' && call.method === 'POST')).toHaveLength(1)
+    act(() => root.unmount())
+    box.remove()
+    // This browser not signed up, other devices are: the same probe to all of them.
+    calls = []
+    browserPush()
+    lookupId = null
+    await show(<NotificationsArea me={me} />)
+    await click(box.querySelector<HTMLButtonElement>('[data-testid="push-probe-all"]')!)
+    expect(calls.filter((call) => call.url === '/api/push/test' && call.method === 'POST')).toHaveLength(1)
+  })
+
   it('says what the probe reached', async () => {
     browserPush()
     await show(<NotificationsArea me={me} />)
