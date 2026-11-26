@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from ..deps import Account, DbSession, OperatorAccount
 from ..errors import error
 from ..services import apitokens
-from ..services.schluessel_store import CONFIG, SchluesselStore
+from ..services.schluessel_store import CONFIG, SchluesselStore, is_mcp
 from ..vendor.nexschluessel import keys
 from ..vendor.nexschluessel.errors import KeyRefused
 from ..vendor.nexschluessel.model import Key
@@ -88,7 +88,8 @@ def own_tokens(account: Account, db: DbSession) -> TokensOut:
     """The way of before, through the shared key module (``keys.listing`` over nexdiary's table), in its old form."""
     store = SchluesselStore(db)
     keys.listing(store, CONFIG, account.id)
-    found = sorted(store.keys_of(account.id), key=lambda key: int(key.id))
+    # Only API tokens, as before: MCP keys (since the shared module mcp) are no tokens of this way.
+    found = sorted((key for key in store.keys_of(account.id) if key.kind == "api"), key=lambda key: int(key.id))
     return TokensOut(
         allowed=apitokens.allowed(db),
         tokens=[_out(key) for key in found],
@@ -113,6 +114,8 @@ def make_token(body: TokenIn, account: Account, db: DbSession) -> MadeOut:
 
 @router.delete("/api-tokens/{token_id}", status_code=204, summary="Delete an own API token")
 def delete_token(token_id: Annotated[int, Path(ge=1)], account: Account, db: DbSession) -> None:
+    if is_mcp(token_id):
+        raise error("not_found", "Not found.", 404)
     try:
         keys.revoke(SchluesselStore(db), CONFIG, account.id, token_id)
     except KeyRefused as exc:
@@ -139,7 +142,7 @@ class AnyTokenOut(BaseModel):
 @router.get("/admin/api-tokens", response_model=list[AnyTokenOut], summary="Every API token (operator)")
 def every_token(_operator: OperatorAccount, db: DbSession) -> list[AnyTokenOut]:
     """Through the module's overview (``keys.overview``): the account and the first characters, never the name."""
-    rows = keys.overview(SchluesselStore(db), CONFIG)
+    rows = [row for row in keys.overview(SchluesselStore(db), CONFIG) if row["kind"] == "api"]
     rows.sort(key=lambda row: (int(row["account"]["id"]), int(row["id"])))
     return [
         AnyTokenOut(
@@ -162,6 +165,8 @@ def every_token(_operator: OperatorAccount, db: DbSession) -> list[AnyTokenOut]:
     summary="Block a token for good (operator); its account sees it blocked",
 )
 def block_token(token_id: Annotated[int, Path(ge=1)], _operator: OperatorAccount, db: DbSession) -> AnyTokenOut:
+    if is_mcp(token_id):
+        raise error("not_found", "Not found.", 404)
     try:
         row = keys.block(SchluesselStore(db), CONFIG, token_id)
     except KeyRefused as exc:

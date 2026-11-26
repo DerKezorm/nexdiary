@@ -1,9 +1,11 @@
 """nexschluessel contract tests: nexdiary's adapter (copied once from the module's template, now nexdiary's file).
 
 The contract tests in ``backend/tests/nexschluessel/`` run the module against nexdiary's real store
-(``app.services.schluessel_store``) over its table ``api_tokens`` and present every key to the real route
-``GET /api/v1/me``. nexdiary made one form of key before the module: the API token ``nxa_`` with the level ``read``,
-its name sealed with the owner's data key (``services/apitokens.make``). The database is the one of the test session
+(``app.services.schluessel_store``) over its tables ``api_tokens`` and ``mcp_keys`` and present every key to the real
+route: an API key to ``GET /api/v1/me``, an MCP key to ``POST /api/mcp``. nexdiary made one form of key before the
+module: the API token ``nxa_`` with the level ``read``, its name sealed with the owner's data key
+(``services/apitokens.make``). MCP keys are new (the shared module mcp): "KI erlaubt" of the account holds for them
+(decision 10). The database is the one of the test session
 (``tests/conftest.py`` empties it before every test). Keys are made at run time.
 """
 
@@ -18,6 +20,7 @@ from schluessel_contract import LegacyKey, StandardAdapter
 class Adapter(StandardAdapter):
     package = "app.vendor.nexschluessel"
     prefix = "/api/connections"
+    has_ai = True
 
     def start(self) -> None:
         from fastapi.testclient import TestClient
@@ -31,9 +34,10 @@ class Adapter(StandardAdapter):
         apitokens.forget()
         self._accounts = {"owner": make_account("owner", MEMBER), "other": make_account("other", MEMBER),
                           "operator": make_account("boss", OPERATOR)}
-        # The operator's switch "API tokens" (off from the start in nexdiary): the contract starts with it on.
+        # The operator's switches "API tokens" and "MCP access" (both off from the start in nexdiary): the contract
+        # starts with them on.
         with SessionLocal() as db:
-            settings_service.save(db, {"api_tokens_allowed": True})
+            settings_service.save(db, {"api_tokens_allowed": True, "mcp_enabled": True})
         self._clients: list[Any] = []
         self._main = TestClient(app, base_url="http://testserver", headers=TAB)
         self._main.__enter__()
@@ -81,7 +85,27 @@ class Adapter(StandardAdapter):
         from app.main import app
 
         with TestClient(app, base_url="http://testserver") as client:
+            if kind == "mcp":
+                return client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"},
+                                   headers={"Authorization": f"Bearer {secret}"}).status_code
             return client.get("/api/v1/me", headers={"Authorization": f"Bearer {secret}"}).status_code
+
+    def _ai(self, account: str, on: bool) -> None:
+        from app.db import SessionLocal
+        from app.models import Account
+
+        with SessionLocal() as db:
+            row = db.get(Account, self._accounts[account].id)
+            assert row is not None
+            row.ai_allowed = on
+            db.commit()
+
+    def take_ai(self, account: str = "owner") -> None:
+        """"KI erlaubt" taken from the account (Server › Konten › Verwalten)."""
+        self._ai(account, False)
+
+    def give_ai(self, account: str = "owner") -> None:
+        self._ai(account, True)
 
     def owe_factor(self) -> None:
         """The operator requires a second factor; the owner (a password account) has none. Its session still reaches

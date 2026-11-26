@@ -26,8 +26,8 @@ from ..vendor import nexlog
 # The names of the module, as nexdiary's callers know them.
 from ..vendor.nexlog import *
 
-#: nexdiary's API tokens: what follows the prefix never reaches the log (as before the module).
-KEY_PREFIXES = ("nxa_",)
+#: nexdiary's API tokens, MCP keys and the tokens and codes of programs: what follows the prefix never reaches the log.
+KEY_PREFIXES = ("nxa_", "nxdm_", "nxdr_", "nxdc_")
 #: Pillow says a lot about every picture it opens; it stays at WARNING whatever the level (as before the module).
 SILENT_LOGGERS = ("PIL",)
 

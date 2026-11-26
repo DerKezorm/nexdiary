@@ -58,6 +58,14 @@ DEFAULTS: dict[str, Any] = {
     "api_tokens_allowed": False,
     #: Ask GitHub once a day whether a newer nexdiary is out (services/updates). Only the question goes out, so on.
     "update_check": True,
+    #: "MCP-Zugang" (the shared module mcp): AI tools reach the own diary at /api/mcp. Off until the operator opens it
+    #: (decision 5; nexdiary never had MCP before).
+    "mcp_enabled": False,
+    #: The operator's settings of the module mcp (``services/mcp_store.SETTINGS``): None means the module's default
+    #: (programs may connect, the highest level, no tool blocked).
+    "mcp_programs": None,
+    "mcp_max_level": None,
+    "mcp_blocked_tools": None,
     #: Invitation mail: without a host nothing is sent, the link to copy is enough.
     "smtp_host": "",
     "smtp_port": 587,

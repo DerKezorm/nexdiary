@@ -422,6 +422,110 @@ class ApiToken(Base):
     name_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
 
 
+# --- AI tools (MCP) --------------------------------------------------------------------------------------------------
+#
+# The shared module mcp (``vendor/nexmcp``) over tables of nexdiary's own, made as additions (``db.ADDITIONS``) so that
+# 0.12.0 still starts on the database. MCP keys made by hand and the keys of programs that connected by OAuth live in
+# ``mcp_keys``, never in ``api_tokens``: an older version reads every row there as an API token. Only SHA-256 of codes
+# and tokens is stored; what a person wrote (a key's name, a request's arguments and its answer) is sealed with the
+# person's data key like everything else.
+
+
+class McpKey(Base):
+    """An MCP key made by hand (``client_id`` empty) or the key of a program (OAuth). ``name_enc`` holds the name a
+    person gave a key, sealed; a program's ``name`` is the name it registered with."""
+
+    __tablename__ = "mcp_keys"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200), default="")
+    name_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    #: ``read`` or ``write``.
+    level: Mapped[str] = mapped_column(String(8))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prefix: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    blocked_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: The extras that are on, as JSON (``{"entries": true}``: "Einträge lesen").
+    extras: Mapped[str] = mapped_column(Text, default="{}")
+    client_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    refresh_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    signed_in_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    refreshed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+
+
+class McpClient(Base):
+    """A program that registered itself (RFC 7591)."""
+
+    __tablename__ = "mcp_clients"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    #: Its return addresses, as JSON.
+    redirect_uris: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+
+
+class McpCode(Base):
+    """A code an account gave a program on the consent page: traded once, within ten minutes."""
+
+    __tablename__ = "mcp_codes"
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64))
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    redirect_uri: Mapped[str] = mapped_column(Text)
+    challenge: Mapped[str] = mapped_column(String(128))
+    level: Mapped[str] = mapped_column(String(8))
+    extras: Mapped[str] = mapped_column(Text, default="{}")
+    resource: Mapped[str] = mapped_column(Text, default="")
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class McpSpent(Base):
+    """Codes and refresh tokens already traded: brought again, they end their program."""
+
+    __tablename__ = "mcp_spent"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    key_id: Mapped[int] = mapped_column(Integer, index=True)
+    spent_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+
+class McpToolRight(Base):
+    """A key's own right for one tool, only where it differs from the default (allow, ask, deny)."""
+
+    __tablename__ = "mcp_tool_rights"
+
+    key_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tool: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(8))
+
+
+class McpRequest(Base):
+    """A call of a tool set to "ask", waiting for the account. ``body_enc`` (the key's name, the arguments, their sum,
+    the line for the list) and ``result_enc`` are sealed with the account's data key."""
+
+    __tablename__ = "mcp_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    key_id: Mapped[int] = mapped_column(Integer, index=True)
+    tool: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    decided_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    decided_by: Mapped[str] = mapped_column(String(200), default="")
+    dangerous: Mapped[bool] = mapped_column(Boolean, default=False)
+    body_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    result_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+
+
 # --- The diary -------------------------------------------------------------------------------------------------------
 #
 # What a person writes is sealed with their own data key (``services/vault.py``): AES-256-GCM per field, bound to the
@@ -919,6 +1023,12 @@ __all__ = [
     "ImmichLink",
     "Invite",
     "MailOutbox",
+    "McpClient",
+    "McpCode",
+    "McpKey",
+    "McpRequest",
+    "McpSpent",
+    "McpToolRight",
     "Note",
     "OidcLink",
     "OidcProvider",

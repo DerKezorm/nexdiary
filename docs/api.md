@@ -72,3 +72,26 @@ no photo; nothing of any other account; for a capsule only the day it opens, nev
 recipients. The numbers are counts and days, so a card can show them and a leaked key shows no more than that.
 
 Reading makes no change: asking never creates a data key for an account that has not written yet.
+
+## AI tools (MCP)
+
+AI programs (any MCP client) work with the own diary over `POST /api/mcp` (MCP, JSON-RPC
+without streams). It is off until the operator switches **MCP access** on under **Server › General › Interfaces**;
+while it is off the address answers 404. An account connects a program in one of two ways, under
+**My account › Connections › AI tools (MCP)**:
+
+- **Connect** (OAuth): the program registers itself, the person agrees on nexdiary's page `/oauth/authorize` and
+  chooses the level and the extra "Read entries". The metadata stand at `/.well-known/oauth-protected-resource` and
+  `/.well-known/oauth-authorization-server`; the routes of programs are `/api/oauth/register`, `/api/oauth/token` and
+  `/api/oauth/revoke`.
+- **An MCP key made by hand** (`nxdm_…`), sent as `Authorization: Bearer nxdm_…`.
+
+A key sees its own account and nothing else. Without the extra **Read entries** (off from the start) it has only
+`diary_overview` (numbers and dates, no text) and, at the level "write", `add_note`. With it also `list_days`,
+`read_day`, `search_entries` (at most 10 a minute) and `list_values`. No tool ever gives days another person shared,
+the answers of others to the family question, time capsules, photos or attachments (only how many a day has); no tool
+changes or deletes a page. Per key the person sets every tool to allow, ask or deny; a call set to ask waits up to 24
+hours for the person in the card. An account the operator takes AI from (**Server › Accounts › Manage**) has its MCP
+keys and programs resting until AI is allowed again.
+
+What a program reads goes to that program and its provider unencrypted; nexdiary cannot take it back.

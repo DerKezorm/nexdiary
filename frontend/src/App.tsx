@@ -11,6 +11,7 @@ import { LibraryPage } from './pages/LibraryPage'
 import { QuickPage } from './pages/QuickPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { FormerAboutAddress, FormerAccountAddress, FormerSettingsAddress, SettingsPage } from './pages/SettingsPage'
+import { ConsentRoute, RequestRoute } from './pages/settings/McpCards'
 import { SharedEntryPage, SharedPage } from './pages/SharedPage'
 import { StatsPage } from './pages/StatsPage'
 import { TodayPage } from './pages/TodayPage'
@@ -68,6 +69,15 @@ export default function App() {
       <Route path="forgot" element={<ForgotPage />} />
       <Route path="reset/:token" element={<ResetPage />} />
       <Route path="email/:token" element={<EmailPage />} />
+      {/* A program (an AI tool) asks to work as the signed-in account: the page stands alone, like the sign-in. */}
+      <Route
+        path="oauth/authorize"
+        element={
+          <SignedIn>
+            <ConsentRoute />
+          </SignedIn>
+        }
+      />
       {/* The quick note stands alone, without the menus of the app. */}
       <Route
         path="schnell"
@@ -94,6 +104,8 @@ export default function App() {
         <Route path="geteilt" element={<SharedPage />} />
         <Route path="geteilt/:from/:date" element={<SharedEntryPage />} />
         <Route path="tag/:date" element={<EntryPage />} />
+        {/* A request of an AI tool that waits for the account (the shared module mcp). */}
+        <Route path="mcp/requests/:id" element={<RequestRoute />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/:area" element={<SettingsPage />} />
         {/* The addresses of before lead on for good: bookmarks, links in mails, the way back of a provider. */}

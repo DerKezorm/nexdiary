@@ -1868,5 +1868,26 @@
   "emailLink": {
     "title": "Confirm the new address",
     "submit": "Confirm"
+  },
+  "mcp": {
+    "tools": {
+      "diary_overview": "Overview in numbers",
+      "list_days": "List days",
+      "read_day": "Read a day",
+      "search_entries": "Search entries",
+      "list_values": "List values",
+      "add_note": "Add a note"
+    },
+    "levelHints": {
+      "read": "The program only reads. Without “Read entries” it sees numbers only.",
+      "write": "The program may also add notes. It never changes a finished page."
+    },
+    "extras": {
+      "entries": "Read entries"
+    },
+    "extraHints": {
+      "entries": "Pages, notes, values and the search. Without this box the program sees numbers and dates only, no text."
+    },
+    "sees": "What an AI program reads goes to that program and its provider unencrypted. nexdiary cannot take it back afterwards. No program sees days others shared, the answers of others to the family question or time capsules."
   }
 }

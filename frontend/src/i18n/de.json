@@ -1868,5 +1868,26 @@
   "emailLink": {
     "title": "Neue Adresse bestätigen",
     "submit": "Bestätigen"
+  },
+  "mcp": {
+    "tools": {
+      "diary_overview": "Überblick in Zahlen",
+      "list_days": "Tage auflisten",
+      "read_day": "Einen Tag lesen",
+      "search_entries": "Einträge durchsuchen",
+      "list_values": "Werte auflisten",
+      "add_note": "Notiz anlegen"
+    },
+    "levelHints": {
+      "read": "Das Programm liest nur. Ohne „Einträge lesen“ sieht es nur Zahlen.",
+      "write": "Das Programm darf dazu Notizen anlegen. Fertige Seiten ändert es nie."
+    },
+    "extras": {
+      "entries": "Einträge lesen"
+    },
+    "extraHints": {
+      "entries": "Seiten, Notizen, Werte und die Suche. Ohne diesen Haken sieht das Programm nur Zahlen und Daten, keine Texte."
+    },
+    "sees": "Was ein KI-Programm liest, geht unverschlüsselt an dieses Programm und seinen Anbieter. nexdiary kann es danach nicht zurückholen. Geteilte Tage anderer, Antworten anderer auf die Familienfrage und Zeitkapseln sieht kein Programm."
   }
 }

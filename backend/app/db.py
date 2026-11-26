@@ -565,7 +565,66 @@ def _additions_accounts(connection: Connection) -> None:
     connection.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_former_names_lower ON former_names (lower(name))")
 
 
-ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts]
+#: The tables of the shared module mcp (AI tools, ``services/mcp_store.py``): new, so 0.12.0 opens the database without
+#: knowing them; written out as they stand (``models.McpKey`` and the others).
+_MCP_TABLES: tuple[str, ...] = (
+    (
+        "CREATE TABLE IF NOT EXISTS mcp_keys ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, "
+        "name VARCHAR(200) NOT NULL, name_enc BLOB, level VARCHAR(8) NOT NULL, token_hash VARCHAR(64) NOT NULL, "
+        "prefix VARCHAR(16) NOT NULL, created_at DATETIME NOT NULL, last_used_at DATETIME, expires_at DATETIME, "
+        "blocked_at DATETIME, extras TEXT NOT NULL, client_id VARCHAR(64), refresh_hash VARCHAR(64), "
+        "signed_in_at DATETIME, refreshed_at DATETIME, PRIMARY KEY (id), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE, UNIQUE (token_hash) )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_mcp_keys_account_id ON mcp_keys (account_id)",
+    "CREATE INDEX IF NOT EXISTS ix_mcp_keys_client_id ON mcp_keys (client_id)",
+    "CREATE INDEX IF NOT EXISTS ix_mcp_keys_refresh_hash ON mcp_keys (refresh_hash)",
+    (
+        "CREATE TABLE IF NOT EXISTS mcp_clients ( id VARCHAR(64) NOT NULL, name VARCHAR(200) NOT NULL, "
+        "redirect_uris TEXT NOT NULL, created_at DATETIME NOT NULL, last_used_at DATETIME, PRIMARY KEY (id) )"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS mcp_codes ( code_hash VARCHAR(64) NOT NULL, client_id VARCHAR(64) NOT NULL, "
+        "account_id INTEGER NOT NULL, redirect_uri TEXT NOT NULL, challenge VARCHAR(128) NOT NULL, "
+        "level VARCHAR(8) NOT NULL, extras TEXT NOT NULL, resource TEXT NOT NULL, expires_at DATETIME NOT NULL, "
+        "PRIMARY KEY (code_hash), FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_mcp_codes_account_id ON mcp_codes (account_id)",
+    (
+        "CREATE TABLE IF NOT EXISTS mcp_spent ( token_hash VARCHAR(64) NOT NULL, key_id INTEGER NOT NULL, "
+        "spent_at DATETIME NOT NULL, PRIMARY KEY (token_hash) )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_mcp_spent_key_id ON mcp_spent (key_id)",
+    (
+        "CREATE TABLE IF NOT EXISTS mcp_tool_rights ( key_id INTEGER NOT NULL, tool VARCHAR(64) NOT NULL, "
+        "value VARCHAR(8) NOT NULL, PRIMARY KEY (key_id, tool) )"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS mcp_requests ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, "
+        "key_id INTEGER NOT NULL, tool VARCHAR(64) NOT NULL, status VARCHAR(16) NOT NULL, "
+        "created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL, decided_at DATETIME, "
+        "decided_by VARCHAR(200) NOT NULL, dangerous BOOLEAN NOT NULL, body_enc BLOB, result_enc BLOB, "
+        "PRIMARY KEY (id), FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_mcp_requests_account_id ON mcp_requests (account_id)",
+    "CREATE INDEX IF NOT EXISTS ix_mcp_requests_key_id ON mcp_requests (key_id)",
+)
+
+
+def mcp_missing(connection: Connection) -> bool:
+    """The database still lacks the tables of the AI tools (made by 0.12.0 or the accounts' additions before)."""
+    return connection.exec_driver_sql(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mcp_requests'").first() is None
+
+
+def _additions_mcp(connection: Connection) -> None:
+    """The shared module mcp: its tables. Nothing else changes; MCP stays off until the operator switches it on (it
+    never was on in nexdiary, decision 5)."""
+    for statement in _MCP_TABLES:
+        connection.exec_driver_sql(statement)
+
+
+ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts, _additions_mcp]
 
 #: The schema the additions are made on: the one of 0.12.0. From there on they run before every later step too.
 ADDITIONS_ON = 18
@@ -689,7 +748,7 @@ def _init(schema: Engine) -> None:
         return
     check_version(current)
     with schema.begin() as connection:
-        missing = accounts_missing(connection)
+        missing = accounts_missing(connection) or mcp_missing(connection)
     if missing and current >= SCHEMA_VERSION:
         # The additions change the database of the version before: the backup is the way back, as before a step.
         from .services import backups

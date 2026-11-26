@@ -161,6 +161,9 @@ CLIENT_HEADER = b"x-nexdiary-client"
 CLIENT_PATTERN = re.compile(rb"^[A-Za-z0-9_-]{8,64}$")
 #: The API for programs: a token in ``Authorization``, no tab, an ``Origin`` refused (``routers/v1.py``).
 API_PREFIX = "/api/v1/"
+#: The routes of AI tools (``routers/mcp.py``): ``/api/mcp`` with a key and an ``Origin`` refused, and the program's
+#: side of OAuth (a form, no cookie). The consent (``/api/oauth/authorize``) is a page's and needs the tab.
+PROGRAM_PATHS = ("/api/mcp", "/api/oauth/register", "/api/oauth/token", "/api/oauth/revoke")
 #: Largest body an ordinary request may carry (a day's page is the largest).
 MAX_BODY = 16 * 1024 * 1024
 #: Where another limit holds, checked while streaming: a backup brought in from elsewhere, every route that takes
@@ -214,7 +217,7 @@ class GuardMiddleware:
             return
         headers = dict(scope.get("headers") or [])
         # The API for programs needs a token in ``Authorization`` instead, and refuses a request with an ``Origin``.
-        exempt = scope["path"].startswith(API_PREFIX)
+        exempt = scope["path"].startswith(API_PREFIX) or scope["path"] in PROGRAM_PATHS
         if scope.get("method") in CHANGING and not exempt and not CLIENT_PATTERN.match(headers.get(CLIENT_HEADER, b"")):
             for message in _refuse(400, "client_required", "Changes need the header X-Nexdiary-Client."):
                 await send(message)
