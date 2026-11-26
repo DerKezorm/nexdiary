@@ -181,3 +181,36 @@ def test_the_notice_of_a_removed_provider_link_is_a_letter_in_the_accounts_langu
     assert letter["subject"] == "Eine Anmeldeverknüpfung deines nexdiary-Kontos wurde gelöst"
     assert "Pocket ID" in letter["text"] and "cid:logo" in letter["html"]
     assert ["Content-Language", "de"] in letter["headers"]
+
+
+def test_the_old_key_routes_go_through_the_key_module_in_their_old_form(client: TestClient, operator: Account) -> None:
+    assert client.put("/api/settings", json={"api_tokens_allowed": True}).status_code == 200
+    made = client.post("/api/api-tokens", json={"name": "nexdeck", "days": 90})
+    assert made.status_code == 201, made.text
+    token = made.json()["token"]
+    assert set(made.json()) == {"token", "secret", "second_factor_pending"}
+    assert set(token) == {"id", "name", "level", "prefix", "created_at", "last_used_at", "expires_at", "blocked"}
+    # The same key on the card of the module, and the other way round.
+    shown = client.get("/api/connections/keys").json()["keys"]
+    assert [key["name"] for key in shown] == ["nexdeck"]
+    other = client.post("/api/connections/keys", json={"kind": "api", "name": "home assistant", "right": "read"})
+    assert other.status_code == 201, other.text
+    listed = client.get("/api/api-tokens").json()
+    assert [row["name"] for row in listed["tokens"]] == ["nexdeck", "home assistant"]
+    assert listed["allowed"] is True and listed["second_factor_pending"] is False
+    # The module's refusals under the codes of before.
+    for number in range(18):
+        assert client.post("/api/api-tokens", json={"name": f"key {number}"}).status_code == 201
+    too_many = client.post("/api/api-tokens", json={"name": "one more"})
+    assert too_many.status_code == 409 and too_many.json()["detail"]["code"] == "too_many_tokens"
+    assert client.post("/api/api-tokens", json={"name": "x", "days": 7}).json()["detail"]["code"] == "invalid_input"
+    assert client.delete("/api/api-tokens/999999").json()["detail"]["code"] == "not_found"
+    # The operator's list and blocking, as before: the account's name, never the key's.
+    every = client.get("/api/admin/api-tokens").json()
+    assert len(every) == 20 and {row["account"] for row in every} == {operator.name}
+    blocked = client.post(f"/api/admin/api-tokens/{token['id']}/block")
+    assert blocked.status_code == 200 and blocked.json()["blocked"] is True and blocked.json()["account"] == operator.name
+    on_the_card = {key["id"]: key for key in client.get("/api/connections/keys").json()["keys"]}
+    assert on_the_card[token["id"]]["blocked"] is True
+    assert client.delete(f"/api/api-tokens/{token['id']}").status_code == 204
+    assert len(client.get("/api/api-tokens").json()["tokens"]) == 19

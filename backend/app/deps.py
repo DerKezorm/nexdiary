@@ -125,6 +125,13 @@ SETUP_ONLY_PATHS = frozenset({
 })
 #: What a session may reach between setting up the second factor and confirming the recovery codes are kept.
 CODES_ONLY_PATHS = frozenset({"/api/auth/me", "/api/auth/logout", "/api/auth/setup/done", "/api/auth/setup/codes"})
+#: An account that owes the second factor the operator requires (it was switched on after this session began) still
+#: makes, lists and revokes its keys (the key module's rule): they rest until the factor is there (``factor_missing``).
+KEY_PATHS = ("/api/connections/keys", "/api/api-tokens")
+
+
+def _key_path(path: str) -> bool:
+    return any(path == start or path.startswith(start + "/") for start in KEY_PATHS)
 #: How long after a sign-in through the provider an account without a password may confirm an act with that sign-in
 #: (the shared account module: five minutes).
 FRESH_MINUTES = FRESH_SIGN_IN_MINUTES
@@ -163,7 +170,7 @@ def require_account(request: Request) -> AccountRow:
                 raise error("second_factor_setup_required", "Set up your second factor first.", 403)
         elif session.stage != STAGE_FULL:
             raise error("sign_in_required", "Sign in first.", 401)
-        elif path not in SETUP_ONLY_PATHS and totp.setup_required(db, account):
+        elif path not in SETUP_ONLY_PATHS and not _key_path(path) and totp.setup_required(db, account):
             raise error("second_factor_setup_required", "Set up your second factor first.", 403)
         request.state.session = SessionInfo(session.uid, session.stage, session.remember, session.created_at)
         db.expunge(account)

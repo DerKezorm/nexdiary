@@ -380,9 +380,12 @@ def test_required_mode_lets_an_account_without_a_second_factor_only_enrol(
     assert client.put("/api/settings", json={"two_factor_required": True}).json()["two_factor_required"] is True
     me = anna.get("/api/auth/me")
     assert me.status_code == 200 and me.json()["second_factor_setup_required"] is True
-    for method, path in (("GET", "/api/api-tokens"), ("GET", "/api/about/updates"), ("PUT", "/api/me/language")):
+    for method, path in (("GET", "/api/push"), ("GET", "/api/about/updates"), ("PUT", "/api/me/language")):
         blocked = anna.request(method, path, json={"language": ""})
         assert blocked.status_code == 403 and blocked.json()["detail"]["code"] == "second_factor_setup_required", path
+    # Her keys she still sees and makes (the key module's rule): they rest until she has a factor of her own.
+    resting = anna.get("/api/api-tokens")
+    assert resting.status_code == 200 and resting.json()["second_factor_pending"] is True
     enrol(anna)
     assert anna.get("/api/auth/me").json()["second_factor_setup_required"] is False
     assert anna.get("/api/api-tokens").status_code == 200
@@ -414,7 +417,7 @@ def test_an_account_through_providers_only_is_not_made_to_set_one_up_and_may_enr
     member = make_account("pw-user")
     blocked = TestClient(app, base_url="http://testserver", headers={"X-Nexdiary-Client": "tab-pwuser00"})
     sign_in(blocked, member)
-    held = blocked.get("/api/api-tokens")
+    held = blocked.get("/api/push")
     assert held.status_code == 403 and held.json()["detail"]["code"] == "second_factor_setup_required"
     # The provider-only account may enrol one of its own, without a password: right after signing in.
     begun = other.post("/api/auth/totp/begin")

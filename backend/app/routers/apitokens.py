@@ -11,14 +11,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 
 from ..deps import Account, DbSession, OperatorAccount
 from ..errors import error
-from ..models import Account as AccountRow
-from ..models import ApiToken, utcnow
-from ..services import apitokens, totp, vault
-from ..services.apitokens import TokenError
+from ..services import apitokens
+from ..services.schluessel_store import CONFIG, SchluesselStore
+from ..vendor.nexschluessel import keys
+from ..vendor.nexschluessel.errors import KeyRefused
+from ..vendor.nexschluessel.model import Key
 
 logger = logging.getLogger("nexdiary.api")
 
@@ -61,38 +61,62 @@ class MadeOut(BaseModel):
     second_factor_pending: bool = False
 
 
-def _out(row: ApiToken, dek: bytes | None = None) -> TokenOut:
-    return TokenOut(id=row.id, name=apitokens.name_of(row, dek), level=row.level, prefix=row.prefix,
-                    created_at=row.created_at, last_used_at=row.last_used_at, expires_at=row.expires_at,
-                    blocked=row.blocked_at is not None)
+def _out(key: Key) -> TokenOut:
+    return TokenOut(
+        id=int(key.id),
+        name=key.name or "",
+        level=key.right,
+        prefix=key.prefix,
+        created_at=key.created_at,
+        last_used_at=key.last_used_at,
+        expires_at=key.expires_at,
+        blocked=key.blocked_at is not None,
+    )
+
+
+#: The module's refusals under the codes and status of before (``too_many_tokens``, ``invalid_input``).
+OLD_CODES = {"too_many_keys": ("too_many_tokens", 409), "not_found": ("not_found", 404)}
+
+
+def _refused(exc: KeyRefused) -> Exception:
+    code, status = OLD_CODES.get(exc.code, ("invalid_input", 422))
+    return error(code, str(exc), status)
 
 
 @router.get("/api-tokens", response_model=TokensOut, summary="The own API tokens")
 def own_tokens(account: Account, db: DbSession) -> TokensOut:
-    rows = db.scalars(select(ApiToken).where(ApiToken.account_id == account.id).order_by(ApiToken.id)).all()
-    dek = vault.dek_for(account.id) if rows else None
-    return TokensOut(allowed=apitokens.allowed(db), tokens=[_out(row, dek) for row in rows],
-                     second_factor_pending=totp.factor_missing(db, account))
+    """The way of before, through the shared key module (``keys.listing`` over nexdiary's table), in its old form."""
+    store = SchluesselStore(db)
+    keys.listing(store, CONFIG, account.id)
+    found = sorted(store.keys_of(account.id), key=lambda key: int(key.id))
+    return TokensOut(
+        allowed=apitokens.allowed(db),
+        tokens=[_out(key) for key in found],
+        second_factor_pending=store.keys_wait(account.id),
+    )
 
 
 @router.post("/api-tokens", response_model=MadeOut, status_code=201, summary="Make an API token; shown once")
 def make_token(body: TokenIn, account: Account, db: DbSession) -> MadeOut:
     if not apitokens.allowed(db):
         raise error("api_off", "The operator has not switched API tokens on.", 403)
+    if body.level not in apitokens.LEVELS or (body.days is not None and body.days not in apitokens.LIFETIMES):
+        raise error("invalid_input", "No such level or lifetime.", 422)
+    store = SchluesselStore(db)
     try:
-        row, secret = apitokens.make(db, account, body.name, body.level, body.days)
-    except TokenError as exc:
-        raise error(exc.code, exc.text, exc.status) from exc
-    return MadeOut(token=_out(row), secret=secret, second_factor_pending=totp.factor_missing(db, account))
+        made = keys.make(store, CONFIG, account.id, kind="api", name=body.name, right=body.level, days=body.days)
+    except KeyRefused as exc:
+        raise _refused(exc) from exc
+    logger.info("API token made token_id=%s level=%s days=%s", made.key.id, body.level, body.days or "never")
+    return MadeOut(token=_out(made.key), secret=made.secret, second_factor_pending=store.keys_wait(account.id))
 
 
 @router.delete("/api-tokens/{token_id}", status_code=204, summary="Delete an own API token")
 def delete_token(token_id: Annotated[int, Path(ge=1)], account: Account, db: DbSession) -> None:
-    row = db.get(ApiToken, token_id)
-    if row is None or row.account_id != account.id:
-        raise error("not_found", "Not found.", 404)
-    db.delete(row)
-    db.commit()
+    try:
+        keys.revoke(SchluesselStore(db), CONFIG, account.id, token_id)
+    except KeyRefused as exc:
+        raise _refused(exc) from exc
     logger.info("API token deleted token_id=%s", token_id)
 
 
@@ -114,24 +138,42 @@ class AnyTokenOut(BaseModel):
 
 @router.get("/admin/api-tokens", response_model=list[AnyTokenOut], summary="Every API token (operator)")
 def every_token(_operator: OperatorAccount, db: DbSession) -> list[AnyTokenOut]:
-    names = dict(db.execute(select(AccountRow.id, AccountRow.name)).all())
-    rows = db.scalars(select(ApiToken).order_by(ApiToken.account_id, ApiToken.id)).all()
-    return [AnyTokenOut(id=row.id, account=names.get(row.account_id, ""), level=row.level,
-                        prefix=row.prefix, created_at=row.created_at, last_used_at=row.last_used_at,
-                        expires_at=row.expires_at, blocked=row.blocked_at is not None) for row in rows]
+    """Through the module's overview (``keys.overview``): the account and the first characters, never the name."""
+    rows = keys.overview(SchluesselStore(db), CONFIG)
+    rows.sort(key=lambda row: (int(row["account"]["id"]), int(row["id"])))
+    return [
+        AnyTokenOut(
+            id=row["id"],
+            account=row["account"]["name"],
+            level=row["right"],
+            prefix=row["prefix"],
+            created_at=row["created_at"],
+            last_used_at=row["last_used_at"],
+            expires_at=row["expires_at"],
+            blocked=row["blocked"],
+        )
+        for row in rows
+    ]
 
 
-@router.post("/admin/api-tokens/{token_id}/block", response_model=AnyTokenOut,
-             summary="Block a token for good (operator); its account sees it blocked")
+@router.post(
+    "/admin/api-tokens/{token_id}/block",
+    response_model=AnyTokenOut,
+    summary="Block a token for good (operator); its account sees it blocked",
+)
 def block_token(token_id: Annotated[int, Path(ge=1)], _operator: OperatorAccount, db: DbSession) -> AnyTokenOut:
-    row = db.get(ApiToken, token_id)
-    if row is None:
-        raise error("not_found", "Not found.", 404)
-    if row.blocked_at is None:
-        row.blocked_at = utcnow()
-        db.commit()
-        logger.info("API token blocked by the operator token_id=%s", token_id)
-    owner = db.get(AccountRow, row.account_id)
-    return AnyTokenOut(id=row.id, account=owner.name if owner else "", level=row.level,
-                       prefix=row.prefix, created_at=row.created_at, last_used_at=row.last_used_at,
-                       expires_at=row.expires_at, blocked=True)
+    try:
+        row = keys.block(SchluesselStore(db), CONFIG, token_id)
+    except KeyRefused as exc:
+        raise _refused(exc) from exc
+    logger.info("API token blocked by the operator token_id=%s", token_id)
+    return AnyTokenOut(
+        id=row["id"],
+        account=row["account"]["name"],
+        level=row["right"],
+        prefix=row["prefix"],
+        created_at=row["created_at"],
+        last_used_at=row["last_used_at"],
+        expires_at=row["expires_at"],
+        blocked=True,
+    )

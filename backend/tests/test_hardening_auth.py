@@ -19,7 +19,7 @@ from app import clock as app_clock
 from app import security
 from app.config import get_settings
 from app.db import SessionLocal
-from app.deps import CODES_ONLY_PATHS, SETUP_ONLY_PATHS
+from app.deps import CODES_ONLY_PATHS, SETUP_ONLY_PATHS, _key_path
 from app.main import ROUTERS, app
 from app.models import Account
 from app.routers.auth import PENDING_COOKIE
@@ -405,8 +405,8 @@ def test_a_session_that_must_set_up_the_second_factor_reaches_no_other_route() -
         if without.status_code not in (401, 403):
             continue  # a route anyone may call, signed in or not
         for stage, browser in browsers.items():
-            if path in allowed[stage]:
-                continue
+            if path in allowed[stage] or (stage == "full" and _key_path(path)):
+                continue  # a full session owing the factor keeps its keys (key module), checked below
             brake.forget()
             answer = browser.request(method, url, json={})
             assert answer.status_code in (401, 403), (stage, method, path, answer.status_code)
@@ -417,6 +417,10 @@ def test_a_session_that_must_set_up_the_second_factor_reaches_no_other_route() -
     assert browsers["setup"].get("/api/auth/me").status_code == 200
     assert browsers["codes"].get("/api/auth/me").json()["session_stage"] == "codes"
     assert browsers["full"].post("/api/auth/totp/begin").status_code == 200
+    # Its keys only in the full session, never before the second step or the codes.
+    assert browsers["full"].get("/api/connections/keys").json()["keys_wait"] is True
+    for stage in ("setup", "codes"):
+        assert browsers[stage].get("/api/connections/keys").status_code in (401, 403), stage
 
 
 def test_a_full_session_reaches_the_same_routes() -> None:

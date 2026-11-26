@@ -53,22 +53,7 @@ class Adapter(StandardAdapter):
 
         client = new_client(None if role == "anonymous" else self._accounts[role])
         self._clients.append(client)
-        if role == "owner" and getattr(self, "_sheltered", False):
-            self._shelter()
         return client
-
-    def _shelter(self) -> None:
-        """The owner's sessions came through a provider that checks the second factor itself: the browser works,
-        keys have no session to be sheltered by (``totp.setup_required`` against ``factor_missing``)."""
-        from sqlalchemy import update
-
-        from app.db import SessionLocal
-        from app.models import AuthSession
-
-        with SessionLocal() as db:
-            db.execute(update(AuthSession).where(AuthSession.account_id == self._accounts["owner"].id)
-                       .values(provider_checked=True))
-            db.commit()
 
     def legacy_keys(self) -> list[LegacyKey]:
         return [LegacyKey("API token", "api", "nxa_", "read")]
@@ -99,14 +84,11 @@ class Adapter(StandardAdapter):
             return client.get("/api/v1/me", headers={"Authorization": f"Bearer {secret}"}).status_code
 
     def owe_factor(self) -> None:
-        """The operator requires a second factor; the owner (a password account) has none. In nexdiary such an
-        account reaches its settings only in a session of a provider that checks the factor itself, so its
-        sessions are such; its keys rest all the same."""
+        """The operator requires a second factor; the owner (a password account) has none. Its session still reaches
+        its keys (``deps.KEY_PATHS``); they rest until the factor is there."""
         from tests.conftest import require_second_factor
 
         require_second_factor(True)
-        self._sheltered = True
-        self._shelter()
 
     def foreign_area(self) -> Any:
         import pytest

@@ -2,7 +2,8 @@
 configuration of nexdiary's API tokens and a ``Store`` over its own table ``api_tokens``.
 
 Nothing moves: every token stays as it is (``nxa_`` and its SHA-256, its level ``read``, its end), and the routes of
-before (``/api/api-tokens``, ``/api/admin/api-tokens``) keep answering in their forms. A token's **name stays sealed**
+before (``/api/api-tokens``, ``/api/admin/api-tokens``) keep answering in their forms, through the module's functions
+(``routers/apitokens.py``). A token's **name stays sealed**
 with its owner's data key (``services/apitokens.py``): the module's lists for the owner open it, the operator's overview
 names the account and never what the token is called. A token is still checked by nexdiary itself when it is used
 (``apitokens.authenticate``: the brake per token, the second factor the account owes); the module only manages.
