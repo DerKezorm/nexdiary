@@ -11,11 +11,14 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { Avatar } from '../components/Avatar'
 import { useAuth } from '../state/auth'
-import { areaText, languageOf, NEXUI_TEXTS, NexuiLanguage, SettingsLayout, SettingsNav, SettingsPage as AreaPage, type SettingsGroup } from '../vendor/nexui'
+import { areaText, languageOf, NEXUI_TEXTS, NexuiLanguage, SettingsLayout, SettingsNav, SettingsPage as AreaPage, type GeneralPart, type SettingsGroup } from '../vendor/nexui'
 import { ABOUT_AREA, areaPath, areasFor, findArea, formerAccountAddress, formerSettingsAddress, GROUPS, resolveArea, type Area } from './settings/areas'
 import { AreaContent } from './settings/SettingsAreas'
 
 const APP = 'nexdiary'
+
+/** The cards of Server › General in their order (ui 1.1.3, U-3): the line under the title names exactly these. */
+export const GENERAL_PARTS: readonly GeneralPart[] = ['limits', 'features', 'interfaces', 'nexApps', 'webPush', 'languages']
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -66,7 +69,7 @@ export function SettingsPage() {
             />
           }
         >
-          <AreaPage slug={area.slug} app={APP} things={things} thingsDative={thingsDative} title={own?.title} subtitle={own?.text}>
+          <AreaPage slug={area.slug} app={APP} things={things} thingsDative={thingsDative} title={own?.title} subtitle={own?.text} parts={area.slug === 'general' ? GENERAL_PARTS : undefined}>
             <AreaContent key={area.slug} area={area.slug} />
           </AreaPage>
         </SettingsLayout>

@@ -155,6 +155,13 @@ describe('the navigation', () => {
     await hide()
   })
 
+  it('says under Server › General exactly the cards nexdiary has there, in their order (ui 1.1.3, U-3)', async () => {
+    await show('/settings/general')
+    expect(heading()).toBe('Allgemein')
+    expect(box.textContent).toContain('Grenzen, Funktionen für alle Konten, Schnittstellen, andere nex-Apps, Web Push und eigene Sprachen.')
+    await hide()
+  })
+
   it('goes to an area by its link and marks it', async () => {
     await show('/settings/profile')
     const log = box.querySelector<HTMLAnchorElement>('[data-testid="settings-nav-log"]')!
