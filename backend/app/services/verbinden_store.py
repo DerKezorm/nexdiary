@@ -1,9 +1,9 @@
-"""nexdiary's side of the shared module verbinden (``vendor/nexverbinden`` 0.1.2, plan "Entwurf Apps verbinden"): its
+"""nexdiary's side of the shared module verbinden (``vendor/nexverbinden`` 0.1.3, plan "Entwurf Apps verbinden"): its
 ``AppConfig`` and the ``Store`` over the tables of ``models_verbinden``.
 
 nexdiary is a guest only (V2, V19; catalog): at nextime (``calendars.read``) and nextasks (``tasks.read``) for the
-look back on a day (the events of the day, the tasks done on it), at nexfolk (``contacts.read``; the purpose
-``people.read`` comes with verbinden 0.1.3) for the people in an entry (only id, name and mail addresses, V29). It
+look back on a day (the events of the day, the tasks done on it), at nexfolk (``people.read``, verbinden 0.1.3)
+for the people in an entry (only id, name and mail addresses, V29; a mention links to the contact, V33). It
 grants nothing, so a partner gets no card "Nutzt nexdiary" and no area. nexdiary had no connection with another nex app
 before, so nothing old is shown or kept.
 """

@@ -60,7 +60,7 @@ def partners(monkeypatch: pytest.MonkeyPatch) -> Iterator[Partners]:
 
 def test_the_purposes_are_the_catalog_s_and_only_these_partners_have_a_card() -> None:
     uses = {partner: set(nexverbinden.catalog.CATALOG.uses("nexdiary", partner)) for partner in CONFIG.in_use}
-    assert uses == {"nextime": {"calendars.read"}, "nextasks": {"tasks.read"}, "nexfolk": {"contacts.read"}}
+    assert uses == {"nextime": {"calendars.read"}, "nextasks": {"tasks.read"}, "nexfolk": {"people.read"}}
     assert set(CONFIG.in_use) == {"nextime", "nextasks", "nexfolk"}
 
 

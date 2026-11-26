@@ -3,8 +3,8 @@
 
 - ``GET /api/elsewhere/day?date=``: the events of the day from nextime (``calendars.read``) and the tasks done on it
   from nextasks (``tasks.read``), for the look back while writing the day up;
-- ``GET /api/elsewhere/people?q=``: people from nexfolk (``contacts.read``; TODO verbinden 0.1.3: the purpose
-  ``people.read``), only their names, for the people in an entry (V29: nexfolk gives id, name and mail addresses).
+- ``GET /api/elsewhere/people?q=``: people from nexfolk (``people.read``, V29: nexfolk gives id, name and mail
+  addresses), only their names, for the people in an entry.
 
 Nothing of it is kept in nexdiary, nothing reaches the log; a partner that is not connected is simply not there
 (``null``), one that does not answer says so (``problem``). Only the signed-in account's own connections are asked.
@@ -100,7 +100,6 @@ def day(account: Account, date: Annotated[str, Query(max_length=10)]) -> dict[st
 
 @router.get("/people", summary="People from nexfolk by a part of their name, only the names (Entwurf)")
 def people(account: Account, q: Annotated[str, Query(min_length=1, max_length=100)]) -> dict[str, Any]:
-    # TODO verbinden 0.1.3: the purpose people.read; until then nexfolk opens /api/v1/people with contacts.read.
     found, problem = _ask(account.id, "nexfolk", "/api/v1/people", {"q": q, "limit": str(PEOPLE_MAX)})
     rows = found.get("people") if isinstance(found, dict) else found
     names = [{"id": str(row.get("id") or "")[:64], "name": str(row.get("name") or "")[:200]}
