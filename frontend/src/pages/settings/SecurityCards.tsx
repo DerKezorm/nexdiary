@@ -8,9 +8,9 @@
  * after a new password. Every button of the module through `AccountButton` (kind and symbol from `BUTTONS`).
  */
 import { Fingerprint, KeyRound, Laptop, ShieldCheck, Smartphone } from 'lucide-react'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 
 import { authApi, passkeyApi, type AccessEntry, type Enrolment, type Me, type MyProvider, type Passkey, type SignedSession } from '../../api/client'
 import { AccountButton } from '../../components/AccountButton'
@@ -23,6 +23,7 @@ import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { go } from '../../lib/providers'
 import { createPasskey, passkeysAvailable } from '../../lib/webauthn'
 import { useAuth } from '../../state/auth'
+import { PasskeyAddition } from '../../vendor/nexkonten/AccountCards'
 import { accessKindText, confirmLine, FIELDS, PAGES, PASSWORD_MIN, passwordChanged, SECOND_FACTOR_STATE } from '../../vendor/nexkonten/konten'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
@@ -482,7 +483,10 @@ function PasskeysBox({ me, onCodes }: { me: Me; onCodes: (codes: string[]) => vo
   if (!(secure && allowed) && keys.length === 0) return null
   const withPassword = me.sign_in === 'password'
   const inBrowser = passkeysAvailable()
-  const canAdd = secure && allowed && inBrowser && offered
+  // konten 1.1.0 (E49): the server says whether it can add one (``passkeys_can_add``: a public https address, or the
+  // page on localhost); the answer of the sign-in methods of before stands in where an older server has no such field.
+  const serverCan = me.passkeys_can_add ?? offered
+  const canAdd = secure && allowed && inBrowser && serverCan
   const act = async () => {
     if (!asking) return
     setBusy(true)
@@ -514,19 +518,14 @@ function PasskeysBox({ me, onCodes }: { me: Me; onCodes: (codes: string[]) => vo
   }
   const adding = asking?.kind === 'add'
   const part = pagePart('security', 'passkeys')
-  let why: ReactNode = null
-  if (!canAdd && secure && allowed) {
-    // The browser cannot (no API): that is said first. Otherwise the server has no public address.
-    why = !inBrowser ? (
-      t('me.passkeys.unavailable')
-    ) : me.role === 'operator' ? (
-      <Trans i18nKey="me.passkeys.noAddressOperator" components={{ settings: <Link to="/settings/sign-in" className="font-semibold text-[var(--nexui-accent-text)] underline-offset-2 hover:underline" /> }} />
-    ) : (
-      t('me.passkeys.noAddressMember')
-    )
-  }
+  // The browser cannot (no API): nexdiary says that first. Otherwise the module's part says what is missing on the
+  // server (``PasskeyAddition``: the public address; an operator with the place to enter it).
+  const browserCannot = !inBrowser && secure && allowed
+  const addition = (can: boolean) => (
+    <PasskeyAddition t={(key, values) => t(key, values)} canAdd={can} operator={me.role === 'operator'} onAdd={() => setAsking({ kind: 'add' })} signInHref="/settings/sign-in" />
+  )
   return (
-    <Box title={t(part.title)} hint={t(part.hint)} testId="passkeys" actions={canAdd && <AccountButton name="account.passkeyAdd" onClick={() => setAsking({ kind: 'add' })} />}>
+    <Box title={t(part.title)} hint={t(part.hint)} testId="passkeys" actions={canAdd && addition(true)}>
       {keys.length > 0 && (
         <Rows label={t(part.title)}>
           {keys.map((key) => (
@@ -543,11 +542,12 @@ function PasskeysBox({ me, onCodes }: { me: Me; onCodes: (codes: string[]) => vo
           ))}
         </Rows>
       )}
-      {why && (
+      {browserCannot && (
         <p className="m-0 text-xs text-[var(--nexui-text-muted)]" data-testid="passkeys-unavailable">
-          {why}
+          {t('me.passkeys.unavailable')}
         </p>
       )}
+      {secure && allowed && inBrowser && !serverCan && addition(false)}
       {asking && (
         <ConfirmDialog
           title={adding ? t('account.passkeyAdd') : t('account.passkeyRemove')}

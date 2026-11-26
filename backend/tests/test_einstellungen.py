@@ -327,3 +327,19 @@ def test_mails_pushes_and_answers_name_the_places_of_today(client: TestClient, o
     assert client.put("/api/settings", json={"api_tokens_allowed": True}).status_code == 200
     answer = client.get("/api/v1/me", headers={"Authorization": "Bearer nxa_nothing"})
     assert answer.json()["detail"] == {"code": "token_invalid", "message": "No valid API key."}
+
+
+def test_the_security_answer_says_whether_a_passkey_can_be_added(client: TestClient, operator: Account) -> None:
+    """konten 1.1.0 (E49): the box "Passkeys" offers "Add a passkey" where the server can add one."""
+    from app.services import settings_service
+
+    def can_add(host: str) -> bool:
+        return bool(client.get("/api/auth/me", headers={"Host": host}).json()["passkeys_can_add"])
+
+    with SessionLocal() as db:
+        settings_service.save(db, {"public_url": ""})
+    assert can_add("localhost:8550") is True
+    assert can_add("192.168.1.20:8550") is False
+    with SessionLocal() as db:
+        settings_service.save(db, {"public_url": "https://diary.example.com"})
+    assert can_add("192.168.1.20:8550") is True

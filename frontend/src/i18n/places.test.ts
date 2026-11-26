@@ -39,6 +39,14 @@ describe('the places a text names (E39)', () => {
     })
   }
 
+  it('starts a place with its group: the limit of an account is under Server › Konten › Verwalten (E46, E48)', () => {
+    expect(german.server.limitsHint).toBe('Die Grenze eines Kontos setzt du unter Server › Konten › Verwalten.')
+    expect(english.server.limitsHint).toBe('You set the limit of an account under Server › Accounts › Manage.')
+    // A place of the settings named by its area alone, without the group in front, is a place of before.
+    const bare = /(?<!› )\b(Konten|Allgemein|Anmeldung|Sicherheit|Verbindungen|Benachrichtigungen) ›/
+    for (const [key, text] of leaves(german as Tree)) expect(bare.test(text), key).toBe(false)
+  })
+
   it('names the places of today', () => {
     expect(german.server.push.text).toContain('Mein Konto › Benachrichtigungen')
     expect(english.server.push.renewText).toContain('My account › Notifications')
@@ -46,7 +54,7 @@ describe('the places a text names (E39)', () => {
     expect(german.errors.api_off).toContain('API-Schlüssel')
     expect(english.errors.token_invalid).toBe('No valid API key.')
     expect(german.ready.master_key_saved.warn).toContain('Server › Speicher und Sicherung › Hauptschlüssel sichern')
-    expect(english.me.passkeys.noAddressOperator).toContain('Server › Sign-in')
+    expect(english.errors.public_url_missing).toContain('Server › Sign-in')
   })
 })
 

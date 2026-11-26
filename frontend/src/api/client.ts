@@ -222,6 +222,8 @@ export type Me = {
   mail_links?: boolean
   /** The operator allows passkeys (on from the start). */
   passkeys_allowed?: boolean
+  /** konten 1.1.0 (E49): the server can add a passkey here (a public https address, or the page on localhost). */
+  passkeys_can_add?: boolean
   min_password?: number
   /** Signed in at a provider within the last minutes: an account without a password may confirm with that. */
   fresh_sign_in?: boolean

@@ -790,9 +790,7 @@
       "never": "noch nie",
       "remove": "Passkey {{name}} entfernen",
       "removeText": "Mit diesem Passkey kommt danach niemand mehr herein. Lösche ihn auch auf dem Gerät, wenn du ihn nicht mehr brauchst.",
-      "unavailable": "Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.",
-      "noAddressOperator": "Trag zuerst die öffentliche Adresse ein (<settings>Server › Anmeldung</settings>).",
-      "noAddressMember": "Dein Betreiber muss erst die öffentliche Adresse eintragen."
+      "unavailable": "Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen."
     },
     "signOut": {
       "title": "Abmelden",
@@ -816,7 +814,7 @@
     "storageLimitText": "Was das Konto in Fotos, Seiten, Notizen, Entwürfen und Anhängen behalten darf. Ist die Grenze erreicht, nimmt nexdiary nichts Neues mehr an; Kürzen geht immer.",
     "features": "Funktionen für alle Konten",
     "featuresHint": "Was jedes Konto auf diesem Server nutzen darf.",
-    "limitsHint": "Die Grenze eines Kontos setzt du unter Konten › Verwalten.",
+    "limitsHint": "Die Grenze eines Kontos setzt du unter Server › Konten › Verwalten.",
     "newAccountStorage": "Speicher für neue Konten (GB)",
     "newAccountStorageHint": "Leer heißt ohne Grenze. Gilt für Konten, die ab jetzt dazukommen.",
     "newAccountStorageInvalid": "Gib eine Zahl von 0 bis 10000 an oder lass das Feld leer.",

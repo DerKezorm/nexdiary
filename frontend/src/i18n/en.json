@@ -790,9 +790,7 @@
       "never": "never",
       "remove": "Remove passkey {{name}}",
       "removeText": "Nobody gets in with this passkey afterwards. Delete it on the device too when you no longer need it.",
-      "unavailable": "Passkeys work only over https (or localhost) and in browsers that know them.",
-      "noAddressOperator": "Enter the public address first (<settings>Server › Sign-in</settings>).",
-      "noAddressMember": "Your operator has to enter the public address first."
+      "unavailable": "Passkeys work only over https (or localhost) and in browsers that know them."
     },
     "signOut": {
       "title": "Sign out",
@@ -816,7 +814,7 @@
     "storageLimitText": "What the account may keep in photos, pages, notes, drafts and attachments. At the limit nexdiary takes nothing new; shortening always works.",
     "features": "Features for all accounts",
     "featuresHint": "What every account on this server may use.",
-    "limitsHint": "You set the limit of an account under Accounts › Manage.",
+    "limitsHint": "You set the limit of an account under Server › Accounts › Manage.",
     "newAccountStorage": "Storage for new accounts (GB)",
     "newAccountStorageHint": "Empty means no limit. Applies to accounts added from now on.",
     "newAccountStorageInvalid": "Enter a number from 0 to 10000 or leave the field empty.",

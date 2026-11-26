@@ -83,7 +83,7 @@ it('shows the values of the server and the queue in words', async () => {
   expect([...box.querySelectorAll('h2')].map((item) => item.textContent)).toEqual(['Grenzen', 'Funktionen für alle Konten'])
   expect([...box.querySelectorAll('[data-card]')].map((item) => item.getAttribute('data-card'))).toEqual(['limits', 'features'])
   expect(fields().map((field) => field.value)).toEqual(['500', '100'])
-  expect(box.textContent).toContain('Die Grenze eines Kontos setzt du unter Konten › Verwalten.')
+  expect(box.textContent).toContain('Die Grenze eines Kontos setzt du unter Server › Konten › Verwalten.')
   expect(box.querySelector<HTMLInputElement>('[data-testid="feature-convert"]')!.checked).toBe(true)
   expect(box.querySelector('[data-testid="queue"]')!.textContent).toContain('Warteschlange')
   expect(box.querySelector('[data-queue]')!.textContent).toBe('leer. Zuletzt umgewandelt: ein Video mit 1:24 in 3 Minuten 50.')

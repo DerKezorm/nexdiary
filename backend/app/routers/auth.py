@@ -561,6 +561,8 @@ def logout_everywhere(request: Request, account: Account, db: DbSession) -> None
 
 @router.get("/auth/me", summary="The signed-in account, and what this server offers it")
 def me(request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    from ..services import passkeys
+
     stage = session_of(request).stage
     return {
         **account_view(account),
@@ -575,6 +577,11 @@ def me(request: Request, account: Account, db: DbSession) -> dict[str, Any]:
         "second_factor_required": bool(settings_service.get(db, "two_factor_required"))
         and totp.password_account(account) and not nexkonten.factor.switched_off(),
         "passkeys_allowed": bool(settings_service.get(db, "passkeys_allowed")),
+        # konten 1.1.0 (E49): whether the box "Passkeys" under Security offers "Add a passkey" (a public https
+        # address, or the page on localhost), else it says what is missing. nexdiary's own rule
+        # (``passkeys.available``), which the module took over: it keeps the one case where nexdiary is stricter, a
+        # public address with http, for which nexdiary's own passkeys would fail even on localhost.
+        "passkeys_can_add": passkeys.available(db, request.url.hostname),
         "min_password": MIN_PASSWORD,
         # Signed in at a provider within the last minutes: an account without a password may confirm with that.
         "fresh_sign_in": fresh_session(request),

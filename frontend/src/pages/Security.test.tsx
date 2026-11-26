@@ -298,34 +298,50 @@ describe('the own account, Security', () => {
 
   describe('passkeys where they cannot be made', () => {
     const hint = () => box.querySelector('[data-testid="passkeys-unavailable"]')
+    // konten 1.1.0 (E49): the module's part in the box says what is missing, from the server's `passkeys_can_add`.
+    const missing = () => box.querySelector('[data-testid="passkey-needs-address"]')
+    const without = { ...me, passkeys_can_add: false }
 
     it('tells the operator where to enter the public address, with a link there, when the server has none', async () => {
       passkeysInTheBrowser(true)
-      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<SecurityCard me={me} />, '/settings/security')
-      expect(hint()!.textContent).toBe('Trag zuerst die öffentliche Adresse ein (Server › Anmeldung).')
-      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/settings/sign-in')
+      // The answer for Security wins over the sign-in methods of before.
+      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: true }
+      await show(<SecurityCard me={without} />, '/settings/security')
+      expect(missing()!.textContent).toBe('Passkeys brauchen die öffentliche Adresse mit https. Trag sie zuerst ein: Server › Anmeldung')
+      expect(missing()!.querySelector('a')!.getAttribute('href')).toBe('/settings/sign-in')
       expect(button('Passkey hinzufügen', box)).toBeUndefined()
+      expect(hint()).toBeNull()
     })
 
     it('tells a member that the operator has to enter it, and links nowhere', async () => {
       passkeysInTheBrowser(true)
-      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/settings/security')
-      expect(hint()!.textContent).toBe('Dein Betreiber muss erst die öffentliche Adresse eintragen.')
-      expect(hint()!.querySelector('a')).toBeNull()
+      await show(<SecurityCard me={{ ...without, role: 'member' }} />, '/settings/security')
+      expect(missing()!.textContent).toBe('Passkeys brauchen die öffentliche Adresse mit https. Der Betreiber muss sie zuerst eintragen.')
+      expect(missing()!.querySelector('a')).toBeNull()
     })
 
     it('says it in English as well, for both', async () => {
       await changeLanguage('en', false)
       passkeysInTheBrowser(true)
-      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<SecurityCard me={me} />, '/settings/security')
-      expect(hint()!.textContent).toBe('Enter the public address first (Server › Sign-in).')
+      await show(<SecurityCard me={without} />, '/settings/security')
+      expect(missing()!.textContent).toContain('Server › Sign-in')
       act(() => root.unmount())
       box.remove()
-      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/settings/security')
-      expect(hint()!.textContent).toBe('Your operator has to enter the public address first.')
+      await show(<SecurityCard me={{ ...without, role: 'member' }} />, '/settings/security')
+      expect(missing()!.querySelector('a')).toBeNull()
+    })
+
+    it('offers the module\'s button where the server can add one, as an older server said through the methods', async () => {
+      passkeysInTheBrowser(true)
+      await show(<SecurityCard me={{ ...me, passkeys_can_add: true }} />, '/settings/security')
+      const add = box.querySelector<HTMLButtonElement>('[data-testid="passkey-add"]')!
+      expect([add.dataset.kind, add.dataset.icon, add.textContent]).toEqual(['secondary', 'Fingerprint', 'Passkey hinzufügen'])
+      expect(missing()).toBeNull()
+      act(() => root.unmount())
+      box.remove()
+      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
+      await show(<SecurityCard me={me} />, '/settings/security')
+      expect(missing()).not.toBeNull()
     })
 
     it('keeps the old sentence for a secure page in a browser without passkeys', async () => {
