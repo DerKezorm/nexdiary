@@ -71,9 +71,8 @@ export function AutoAllowedCard() {
 /** Mein Konto › KI: the module's cards, nexdiary's morning writing among them. */
 export function AiAccountSettings({ children }: { children?: ReactNode }) {
   const { i18n } = useTranslation()
-  const when = (iso: string) => new Date(iso).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   return (
-    <AiAccountArea request={kiRequest} app="nexdiary" language={i18n.language} tasks={useTaskWords()} when={when}>
+    <AiAccountArea request={kiRequest} app="nexdiary" language={i18n.language} tasks={useTaskWords()}>
       {children}
     </AiAccountArea>
   )

@@ -919,7 +919,7 @@
       "factorFirst": "Richte zuerst deinen eigenen zweiten Faktor ein (Mein Konto › Sicherheit). Ohne ihn gibt nexdiary den Hauptschlüssel nicht heraus.",
       "withPasskey": "Mit Passkey bestätigen",
       "download": "Herunterladen",
-      "savedAt": "Zuletzt gesichert am {{when}}.",
+      "savedAt": "Zuletzt gesichert: {{when}}.",
       "never": "Noch nie gesichert.",
       "saved": "Hauptschlüssel als Datei gespeichert. Bewahre ihn getrennt von den Sicherungen auf."
     },

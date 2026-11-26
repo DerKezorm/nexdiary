@@ -54,14 +54,14 @@ import {
   type ListedAccount,
   type ListedInvite,
 } from '../../vendor/nexkonten/konten'
-import { Avatar, Badge, Button, ButtonGroup, Buttons, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
+import { Avatar, Badge, Button, ButtonGroup, Buttons, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, formatDay, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
 import { formatBytes } from '../../lib/bytes'
 import { APP_CAPS, listedOf, manageActions, PERMISSIONS, type Permission } from './accountList'
 import { Outcome as Feedback, useAction } from './kitParts'
 
-/** A day as nexdiary writes it in the list ("25.11.2026"). */
+/** A day in the list in the form of all nex apps ("25.11.2026", E65). */
 function day(value: string, lang: string): string {
-  return new Date(value).toLocaleDateString(lang)
+  return formatDay(value, lang)
 }
 
 /** The badges of a row or an invitation, in the kit's look; a day in nexdiary's way of writing it. */

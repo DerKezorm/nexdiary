@@ -33,7 +33,6 @@ export function useMcpWords(): McpWords {
   }
 }
 
-const when = (iso: string, language: string) => new Date(iso).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** My account › Connections, place 6: "KI-Werkzeuge (MCP)". */
 export function ConnectionTools() {
@@ -44,13 +43,12 @@ export function ConnectionTools() {
       request={keyRequest}
       words={{ rightHints: words.levelHints, options: words.extras, optionHints: words.extraHints }}
       language={i18n.language}
-      when={when}
       extra={(key) => <ToolRights request={mcpRequest} keyId={key.id} words={words} language={i18n.language} />}
     >
       <Notice tone="warn" testId="mcp-sees">
         {t('mcp.sees')}
       </Notice>
-      <PendingRequests request={mcpRequest} words={words} language={i18n.language} when={when} viewHref={(entry) => `/mcp/requests/${entry.id}`} />
+      <PendingRequests request={mcpRequest} words={words} language={i18n.language} viewHref={(entry) => `/mcp/requests/${entry.id}`} />
     </ToolsCard>
   )
 }
@@ -73,7 +71,7 @@ export function RequestRoute() {
   const { id = '' } = useParams()
   return (
     <div className="page">
-      <RequestPage request={mcpRequest} id={id} words={useMcpWords()} language={i18n.language} when={when} />
+      <RequestPage request={mcpRequest} id={id} words={useMcpWords()} language={i18n.language} />
     </div>
   )
 }

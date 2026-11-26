@@ -17,7 +17,6 @@ import { McpOperator } from './McpCards'
 /** Where the programming interface is described. */
 const DOCS = 'https://github.com/DerKezorm/nexdiary/blob/main/docs/api.md'
 
-const when = (iso: string, language: string) => new Date(iso).toLocaleDateString(language, { dateStyle: 'medium' })
 
 /** My account › Connections, place 5: "API-Schlüssel". */
 export function ConnectionKeys() {
@@ -32,7 +31,6 @@ export function ConnectionKeys() {
       securityHref="/settings/security"
       operator={me?.role === 'operator'}
       language={i18n.language}
-      when={when}
     />
   )
 }
@@ -46,5 +44,5 @@ export function Interfaces() {
 /** Server › Accounts, place 4: "API-Schlüssel aller Konten". */
 export function AllKeys() {
   const { i18n } = useTranslation()
-  return <AllKeysCard request={keyRequest} language={i18n.language} when={when} />
+  return <AllKeysCard request={keyRequest} language={i18n.language} />
 }

@@ -12,6 +12,7 @@ import { useAuth } from '../../state/auth'
 import { StorageArea as SharedStorageArea } from '../../vendor/nexsicherung/StorageArea'
 import { makeSicherungApi, type Brief, type Entry } from '../../vendor/nexsicherung/sicherung'
 import { languageOf } from '../../vendor/nexui'
+import { momentInZone } from '../../lib/when'
 
 /** nexdiary's own client for the module: every request names its tab (changes are refused without it). */
 const api = makeSicherungApi((path, init) => {
@@ -23,17 +24,6 @@ const api = makeSicherungApi((path, init) => {
 
 const number = (value: unknown) => (typeof value === 'number' ? value : 0)
 
-/** The times of the cards in the person's own time zone (`profile.timezone`), as everywhere in nexdiary. */
-function inZone(iso: string, language: string, zone?: string | null): string {
-  const moment = new Date(iso)
-  if (Number.isNaN(moment.getTime())) return iso
-  const options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
-  try {
-    return moment.toLocaleString(language, zone ? { ...options, timeZone: zone } : options)
-  } catch {
-    return moment.toLocaleString(language, options)
-  }
-}
 
 export function StorageArea({ children }: { children?: ReactNode }) {
   const { t, i18n } = useTranslation()
@@ -67,7 +57,7 @@ export function StorageArea({ children }: { children?: ReactNode }) {
       facts={facts}
       details={details}
       language={languageOf(i18n.language)}
-      when={(iso, language) => inZone(iso, language, me?.profile.timezone)}
+      when={(iso, language) => momentInZone(iso, language, me?.profile.timezone)}
       blockedText={{ backup_other_master_key: { de: i18n.getFixedT('de')('server.otherMasterKey'), en: i18n.getFixedT('en')('server.otherMasterKey') } }}
     >
       {children}

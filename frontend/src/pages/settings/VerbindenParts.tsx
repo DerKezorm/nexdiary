@@ -13,12 +13,11 @@ import { ConnectionsArea, ConnectionsOperatorCard, ConsentPage, ReturnPage, type
 // eslint-disable-next-line react-refresh/only-export-components
 export const verbindenRequest: VerbindenRequest = (path, init) => api(path, { method: init?.method, body: init?.body })
 
-const when = (iso: string, language: string) => new Date(iso).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** My account › Connections, place 3: the cards of the partners nexdiary uses. */
 export function OtherApps() {
   const { i18n } = useTranslation()
-  return <ConnectionsArea app="nexdiary" request={verbindenRequest} language={i18n.language} when={when} />
+  return <ConnectionsArea app="nexdiary" request={verbindenRequest} language={i18n.language} />
 }
 
 /** Server › General, after "Schnittstellen": the switch and the addresses of the other nex apps. */

@@ -11,7 +11,7 @@ import { api, ApiError, passkeyApi } from '../../api/client'
 import { errorText } from '../../lib/errors'
 import { answerWithPasskey, passkeysAvailable } from '../../lib/webauthn'
 import { useAuth } from '../../state/auth'
-import { Badge, Button, Buttons, Card, Dialog, Field, Notice } from '../../vendor/nexui'
+import { Badge, Button, Buttons, Card, Dialog, Field, formatMoment, Notice } from '../../vendor/nexui'
 import { Outcome, useAction } from './kitParts'
 import { saveAsFile } from './ui'
 
@@ -100,7 +100,7 @@ export function EncryptionCard({ savedAt, onSaved }: { savedAt: string | null; o
           {t('server.masterKey.save')}
         </Button>
         <span className="text-xs text-[var(--nexui-text-muted)]" data-testid="master-key-saved">
-          {savedAt ? t('server.masterKey.savedAt', { when: new Date(savedAt).toLocaleString(i18n.language, { dateStyle: 'long', timeStyle: 'short' }) }) : t('server.masterKey.never')}
+          {savedAt ? t('server.masterKey.savedAt', { when: formatMoment(savedAt, i18n.language) }) : t('server.masterKey.never')}
         </span>
       </div>
       <Outcome problem={null} done={done} />

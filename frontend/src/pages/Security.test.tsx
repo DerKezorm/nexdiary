@@ -272,7 +272,8 @@ describe('the own account, Security', () => {
     await show(<SecurityCard me={me} />, '/settings/security')
     const rows = [...part('sessions')!.querySelectorAll('li')]
     expect(rows[0].textContent).toContain('Dieser Browser')
-    expect(rows[1].textContent).toContain('eigenes Netz 192.168.1.0/24 · zuletzt vor 2 Stunden')
+    // The one form of all nex apps for a moment (E65): "heute, 14:05", just after midnight "gestern, 22:05".
+    expect(rows[1].textContent).toMatch(/eigenes Netz 192\.168\.1\.0\/24 · zuletzt (heute|gestern), \d\d:\d\d/)
     expect(button('Abmelden', rows[0])).toBeUndefined()
     await click(button('Abmelden', rows[1]))
     expect(calls.some((call) => call.method === 'DELETE' && call.url === `/api/auth/sessions/${'b'.repeat(32)}`)).toBe(true)
@@ -291,7 +292,9 @@ describe('the own account, Security', () => {
     answers['GET /api/auth/passkeys'] = [{ uid: id, id, name: 'Windows Hello', created_at: new Date(NOW).toISOString(), last_used_at: null, credential: 'abcdefgh' }]
     answers[`POST /api/auth/passkeys/${id}/remove`] = me
     await show(<SecurityCard me={me} />, '/settings/security')
-    expect(part('passkeys')!.textContent).toContain('angelegt heute · zuletzt noch nie')
+    // A day in the one form of all nex apps (E65): "26.11.2026".
+    const [year, month, day] = new Date(NOW).toLocaleDateString('sv-SE').split('-')
+    expect(part('passkeys')!.textContent).toContain(`angelegt ${day}.${month}.${year} · zuletzt noch nie`)
     await click(button('Passkey Windows Hello entfernen', box))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     await type(dialog.querySelector<HTMLInputElement>('input[type="password"]'), 'the own password')

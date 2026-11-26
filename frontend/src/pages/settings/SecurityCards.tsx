@@ -16,7 +16,6 @@ import { authApi, passkeyApi, type AccessEntry, type Enrolment, type Me, type My
 import { AccountButton } from '../../components/AccountButton'
 import { PasswordConfirmField } from '../../components/PasswordConfirm'
 import { KeepCodes, RecoveryCodes } from '../../components/RecoveryCodes'
-import { ago, daysAgo } from '../../lib/ago'
 import { confirmOf } from '../../lib/accountButton'
 import { errorText, problemText, signInErrorText } from '../../lib/errors'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
@@ -25,7 +24,7 @@ import { createPasskey, passkeysAvailable } from '../../lib/webauthn'
 import { useAuth } from '../../state/auth'
 import { PasskeyAddition } from '../../vendor/nexkonten/AccountCards'
 import { accessKindText, confirmLine, fieldLabel, PAGES, PASSWORD_MIN, passwordChanged, SECOND_FACTOR_STATE } from '../../vendor/nexkonten/konten'
-import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows } from '../../vendor/nexui'
+import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, formatDay, formatMoment, Notice, Row, Rows } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
 
 /** Below this many recovery codes the account is told to make new ones. */
@@ -219,7 +218,7 @@ function PasswordBox({ me, onDone }: { me: Me; onDone: (text: string) => void })
   const part = pagePart('security', 'password')
   // "Last changed on …" or "not known" (a password of 0.12.0), the module's words (``passwordChanged``).
   const changed = passwordChanged(me.password_changed_at)
-  const changedText = t(changed.text, { day: changed.date ? new Date(changed.date).toLocaleDateString(i18n.language) : '' })
+  const changedText = t(changed.text, { day: changed.date ? formatDay(changed.date, i18n.language) : '' })
   return (
     <>
       <Box
@@ -534,8 +533,8 @@ function PasskeysBox({ me, onCodes }: { me: Me; onCodes: (codes: string[]) => vo
               icon={Fingerprint}
               name={key.name || t(part.title)}
               detail={t('me.passkeys.meta', {
-                since: daysAgo(key.created_at, i18n.language),
-                used: key.last_used_at ? ago(key.last_used_at, i18n.language, t('me.justNow')) : t('me.passkeys.never'),
+                since: formatDay(key.created_at, i18n.language),
+                used: key.last_used_at ? formatMoment(key.last_used_at, i18n.language) : t('me.passkeys.never'),
               })}
               action={<AccountButton name="account.passkeyRemove" aria-label={t('me.passkeys.remove', { name: key.name })} onClick={() => setAsking({ kind: 'remove', key })} />}
             />
@@ -600,7 +599,7 @@ function SessionsBox({ onEverywhere, busy = false }: { onEverywhere: () => Promi
               icon={row.phone ? Smartphone : Laptop}
               name={row.label || row.device}
               badge={here ? <Badge tone="on">{t('account.sessionThis')}</Badge> : undefined}
-              detail={t('me.devices.meta', { where: row.network, when: row.last_seen_at ? ago(row.last_seen_at, i18n.language, t('me.justNow')) : t('me.justNow') })}
+              detail={t('me.devices.meta', { where: row.network, when: row.last_seen_at ? formatMoment(row.last_seen_at, i18n.language) : t('me.justNow') })}
               action={
                 !here && (
                   <AccountButton
