@@ -97,8 +97,8 @@ nach dem Verknüpfen nach `/settings/security` (`oidc_store.ACCOUNT_PAGE`).
 „angleichen“ der Galerie umgesetzt bis auf „Passkey hinzufügen“ ohne öffentliche Adresse (Grund und Frage in
 `einst-fragen/nexdiary.md`, Frage 16).
 
-**Passkeys aus dem Modul (1ce1a8f, E49):** `GET /api/auth/me` sagt `passkeys_can_add` (nexdiarys Regel
-`services/passkeys.available`, vom Modul übernommen), der Kasten „Passkeys“ zeigt `PasskeyAddition`; „Was ist neu“
+**Passkeys aus dem Modul (1ce1a8f, E49):** `GET /api/auth/me` sagt `passkeys_can_add` (`passkeys.can_add` des Moduls seit
+c0b07ab, auch hinter `services/passkeys.available` und `/api/auth/methods`), der Kasten „Passkeys“ zeigt `PasskeyAddition`; „Was ist neu“
 zeigt in jedem Eintrag auf den heutigen Ort; der Satz unter Grenzen nennt „Server › Konten › Verwalten“.
 **Läufe danach:** pytest **2099 bestanden, 4 übersprungen**; vitest **1132 bestanden** (95 Dateien); ruff, lint, build
 sauber; Playwright `draft_on_leave.py` 5 von 5, `nexoidc_e2e.py` 9 von 9.

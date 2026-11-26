@@ -111,15 +111,13 @@ def party(db: Session) -> Party:
 
 
 def available(db: Session, host: str | None = None) -> bool:
-    """Whether the sign-in page offers passkeys. Under a public https address always; without one only where the page
-    is open on ``localhost`` (``host``), as browsers offer nothing for another name."""
-    try:
-        party(db)
-    except PasskeyError:
-        return False
-    if not settings_service.public_url(db):
-        return (host or "").lower() == LOCALHOST
-    return True
+    """Whether the sign-in page and the box "Passkeys" offer passkeys: the account module's rule since E49
+    (``passkeys.can_add``, taken from here): a public address counts alone and only with https; without one only the
+    page on ``localhost`` (``host``), as browsers offer nothing for another name."""
+    from ..vendor import nexkonten
+
+    return nexkonten.passkeys.can_add(settings_service.public_url(db) or "",
+                                      request_url=f"http://{host}/" if host else "")
 
 
 def _b64decode(text: str) -> bytes:

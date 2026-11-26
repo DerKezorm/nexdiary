@@ -578,9 +578,7 @@ def me(request: Request, account: Account, db: DbSession) -> dict[str, Any]:
         and totp.password_account(account) and not nexkonten.factor.switched_off(),
         "passkeys_allowed": bool(settings_service.get(db, "passkeys_allowed")),
         # konten 1.1.0 (E49): whether the box "Passkeys" under Security offers "Add a passkey" (a public https
-        # address, or the page on localhost), else it says what is missing. nexdiary's own rule
-        # (``passkeys.available``), which the module took over: it keeps the one case where nexdiary is stricter, a
-        # public address with http, for which nexdiary's own passkeys would fail even on localhost.
+        # address, or the page on localhost), else it says what is missing (``passkeys.can_add`` of the module).
         "passkeys_can_add": passkeys.available(db, request.url.hostname),
         "min_password": MIN_PASSWORD,
         # Signed in at a provider within the last minutes: an account without a password may confirm with that.
