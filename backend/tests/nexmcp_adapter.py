@@ -8,19 +8,21 @@ of the test session (``tests/conftest.py`` empties it before every test).
 
 nexdiary had no MCP before: no key or program of an older version to keep, MCP was never on (decision 5), so
 ``start_older`` is an installation of before, which is a fresh one here. ``foreign_call`` has nothing to name: a key
-sees only its own account, and no tool takes anything of another person (no area, no id of somebody else's day); the
-case is skipped (question 3 in ``einst-fragen/nexdiary-module.md``), nexdiary's own tests hold it instead
-(``tests/test_mcp.py``: a day of another person is not found, shared days, the family's answers, capsules).
+sees only its own account, and no tool takes anything of another person (no area, no id of somebody else's day): it
+says ``None`` (mcp 1.1.2, M-16), and ``foreign_text`` is the day of the other account's note, which the other's
+overview names and the owner's never. nexdiary's own tests hold the rest (``tests/test_mcp.py``: a day of another
+person is not found, shared days, the family's answers, capsules).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-import pytest
 from mcp_contract import LegacyKey, LegacyProgram, StandardAdapter
 
 NAMES = {"owner": "owner", "other": "other", "operator": "tester"}
+#: The day of the other account's note: only in its data, so its overview names it ("since") and the owner's never.
+OTHER_DAY = "2026-11-17"
 
 
 class Adapter(StandardAdapter):
@@ -50,12 +52,12 @@ class Adapter(StandardAdapter):
         self.ids: dict[str, int] = {}
         for role, name in NAMES.items():
             self.ids[role] = make_account(name, OPERATOR if role == "operator" else MEMBER).id
-        for role, words in (("owner", "Milk and bread"), ("other", "Something of my own")):
+        for role, words, day in (("owner", "Milk and bread", "2026-11-20"), ("other", "Something of my own", OTHER_DAY)):
             account_id = self.ids[role]
             dek = vault.dek_for(account_id)
             with SessionLocal() as db:
-                diary.add_note(db, account_id, dek, f"00000000-0000-4000-8000-00000000000{account_id}", "2026-11-20",
-                               words, None)
+                diary.add_note(db, account_id, dek, f"00000000-0000-4000-8000-00000000000{account_id}", day, words,
+                               None)
 
     def start_older(self) -> None:
         self.start()
@@ -124,9 +126,12 @@ class Adapter(StandardAdapter):
     def change_call(self) -> tuple[str, dict[str, Any]]:
         return "add_note", {"text": "From the program"}
 
-    def foreign_call(self) -> tuple[str, dict[str, Any]]:
-        # TODO mcp 1.1.2: no tool of nexdiary names anything of another person (question 3; 1.1.1 has no form for it).
-        pytest.skip("a nexdiary key sees only its own account: no tool takes anything of another person")
+    def foreign_call(self) -> None:
+        # A nexdiary key sees only its own account: no tool takes a name of anything of another person (M-16).
+        return None
+
+    def foreign_text(self) -> str:
+        return OTHER_DAY
 
     def legacy_keys(self) -> list[LegacyKey]:
         return []
