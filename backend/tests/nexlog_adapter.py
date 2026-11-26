@@ -148,6 +148,8 @@ class Adapter(StandardAdapter):
         made = os.urandom(9).hex()
         return [
             Secret(f"Token used nxa_{made}", hidden=made, kept=["nxa_…"]),
+            # After "Bearer" the known prefix stays visible (log, since a374e3c), the rest goes.
+            Secret(f"Authorization: Bearer nxa_{made}", hidden=made, kept=["Bearer nxa_…"]),
             Secret(f"GET /api/invite/{made}x -> 200", hidden=made, kept=["/api/invite/…"]),
             Secret(f"GET /reset/{made}x -> 200", hidden=made, kept=["/reset/…"]),
         ]
