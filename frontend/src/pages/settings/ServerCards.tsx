@@ -4,7 +4,7 @@
  * card "Mail" of the shared post module with nexdiary's sentence (Server › Mail). The server's settings are read once
  * per area (`useServerSettings`).
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api, ApiError, type AddressQuestion } from '../../api/client'
@@ -107,12 +107,17 @@ export function LanguagesCard() {
   const { t } = useTranslation()
   const [list, setList] = useState<Locale[]>([])
   const [code, setCode] = useState('')
-  const file = useRef<HTMLInputElement>(null)
   const action = useAction()
   const load = useCallback(() => {
     api<Locale[]>('/api/locales').then((rows) => setList(rows.sort(byName)), () => undefined)
   }, [])
   useEffect(load, [load])
+  const upload = (chosen: File) =>
+    void action.run(async () => {
+      await api(`/api/locales/${encodeURIComponent(code)}`, { method: 'PUT', raw: chosen })
+      forgetAddedLanguages()
+      load()
+    }, t('server.languageAdded'))
   return (
     <Card id="languages" icon="Globe" title={t('server.languages')} subtitle={t('server.languagesHint')}>
       <div className="flex flex-wrap gap-2" data-testid="languages-list">
@@ -135,39 +140,22 @@ export function LanguagesCard() {
         ))}
       </div>
       <Buttons>
-        <Button kind="secondary" icon="Download" onClick={() => saveAsFile('nexdiary-language-template.json', templateFile())}>
+        <Button kind="secondary" icon="Download" onClick={() => saveAsFile('nexdiary-language-template.json', templateFile())} testId="language-template">
           {t('server.template')}
         </Button>
       </Buttons>
-      <div className="max-w-sm">
-        <Field
-          label={t('server.languageCode')}
-          value={code}
-          onChange={(event) => setCode(event.target.value.trim())}
-          placeholder="es"
-          action={
-            <Button kind="secondary" icon="Upload" disabled={!code} busy={action.busy} onClick={() => file.current?.click()}>
-              {t('server.upload')}
-            </Button>
-          }
-        />
-      </div>
-      <input
-        ref={file}
-        type="file"
-        accept="application/json,.json"
-        aria-label={t('server.upload')}
-        className="hidden"
-        onChange={(e) => {
-          const chosen = e.target.files?.[0]
-          e.target.value = ''
-          if (!chosen) return
-          void action.run(async () => {
-            await api(`/api/locales/${encodeURIComponent(code)}`, { method: 'PUT', raw: chosen })
-            forgetAddedLanguages()
-            load()
-          }, t('server.languageAdded'))
-        }}
+      <Field
+        label={t('server.languageCode')}
+        value={code}
+        onChange={(event) => setCode(event.target.value.trim())}
+        placeholder="es"
+        data-testid="language-code"
+        action={
+          // As nexnotes: the button opens the choice of a file (the kit's `onFile`), the code says which language.
+          <Button kind="secondary" icon="Upload" disabled={!code} busy={action.busy} accept="application/json,.json" onFile={upload} testId="language-upload">
+            {t('server.upload')}
+          </Button>
+        }
       />
       <Outcome problem={action.problem} done={action.done} />
     </Card>

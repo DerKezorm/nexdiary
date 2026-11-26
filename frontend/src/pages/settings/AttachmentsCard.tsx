@@ -68,33 +68,47 @@ export function AttachmentsCard() {
   return (
     <>
       <Card id="limits" icon="Gauge" title={t('server.limits')} subtitle={t('server.limitsHint')}>
-        <NewAccountsStorage />
         {!settings.ffmpeg && (
           <div role="status" data-no-ffmpeg>
             <Notice tone="warn">{t('attachments.admin.noFfmpeg')}</Notice>
           </div>
         )}
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            save()
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t('attachments.admin.video')} type="number" min={1} max={4000} value={video} onChange={(event) => setVideo(event.target.value)} hints={[t('attachments.admin.mb')]} />
-            <Field label={t('attachments.admin.other')} type="number" min={1} max={1000} value={other} onChange={(event) => setOther(event.target.value)} hints={[t('attachments.admin.mb')]} />
-          </div>
-          {invalid && <Notice tone="danger">{t('attachments.admin.invalid')}</Notice>}
-          <Outcome problem={limits.problem} done={limits.done} values={limits.values} />
-          <div>
-            <Button kind="primary" icon="Check" type="submit" busy={limits.busy}>
-              {t('common.save')}
-            </Button>
-          </div>
-        </form>
+        {/* As nexnotes: each limit its own field with its own "Speichern" beside it. */}
+        {(
+          [
+            { id: 'video', label: t('attachments.admin.video'), max: 4000, value: video, set: setVideo },
+            { id: 'other', label: t('attachments.admin.other'), max: 1000, value: other, set: setOther },
+          ] as const
+        ).map((entry) => (
+          <form
+            key={entry.id}
+            onSubmit={(event) => {
+              event.preventDefault()
+              save()
+            }}
+          >
+            <Field
+              label={entry.label}
+              type="number"
+              min={1}
+              max={entry.max}
+              value={entry.value}
+              onChange={(event) => entry.set(event.target.value)}
+              hints={[t('attachments.admin.mb')]}
+              data-testid={`limits-${entry.id}`}
+              action={
+                <Button kind="secondary" icon="Check" type="submit" busy={limits.busy} testId={`limits-${entry.id}-save`}>
+                  {t('common.save')}
+                </Button>
+              }
+            />
+          </form>
+        ))}
+        {invalid && <Notice tone="danger">{t('attachments.admin.invalid')}</Notice>}
+        <Outcome problem={limits.problem} done={limits.done} values={limits.values} />
+        <NewAccountsStorage />
       </Card>
-      <Card id="features" icon="SlidersHorizontal" title={t('server.features')}>
+      <Card id="features" icon="SlidersHorizontal" title={t('server.features')} subtitle={t('server.featuresHint')}>
         <CheckboxRow
           label={t('attachments.admin.convert')}
           hint={t('attachments.admin.convertHint')}
@@ -157,8 +171,9 @@ function NewAccountsStorage() {
     >
       <Field
         label={t('server.newAccountStorage')}
-        type="text"
-        inputMode="decimal"
+        type="number"
+        min={0}
+        step="any"
         value={value}
         onChange={(event) => setValue(event.target.value)}
         hints={[t('server.newAccountStorageHint')]}

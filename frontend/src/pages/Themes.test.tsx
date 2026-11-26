@@ -65,7 +65,7 @@ afterEach(async () => {
 })
 
 function choice(name: string): HTMLButtonElement {
-  const found = [...box.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')].find((item) => item.textContent?.includes(name))
+  const found = [...box.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] button[data-kind="tile"]')].find((item) => item.textContent?.includes(name))
   expect(found, name).toBeTruthy()
   return found!
 }
@@ -77,13 +77,15 @@ async function click(target: HTMLElement): Promise<void> {
 
 describe('the themes of the account', () => {
   it('shows five colours, each as a light and a dark picture, with the current one marked', () => {
-    const names = [...box.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')].map((item) => item.textContent ?? '')
+    const names = [...box.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] button[data-kind="tile"]')].map((item) => item.textContent ?? '')
     const five = ['Salbei', 'Terrakotta', 'Pflaume', 'Altrosa', 'Tinte']
     expect(five.every((name) => names.some((text) => text.includes(name)))).toBe(true)
     expect(box.querySelectorAll('[data-swatch="light"]')).toHaveLength(5)
     expect(box.querySelectorAll('[data-swatch="dark"]')).toHaveLength(5)
-    expect(choice('Salbei').getAttribute('aria-pressed')).toBe('true')
-    expect(choice('Tinte').getAttribute('aria-pressed')).toBe('false')
+    expect(choice('Salbei').getAttribute('aria-checked')).toBe('true')
+    // A tile says what it is as the kit's buttons do (plan "Einstellungen": every button from the kit or marked so).
+    expect([choice('Salbei').getAttribute('role'), choice('Salbei').dataset.size, choice('Salbei').dataset.icon]).toEqual(['radio', 'md', 'Palette'])
+    expect(choice('Tinte').getAttribute('aria-checked')).toBe('false')
   })
 
   it('applies a colour at once, saves it with the account and keeps it as the preview for the next load', async () => {
@@ -91,7 +93,7 @@ describe('the themes of the account', () => {
     expect(document.documentElement.getAttribute('data-palette')).toBe('pflaume')
     expect(sent).toEqual([{ palette: 'pflaume' }])
     expect(storedPalette()).toBe('pflaume')
-    expect(choice('Pflaume').getAttribute('aria-pressed')).toBe('true')
+    expect(choice('Pflaume').getAttribute('aria-checked')).toBe('true')
     // Sage is the page's own colour: it needs no attribute.
     await click(choice('Salbei'))
     expect(document.documentElement.hasAttribute('data-palette')).toBe(false)
@@ -111,5 +113,17 @@ describe('the themes of the account', () => {
     // "Aussehen" is the kit's card: it speaks the language of the page (the settings wrap it in `NexuiLanguage`).
     await act(async () => root.render(<MemoryRouter initialEntries={['/settings/appearance']}><NexuiLanguage language="en"><AppearanceArea /></NexuiLanguage></MemoryRouter>))
     expect(box.textContent).toContain('Light or dark')
+  })
+
+  it('has no button of its own: each one is from the kit or a tile that says so, the layouts as choices of one', async () => {
+    await idle()
+    const loose = [...box.querySelectorAll('button')].filter((item) => !item.hasAttribute('data-kind') && item.getAttribute('role') !== 'radio')
+    expect(loose.map((item) => item.textContent)).toEqual([])
+    const tiles = [...box.querySelectorAll<HTMLButtonElement>('button[data-kind="tile"]')]
+    expect(tiles.every((tile) => tile.dataset.size === 'md' && Boolean(tile.dataset.icon) && tile.closest('[role="radiogroup"]'))).toBe(true)
+    for (const card of ['layout', 'journal']) {
+      const chosen = [...box.querySelectorAll<HTMLButtonElement>(`[data-card="${card}"] button[data-kind="tile"]`)].filter((tile) => tile.getAttribute('aria-checked') === 'true')
+      expect(chosen.map((tile) => tile.textContent?.slice(-40) ?? '')).toHaveLength(1)
+    }
   })
 })

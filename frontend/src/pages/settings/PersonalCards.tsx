@@ -29,14 +29,17 @@ export function LooksCard() {
   }
   return (
     <Card id="themes" icon="Palette" title={t('settings.looks.title')} subtitle={t('settings.looks.text')}>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label={t('settings.looks.title')}>
         {PALETTES.map((id) => {
           const on = palette === id
           return (
             <button
               key={id}
               type="button"
-              aria-pressed={on}
+              role="radio"
+              aria-checked={on}
+              {...TILE('Palette')}
+              data-testid={`palette-${id}`}
               onClick={() => {
                 applyPalette(id)
                 setPalette(id)
@@ -185,7 +188,7 @@ export function LayoutCard() {
   const { profile, choose, problem } = useProfileChoice()
   return (
     <Card id="layout" icon={ListChecks} title={t('settings.layout.title')} subtitle={t('settings.layout.text')}>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t('settings.layout.title')}>
         {LAYOUTS.map((layout) => (
           <Choice key={layout} on={(profile?.layout ?? 'page') === layout} onClick={() => choose({ layout })} title={t(`settings.layout.${layout}.name`)} text={t(`settings.layout.${layout}.idea`)}>
             <LayoutWire kind={layout} />
@@ -205,7 +208,7 @@ export function JournalCard() {
   const { profile, choose, problem } = useProfileChoice()
   return (
     <Card id="journal" icon={Database} title={t('settings.journal.title')} subtitle={t('settings.journal.text')}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t('settings.journal.title')}>
         {JOURNALS.map((journal) => (
           <Choice key={journal} on={(profile?.journal ?? 'blog') === journal} onClick={() => choose({ journal })} title={t(`settings.journal.${journal}.name`)} text={t(`settings.journal.${journal}.idea`)}>
             <JournalWire kind={journal} />
@@ -217,9 +220,17 @@ export function JournalCard() {
   )
 }
 
+/**
+ * A choice with a picture (a palette, a layout): the kit has no such tile, so it says what it is as the kit's buttons do
+ * (`data-kind="tile"`, `data-size`, `data-icon`), one of several (`radio` in a `radiogroup`), with its name below.
+ */
+function TILE(icon: 'Palette' | 'BookOpen') {
+  return { 'data-kind': 'tile', 'data-size': 'md', 'data-icon': icon } as const
+}
+
 function Choice({ on, onClick, title, text, children }: { on: boolean; onClick: () => void; title: string; text: string; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} className={`overflow-hidden rounded-[12px] border text-left transition ${on ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-accent/50'}`}>
+    <button type="button" onClick={onClick} role="radio" aria-checked={on} {...TILE('BookOpen')} className={`overflow-hidden rounded-[12px] border text-left transition ${on ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-accent/50'}`}>
       <span className="block bg-sheet-2/60 px-5 py-5">{children}</span>
       <span className="block border-t border-line px-4 py-3">
         <span className="font-semibold">{title}</span>

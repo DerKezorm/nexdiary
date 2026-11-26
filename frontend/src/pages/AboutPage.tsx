@@ -109,7 +109,7 @@ export function AboutArea() {
       builtWith={PARTS}
       builtWithMore={
         <div data-testid="about-fonts">
-          <h3 className="m-0 pt-1 text-xs font-semibold tracking-wide text-[var(--nexui-text-muted)] uppercase">{t('about.fonts')}</h3>
+          <h3 className="m-0 pt-1 text-sm leading-5 font-semibold text-[var(--nexui-text)]">{t('about.fonts')}</h3>
           <p className="m-0 text-xs leading-relaxed text-[var(--nexui-text-muted)]">{t('about.fontsText')}</p>
           <p className="m-0 text-sm">{FONTS.map((font) => `${font} (OFL-1.1)`).join(', ')}</p>
         </div>

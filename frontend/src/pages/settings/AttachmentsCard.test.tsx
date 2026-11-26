@@ -50,7 +50,7 @@ async function show(): Promise<void> {
   await idle()
 }
 
-const fields = () => [...box.querySelectorAll<HTMLInputElement>('input[type="number"]')]
+const fields = () => [...box.querySelectorAll<HTMLInputElement>('input[type="number"]:not([data-testid="new-account-storage"])')]
 async function type(field: HTMLInputElement, value: string): Promise<void> {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, value)
@@ -135,13 +135,13 @@ it('has "Speicher für neue Konten" with its own saving: the value of the server
   const storage = () => box.querySelector<HTMLInputElement>('[data-testid="new-account-storage"]')!
   const card = box.querySelector('[data-card="limits"]')!
   expect(card.contains(storage())).toBe(true)
-  expect(card.textContent).toContain('Speicher für neue Konten')
+  expect(card.textContent).toContain('Speicher für neue Konten (GB)')
   expect(card.textContent).toContain('Leer heißt ohne Grenze.')
   expect(storage().value).toBe('5')
   // Its button sits beside the field (Field action) and saves only this one.
   const button = box.querySelector<HTMLButtonElement>('[data-testid="new-account-storage-save"]')!
   expect(storage().closest('form')!.contains(button)).toBe(true)
-  await type(storage(), '2,5')
+  await type(storage(), '2.5')
   await save(storage().closest('form')!)
   expect(calls.filter((call) => call.method === 'PUT')).toEqual([{ method: 'PUT', url: '/api/settings', body: { new_account_storage_gb: 2.5 } }])
   expect(storage().value).toBe('2.5')
@@ -154,4 +154,15 @@ it('has "Speicher für neue Konten" with its own saving: the value of the server
   await save(storage().closest('form')!)
   expect(calls.length).toBe(before)
   expect(card.textContent).toContain('Gib eine Zahl von 0 bis 10000 an')
+})
+
+it('gives each limit its own secondary "Speichern" beside the field, as nexnotes, and the features their sentence', async () => {
+  await show()
+  for (const id of ['video', 'other', 'new-account-storage']) {
+    const button = box.querySelector<HTMLButtonElement>(`[data-testid="limits-${id}-save"], [data-testid="${id}-save"]`)!
+    expect([button.dataset.kind, button.dataset.size, button.dataset.icon]).toEqual(['secondary', 'md', 'Check'])
+    expect(button.closest('[data-part="field-action"]')).not.toBeNull()
+  }
+  expect(box.querySelector('[data-card="limits"] [data-kind="primary"]')).toBeNull()
+  expect(box.querySelector('[data-card="features"]')!.textContent).toContain('Was jedes Konto auf diesem Server nutzen darf.')
 })
