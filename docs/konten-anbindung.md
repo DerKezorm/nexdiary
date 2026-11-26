@@ -111,6 +111,10 @@ von 0.12.0 (`operationId` wie `list_locales_api_locales_get`, die Zusammenfassun
 `routers/locales.OPERATION_IDS`, `SUMMARIES`, `SCHEMA_NAMES`). Die Beschreibung gibt nexdiary nur mit
 `NEXDIARY_API_DOCS` aus; der Vertragstest liest sie über `description()` des Adapters (`app.openapi()`).
 
+**konten 1.1.2 (A6):** „Neues Passwort“ im Fenster „Passwort ändern“ (`fieldLabel('change', …)`) und auf der Seite
+eines Links (`fieldLabel('reset', …)`); Einrichtung und Einladung bleiben „Passwort“. Der neue Anmelde-Vertragstest
+ist grün (nexdiary prüft auch bei unbekannten Namen ein Passwort).
+
 **E59:** „Auf welchem Weg“ zeigt „Browser mit Mitteilungen“ immer (auch leer, „Noch kein Browser.“), je Browser `sm`
 danger „Entfernen“ (`Push.test.tsx`, Mutation rot). sprachen 1.0.2: die angebotene Vorlage nimmt der eigene Server
 zurück (`offered_template` im Adapter aus nexdiarys englischen Texten samt Modulwörtern, Vorlage mit `ENGLISH`).
