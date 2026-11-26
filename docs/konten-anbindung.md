@@ -110,6 +110,12 @@ von 0.12.0 (`operationId` wie `list_locales_api_locales_get`, die Zusammenfassun
 `routers/locales.OPERATION_IDS`, `SUMMARIES`, `SCHEMA_NAMES`). Die Beschreibung gibt nexdiary nur mit
 `NEXDIARY_API_DOCS` aus; der Vertragstest liest sie über `description()` des Adapters (`app.openapi()`).
 
+**Alte Namen in der API-Beschreibung (E53, 0e372f1):** `routers/backups.py` gibt `routes.FORMER_SCHEMAS` und
+`routes.former_names("/api/backups")` mit (operationIds, summaries, Schemas der eigenen Sicherungswege von 0.12.0);
+die Sprachwege seit a335909. `tests/test_openapi_names.py` hält jeden Weg und jedes Schema von `konten` fest
+(`tests/openapi/konten-names.json`); verhaltensbedingt anders nur die summary von `DELETE /api/accounts/{id}`. Ein
+Vertragstest von sicherung ist rot (Modulfehler, Frage 17).
+
 **Passkeys aus dem Modul (1ce1a8f, E49):** `GET /api/auth/me` sagt `passkeys_can_add` (`passkeys.can_add` des Moduls seit
 c0b07ab, auch hinter `services/passkeys.available` und `/api/auth/methods`), der Kasten „Passkeys“ zeigt `PasskeyAddition`; „Was ist neu“
 zeigt in jedem Eintrag auf den heutigen Ort; der Satz unter Grenzen nennt „Server › Konten › Verwalten“.
