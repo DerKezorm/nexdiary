@@ -46,6 +46,21 @@ class Adapter(StandardAdapter):
         self._empty(folder)
         locales.forget()
 
+    def offered_template(self) -> dict[str, Any]:
+        """The template the card offers (``LanguagesCard template={ENGLISH}``): nexdiary's English texts with the
+        English words of the modules the page puts together (``i18n/index.ts``: its own, sign-in, accounts, system
+        mail, each laid over the one before), kept to what a language file may carry, ``_meta`` in front."""
+        import json
+
+        from app.vendor import nexsprachen
+
+        src = Path(__file__).resolve().parents[2] / "frontend" / "src"
+        english: dict[str, Any] = {}
+        for part in ("i18n/en.json", "vendor/nexoidc/oidc.en.json", "vendor/nexkonten/konten.en.json",
+                     "vendor/nexpost/post.en.json"):
+            english.update(json.loads((src / part).read_text(encoding="utf-8")))
+        return {"_meta": {"name": "x"}, **nexsprachen.texts_only(english)}
+
     def description(self) -> dict[str, Any]:
         """nexdiary's own description of its interface (``app.openapi()``), as it would publish it."""
         from app.main import app
