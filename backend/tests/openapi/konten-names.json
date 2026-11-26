@@ -1,0 +1,1058 @@
+{
+ "operations": {
+  "DELETE /api/accounts/{account_id}": {
+   "operationId": "delete_account_api_accounts__account_id__delete",
+   "summary": "Delete an account"
+  },
+  "DELETE /api/accounts/{account_id}/email": {
+   "operationId": "remove_account_email_api_accounts__account_id__email_delete",
+   "summary": "Take an account's address away (operator; never set one)"
+  },
+  "DELETE /api/api-tokens/{token_id}": {
+   "operationId": "delete_token_api_api_tokens__token_id__delete",
+   "summary": "Delete an own API token"
+  },
+  "DELETE /api/attachments/{attachment_id}": {
+   "operationId": "delete_attachment_api_attachments__attachment_id__delete",
+   "summary": "Delete an own attachment and its files"
+  },
+  "DELETE /api/auth/avatar": {
+   "operationId": "remove_avatar_api_auth_avatar_delete",
+   "summary": "Remove the own profile picture"
+  },
+  "DELETE /api/auth/sessions/{uid}": {
+   "operationId": "end_one_api_auth_sessions__uid__delete",
+   "summary": "Sign out one of the own devices"
+  },
+  "DELETE /api/backups/{name}": {
+   "operationId": "delete_api_backups__name__delete",
+   "summary": "Delete"
+  },
+  "DELETE /api/book/{job_id}": {
+   "operationId": "discard_api_book__job_id__delete",
+   "summary": "Give up the own book: stop setting it, or throw it away"
+  },
+  "DELETE /api/capsules/photos/{photo_id}": {
+   "operationId": "drop_upload_api_capsules_photos__photo_id__delete",
+   "summary": "A photo chosen for a time capsule that is not going to be closed with it"
+  },
+  "DELETE /api/capsules/{capsule_id}": {
+   "operationId": "withdraw_api_capsules__capsule_id__delete",
+   "summary": "Take a time capsule back, before it opened"
+  },
+  "DELETE /api/days/{date}": {
+   "operationId": "delete_day_api_days__date__delete",
+   "summary": "Delete the page of a day (its notes, photos and attachments stay)"
+  },
+  "DELETE /api/days/{date}/draft": {
+   "operationId": "delete_draft_api_days__date__draft_delete",
+   "summary": "Throw away the draft of a day"
+  },
+  "DELETE /api/days/{date}/shares": {
+   "operationId": "stop_sharing_api_days__date__shares_delete",
+   "summary": "Nobody sees this own day any more"
+  },
+  "DELETE /api/immich": {
+   "operationId": "disconnect_api_immich_delete",
+   "summary": "Disconnect the own Immich; photos taken from it stay"
+  },
+  "DELETE /api/invites/{invite_id}": {
+   "operationId": "withdraw_api_invites__invite_id__delete",
+   "summary": "Withdraw an invitation (operator)"
+  },
+  "DELETE /api/locales/{code}": {
+   "operationId": "delete_locale_api_locales__code__delete",
+   "summary": "Remove an added language (operator)"
+  },
+  "DELETE /api/logs": {
+   "operationId": "clear_logs_api_logs_delete",
+   "summary": "Clear the log"
+  },
+  "DELETE /api/me/email/pending": {
+   "operationId": "withdraw_email_api_me_email_pending_delete",
+   "summary": "Withdraw the address that waits for its link"
+  },
+  "DELETE /api/notes/{note_id}": {
+   "operationId": "delete_note_api_notes__note_id__delete",
+   "summary": "Delete a note"
+  },
+  "DELETE /api/oidc/admin/accounts/{account_id}/links/{provider_id}": {
+   "operationId": "operator_unlink_api_oidc_admin_accounts__account_id__links__provider_id__delete",
+   "summary": "Operator: unlink an account from a provider (with the own password)"
+  },
+  "DELETE /api/oidc/admin/providers/{provider_id}": {
+   "operationId": "remove_provider_api_oidc_admin_providers__provider_id__delete",
+   "summary": "Remove a provider with its links"
+  },
+  "DELETE /api/oidc/me/address": {
+   "operationId": "decline_offered_address_api_oidc_me_address_delete",
+   "summary": "Do not offer the provider's address any more"
+  },
+  "DELETE /api/oidc/{slug}/link": {
+   "operationId": "unlink_api_oidc__slug__link_delete",
+   "summary": "Unlink the own account from a provider"
+  },
+  "DELETE /api/photos/{photo_id}": {
+   "operationId": "delete_photo_api_photos__photo_id__delete",
+   "summary": "Delete a photo, its files, and every place it shows"
+  },
+  "DELETE /api/prompts/own/{question_id}": {
+   "operationId": "remove_own_api_prompts_own__question_id__delete",
+   "summary": "Remove an own question"
+  },
+  "DELETE /api/push/devices/{device_id}": {
+   "operationId": "remove_api_push_devices__device_id__delete",
+   "summary": "Remove an own device"
+  },
+  "DELETE /api/shared/{owner}/{date}/heart": {
+   "operationId": "unheart_api_shared__owner___date__heart_delete",
+   "summary": "Take the heart back"
+  },
+  "DELETE /api/values/{value_id}": {
+   "operationId": "delete_value_api_values__value_id__delete",
+   "summary": "Delete a value (the ratings on past days stay)"
+  },
+  "GET /api/about": {
+   "operationId": "about_api_about_get",
+   "summary": "About nexdiary"
+  },
+  "GET /api/about/updates": {
+   "operationId": "update_state_api_about_updates_get",
+   "summary": "Whether a newer nexdiary is out (asked once a day)"
+  },
+  "GET /api/accounts": {
+   "operationId": "list_accounts_api_accounts_get",
+   "summary": "All accounts (never what is written in them)"
+  },
+  "GET /api/accounts/{account_id}/remove-counts": {
+   "operationId": "remove_counts_api_accounts__account_id__remove_counts_get",
+   "summary": "What deleting an account takes: how many pages and photos"
+  },
+  "GET /api/accounts/{account_id}/totp/reset": {
+   "operationId": "reset_overview_api_accounts__account_id__totp_reset_get",
+   "summary": "Operator: what a reset of the second factor would take"
+  },
+  "GET /api/admin/api-tokens": {
+   "operationId": "every_token_api_admin_api_tokens_get",
+   "summary": "Every API token (operator)"
+  },
+  "GET /api/admin/attachments": {
+   "operationId": "admin_read_api_admin_attachments_get",
+   "summary": "The operator's settings for attachments, and the queue of conversions"
+  },
+  "GET /api/ai": {
+   "operationId": "state_api_ai_get",
+   "summary": "Whether this person can have a day written up, by which kind of service, and where to"
+  },
+  "GET /api/api-tokens": {
+   "operationId": "own_tokens_api_api_tokens_get",
+   "summary": "The own API tokens"
+  },
+  "GET /api/attachments": {
+   "operationId": "of_day_api_attachments_get",
+   "summary": "The attachments of one day, oldest first"
+  },
+  "GET /api/attachments/library": {
+   "operationId": "library_api_attachments_library_get",
+   "summary": "All own attachments, newest or largest first; a page at a time"
+  },
+  "GET /api/attachments/limits": {
+   "operationId": "limits_api_attachments_limits_get",
+   "summary": "How large a file may be, and whether videos and sounds are taken at all"
+  },
+  "GET /api/attachments/{attachment_id}": {
+   "operationId": "attachment_file_api_attachments__attachment_id__get",
+   "summary": "The file of an own attachment (ranges as the browser asks)"
+  },
+  "GET /api/attachments/{attachment_id}/preview": {
+   "operationId": "attachment_preview_api_attachments__attachment_id__preview_get",
+   "summary": "The still of an own video"
+  },
+  "GET /api/auth/access": {
+   "operationId": "remaining_access_api_auth_access_get",
+   "summary": "What still has access after a password set through a link"
+  },
+  "GET /api/auth/me": {
+   "operationId": "me_api_auth_me_get",
+   "summary": "The signed-in account, and what this server offers it"
+  },
+  "GET /api/auth/methods": {
+   "operationId": "methods_api_auth_methods_get",
+   "summary": "How one can sign in here (no sign-in needed)"
+  },
+  "GET /api/auth/passkeys": {
+   "operationId": "listing_api_auth_passkeys_get",
+   "summary": "The own passkeys"
+  },
+  "GET /api/auth/sessions": {
+   "operationId": "sessions_api_auth_sessions_get",
+   "summary": "Where the own account is signed in: browser on its system, network, last use"
+  },
+  "GET /api/auth/totp/setup": {
+   "operationId": "pending_setup_api_auth_totp_setup_get",
+   "summary": "The authenticator that waits for its first code, once more (or nothing)"
+  },
+  "GET /api/avatars/{account_id}": {
+   "operationId": "get_avatar_api_avatars__account_id__get",
+   "summary": "A profile picture, for those who may see it"
+  },
+  "GET /api/backups": {
+   "operationId": "listing_api_backups_get",
+   "summary": "Listing"
+  },
+  "GET /api/book/{job_id}": {
+   "operationId": "status_api_book__job_id__get",
+   "summary": "How far the own book is: working, done (with its pages) or failed"
+  },
+  "GET /api/book/{job_id}/pdf": {
+   "operationId": "pdf_api_book__job_id__pdf_get",
+   "summary": "The finished book as a PDF, once; afterwards it is gone from the server"
+  },
+  "GET /api/capsules": {
+   "operationId": "lists_api_capsules_get",
+   "summary": "The time capsules for me and the ones I sent"
+  },
+  "GET /api/capsules/count": {
+   "operationId": "count_api_capsules_count_get",
+   "summary": "How many time capsules for me opened and are not read yet"
+  },
+  "GET /api/capsules/{capsule_id}": {
+   "operationId": "one_api_capsules__capsule_id__get",
+   "summary": "One time capsule, as far as I may see it now"
+  },
+  "GET /api/capsules/{capsule_id}/photos/{photo_id}": {
+   "operationId": "photo_api_capsules__capsule_id__photos__photo_id__get",
+   "summary": "A photo of a time capsule"
+  },
+  "GET /api/capsules/{capsule_id}/photos/{photo_id}/preview": {
+   "operationId": "preview_api_capsules__capsule_id__photos__photo_id__preview_get",
+   "summary": "The smaller copy of that photo"
+  },
+  "GET /api/catch-up": {
+   "operationId": "catch_up_api_catch_up_get",
+   "summary": "Days with notes and without a page in the last sixty days"
+  },
+  "GET /api/days": {
+   "operationId": "days_api_days_get",
+   "summary": "The own days, newest first: date, title, tags, words, values"
+  },
+  "GET /api/days/{date}": {
+   "operationId": "day_api_days__date__get",
+   "summary": "The page of one day"
+  },
+  "GET /api/days/{date}/draft": {
+   "operationId": "draft_api_days__date__draft_get",
+   "summary": "What is being written on a day and not saved yet; null when nothing"
+  },
+  "GET /api/days/{date}/shares": {
+   "operationId": "shares_of_day_api_days__date__shares_get",
+   "summary": "Who an own day is shared with, and what they see"
+  },
+  "GET /api/email/{token}": {
+   "operationId": "email_link_state_api_email__token__get",
+   "summary": "Which address a confirmation link confirms (no sign-in needed)"
+  },
+  "GET /api/family": {
+   "operationId": "today_api_family_get",
+   "summary": "The family question of today, who joined, who answered, and the answers after the own"
+  },
+  "GET /api/family/day/{date}": {
+   "operationId": "of_date_api_family_day__date__get",
+   "summary": "The family question of a date with the answers, for a person who answered then"
+  },
+  "GET /api/health": {
+   "operationId": "health_api_health_get",
+   "summary": "Is nexdiary running?"
+  },
+  "GET /api/immich": {
+   "operationId": "state_api_immich_get",
+   "summary": "The own Immich: whether it may be used, connected, and what the card shows"
+  },
+  "GET /api/immich/albums": {
+   "operationId": "albums_api_immich_albums_get",
+   "summary": "The albums of the own Immich; left out when the key may not read them"
+  },
+  "GET /api/immich/albums/{album}/photos": {
+   "operationId": "album_photos_api_immich_albums__album__photos_get",
+   "summary": "The photos of one album, newest first, a page at a time"
+  },
+  "GET /api/immich/photos": {
+   "operationId": "photos_of_day_api_immich_photos_get",
+   "summary": "The photos of one day in the own Immich, oldest first"
+  },
+  "GET /api/immich/photos/{asset}/thumbnail": {
+   "operationId": "thumbnail_api_immich_photos__asset__thumbnail_get",
+   "summary": "The small picture of a photo in the own Immich"
+  },
+  "GET /api/immich/recent": {
+   "operationId": "recent_api_immich_recent_get",
+   "summary": "The photos uploaded to the own Immich lately, newest upload first"
+  },
+  "GET /api/immich/timeline": {
+   "operationId": "timeline_api_immich_timeline_get",
+   "summary": "The whole collection of the own Immich, newest first, a page at a time"
+  },
+  "GET /api/invite/{token}": {
+   "operationId": "invite_state_api_invite__token__get",
+   "summary": "Whether an invitation holds, and the form it fills (no sign-in needed)"
+  },
+  "GET /api/invites": {
+   "operationId": "list_invites_api_invites_get",
+   "summary": "Invitations not used yet, also those that ran out (operator)"
+  },
+  "GET /api/journal/overview": {
+   "operationId": "journal_overview_api_journal_overview_get",
+   "summary": "How many own days there are, since when, their tags and the volumes per year"
+  },
+  "GET /api/locales": {
+   "operationId": "list_locales_api_locales_get",
+   "summary": "Languages the operator added"
+  },
+  "GET /api/locales/{code}": {
+   "operationId": "read_locale_api_locales__code__get",
+   "summary": "The texts of one added language"
+  },
+  "GET /api/logs": {
+   "operationId": "read_logs_api_logs_get",
+   "summary": "The newest lines"
+  },
+  "GET /api/logs/level": {
+   "operationId": "read_level_api_logs_level_get",
+   "summary": "Which level applies"
+  },
+  "GET /api/notes": {
+   "operationId": "notes_api_notes_get",
+   "summary": "The notes of one day, oldest first"
+  },
+  "GET /api/oidc/admin/providers": {
+   "operationId": "admin_providers_api_oidc_admin_providers_get",
+   "summary": "The provider list for the operator (never a secret)"
+  },
+  "GET /api/oidc/admin/providers/{provider_id}/impact": {
+   "operationId": "provider_impact_api_oidc_admin_providers__provider_id__impact_get",
+   "summary": "Who loses a link when the issuer changes or it goes"
+  },
+  "GET /api/oidc/authentik/address": {
+   "operationId": "authentik_address_api_oidc_authentik_address_get",
+   "summary": "What the authentik card shows about the public address"
+  },
+  "GET /api/oidc/authentik/blueprint": {
+   "operationId": "authentik_blueprint_api_oidc_authentik_blueprint_get",
+   "summary": "Download a blueprint that creates the same objects in authentik"
+  },
+  "GET /api/oidc/callback": {
+   "operationId": "legacy_callback_api_oidc_callback_get",
+   "summary": "The return from the provider of the entry oidc (the address before the list)"
+  },
+  "GET /api/oidc/me": {
+   "operationId": "my_providers_api_oidc_me_get",
+   "summary": "The active providers and whether the own account is linked to each"
+  },
+  "GET /api/oidc/providers": {
+   "operationId": "public_providers_api_oidc_providers_get",
+   "summary": "The active sign-in providers: slug and label (no sign-in needed)"
+  },
+  "GET /api/oidc/{slug}/callback": {
+   "operationId": "callback_api_oidc__slug__callback_get",
+   "summary": "The return from the provider (no sign-in needed)"
+  },
+  "GET /api/oidc/{slug}/start": {
+   "operationId": "start_api_oidc__slug__start_get",
+   "summary": "Send the browser to the provider (no sign-in needed)"
+  },
+  "GET /api/people": {
+   "operationId": "people_api_people_get",
+   "summary": "The other people on this server a day can be shared with"
+  },
+  "GET /api/photos": {
+   "operationId": "photos_of_day_api_photos_get",
+   "summary": "The own photos of one day, oldest first"
+  },
+  "GET /api/photos/library": {
+   "operationId": "library_api_photos_library_get",
+   "summary": "All own photos, newest day first, each with what uses it; a page at a time"
+  },
+  "GET /api/photos/storage": {
+   "operationId": "storage_api_photos_storage_get",
+   "summary": "How much the own storage holds, the limit, and how many photos"
+  },
+  "GET /api/photos/{photo_id}": {
+   "operationId": "photo_api_photos__photo_id__get",
+   "summary": "A photo, for the person who took it"
+  },
+  "GET /api/photos/{photo_id}/preview": {
+   "operationId": "preview_api_photos__photo_id__preview_get",
+   "summary": "The smaller copy of a photo, for lists"
+  },
+  "GET /api/photos/{photo_id}/uses": {
+   "operationId": "uses_api_photos__photo_id__uses_get",
+   "summary": "What an own photo is used for: cover, text, notes; its day"
+  },
+  "GET /api/prompts": {
+   "operationId": "read_api_prompts_get",
+   "summary": "The own choice of questions: on or off, the groups, the own questions"
+  },
+  "GET /api/prompts/pool": {
+   "operationId": "pool_api_prompts_pool_get",
+   "summary": "The questions to insert while writing a day, the question of that day first"
+  },
+  "GET /api/push": {
+   "operationId": "state_api_push_get",
+   "summary": "The key a browser signs up with, and the own devices"
+  },
+  "GET /api/reset/{token}": {
+   "operationId": "reset_state_api_reset__token__get",
+   "summary": "Whether a link to set a new password holds (no sign-in needed)"
+  },
+  "GET /api/review/teaser": {
+   "operationId": "teaser_api_review_teaser_get",
+   "summary": "The strip on Today: last week or last month, when there is something to look back on"
+  },
+  "GET /api/review/{kind}": {
+   "operationId": "period_api_review__kind__get",
+   "summary": "A week or a month of the own pages, worked out on the server"
+  },
+  "GET /api/settings": {
+   "operationId": "read_api_settings_get",
+   "summary": "Read"
+  },
+  "GET /api/settings/ai": {
+   "operationId": "settings_api_settings_ai_get",
+   "summary": "The AI service of the server, without its key"
+  },
+  "GET /api/settings/immich": {
+   "operationId": "operator_view_api_settings_immich_get",
+   "summary": "Whether Immich may be used here, on which hosts, and how many connected"
+  },
+  "GET /api/settings/push": {
+   "operationId": "operator_view_api_settings_push_get",
+   "summary": "Web Push on this server: ready, how many devices, the key, the contact"
+  },
+  "GET /api/settings/readiness": {
+   "operationId": "ready_api_settings_readiness_get",
+   "summary": "Ready for the internet? What nexdiary checks about itself"
+  },
+  "GET /api/setup": {
+   "operationId": "setup_state_api_setup_get",
+   "summary": "Does nexdiary still need its first account, and is this browser signed in?"
+  },
+  "GET /api/shared": {
+   "operationId": "shared_with_me_api_shared_get",
+   "summary": "The days others shared with me, newest first"
+  },
+  "GET /api/shared/count": {
+   "operationId": "shared_count_api_shared_count_get",
+   "summary": "How many days shared with me are new"
+  },
+  "GET /api/shared/{owner}/{date}": {
+   "operationId": "shared_day_api_shared__owner___date__get",
+   "summary": "A day somebody shared with me, read only"
+  },
+  "GET /api/shared/{owner}/{date}/attachments/{attachment_id}": {
+   "operationId": "shared_attachment_api_shared__owner___date__attachments__attachment_id__get",
+   "summary": "The file of an attachment of a day shared with me (ranges as the browser asks)"
+  },
+  "GET /api/shared/{owner}/{date}/attachments/{attachment_id}/preview": {
+   "operationId": "shared_attachment_preview_api_shared__owner___date__attachments__attachment_id__preview_get",
+   "summary": "The still of a video of a day shared with me"
+  },
+  "GET /api/shared/{owner}/{date}/photos/{photo_id}": {
+   "operationId": "shared_photo_api_shared__owner___date__photos__photo_id__get",
+   "summary": "A photo of a day shared with me"
+  },
+  "GET /api/shared/{owner}/{date}/photos/{photo_id}/preview": {
+   "operationId": "shared_preview_api_shared__owner___date__photos__photo_id__preview_get",
+   "summary": "The smaller copy of such a photo"
+  },
+  "GET /api/shares": {
+   "operationId": "shared_by_me_api_shares_get",
+   "summary": "The own days shared with somebody, newest first"
+  },
+  "GET /api/stats": {
+   "operationId": "get_stats_api_stats_get",
+   "summary": "The statistics of the own days, worked out on the server"
+  },
+  "GET /api/templates": {
+   "operationId": "read_api_templates_get",
+   "summary": "The own templates for the pages, the default one, and the revision they stand at"
+  },
+  "GET /api/today": {
+   "operationId": "today_api_today_get",
+   "summary": "Today in the person's time zone: its notes, its page, the values, the streak"
+  },
+  "GET /api/v1/dashboard": {
+   "operationId": "dashboard_numbers_api_v1_dashboard_get",
+   "summary": "A few numbers for a dashboard card: counts and days, never what is written"
+  },
+  "GET /api/v1/me": {
+   "operationId": "me_api_v1_me_get",
+   "summary": "Who the token speaks for, and what it may"
+  },
+  "GET /api/values": {
+   "operationId": "values_api_values_get",
+   "summary": "The own values, in their order"
+  },
+  "POST /api/about/updates/check": {
+   "operationId": "check_now_api_about_updates_check_post",
+   "summary": "Ask now, also with the daily check off"
+  },
+  "POST /api/accounts/{account_id}/block": {
+   "operationId": "block_account_api_accounts__account_id__block_post",
+   "summary": "Block an account (its sessions end)"
+  },
+  "POST /api/accounts/{account_id}/reset-link": {
+   "operationId": "send_link_api_accounts__account_id__reset_link_post",
+   "summary": "Send an account a link to set a new password (operator)"
+  },
+  "POST /api/accounts/{account_id}/sign-out": {
+   "operationId": "sign_out_account_api_accounts__account_id__sign_out_post",
+   "summary": "End every session of an account"
+  },
+  "POST /api/accounts/{account_id}/totp/reset": {
+   "operationId": "operator_reset_api_accounts__account_id__totp_reset_post",
+   "summary": "Operator: take the second factor of a locked-out account"
+  },
+  "POST /api/accounts/{account_id}/unblock": {
+   "operationId": "unblock_account_api_accounts__account_id__unblock_post",
+   "summary": "Let a blocked account in again"
+  },
+  "POST /api/admin/api-tokens/{token_id}/block": {
+   "operationId": "block_token_api_admin_api_tokens__token_id__block_post",
+   "summary": "Block a token for good (operator); its account sees it blocked"
+  },
+  "POST /api/ai/followups": {
+   "operationId": "followups_api_ai_followups_post",
+   "summary": "Up to two questions of the AI about what the notes of a day leave open"
+  },
+  "POST /api/ai/formulate": {
+   "operationId": "formulate_api_ai_formulate_post",
+   "summary": "A suggestion for the page of a day, made from its notes by the AI"
+  },
+  "POST /api/api-tokens": {
+   "operationId": "make_token_api_api_tokens_post",
+   "summary": "Make an API token; shown once"
+  },
+  "POST /api/attachments": {
+   "operationId": "upload_api_attachments_post",
+   "summary": "Attach a video, a sound or a PDF to a day (the file itself as the body)"
+  },
+  "POST /api/attachments/link": {
+   "operationId": "add_link_api_attachments_link_post",
+   "summary": "Attach a link to a day: its address and a title, nothing fetched"
+  },
+  "POST /api/attachments/{attachment_id}/convert": {
+   "operationId": "convert_api_attachments__attachment_id__convert_post",
+   "summary": "Have an own video in HEVC turned into H.264, so that it plays everywhere"
+  },
+  "POST /api/auth/access/disconnect": {
+   "operationId": "disconnect_all_api_auth_access_disconnect_post",
+   "summary": "Disconnect all: every API token and passkey of the account"
+  },
+  "POST /api/auth/access/seen": {
+   "operationId": "remaining_access_seen_api_auth_access_seen_post",
+   "summary": "The list of what still has access is put away"
+  },
+  "POST /api/auth/forgot": {
+   "operationId": "forgot_api_auth_forgot_post",
+   "summary": "Ask for a link to set a new password (no sign-in needed)"
+  },
+  "POST /api/auth/login": {
+   "operationId": "login_api_auth_login_post",
+   "summary": "Sign in with username or email and password"
+  },
+  "POST /api/auth/login/totp": {
+   "operationId": "login_code_api_auth_login_totp_post",
+   "summary": "Second step of the sign-in: the code from the app or a recovery code"
+  },
+  "POST /api/auth/login/totp/cancel": {
+   "operationId": "cancel_code_api_auth_login_totp_cancel_post",
+   "summary": "Give up the second step and start over"
+  },
+  "POST /api/auth/logout": {
+   "operationId": "logout_api_auth_logout_post",
+   "summary": "Sign out in this browser"
+  },
+  "POST /api/auth/logout-all": {
+   "operationId": "logout_everywhere_api_auth_logout_all_post",
+   "summary": "Sign out every other browser of the own account"
+  },
+  "POST /api/auth/passkey": {
+   "operationId": "sign_in_finish_api_auth_passkey_post",
+   "summary": "Sign in with a passkey: the browser's signed answer"
+  },
+  "POST /api/auth/passkey/begin": {
+   "operationId": "sign_in_begin_api_auth_passkey_begin_post",
+   "summary": "Sign in with a passkey: the browser gets a challenge (no sign-in needed)"
+  },
+  "POST /api/auth/passkeys": {
+   "operationId": "add_api_auth_passkeys_post",
+   "summary": "Finish adding a passkey: the browser's answer"
+  },
+  "POST /api/auth/passkeys/begin": {
+   "operationId": "begin_api_auth_passkeys_begin_post",
+   "summary": "Start adding a passkey; the password here or with the answer"
+  },
+  "POST /api/auth/passkeys/confirm/begin": {
+   "operationId": "confirm_begin_api_auth_passkeys_confirm_begin_post",
+   "summary": "A challenge for one of the own passkeys, to confirm an act"
+  },
+  "POST /api/auth/passkeys/{uid}/remove": {
+   "operationId": "remove_api_auth_passkeys__uid__remove_post",
+   "summary": "Remove an own passkey; needs the password"
+  },
+  "POST /api/auth/setup/codes": {
+   "operationId": "setup_codes_api_auth_setup_codes_post",
+   "summary": "New recovery codes while they wait to be confirmed (a reload lost them)"
+  },
+  "POST /api/auth/setup/done": {
+   "operationId": "setup_done_api_auth_setup_done_post",
+   "summary": "The recovery codes are kept: the session that set up the second factor becomes a full one"
+  },
+  "POST /api/auth/totp/begin": {
+   "operationId": "begin_api_auth_totp_begin_post",
+   "summary": "Start enrolling an authenticator app; the seed is shown once"
+  },
+  "POST /api/auth/totp/confirm": {
+   "operationId": "confirm_api_auth_totp_confirm_post",
+   "summary": "Finish enrolling: a code from the app (and the password, later on)"
+  },
+  "POST /api/auth/totp/disable": {
+   "operationId": "disable_api_auth_totp_disable_post",
+   "summary": "Turn the code from the app off; needs the password"
+  },
+  "POST /api/auth/totp/recovery": {
+   "operationId": "new_recovery_codes_api_auth_totp_recovery_post",
+   "summary": "New recovery codes; the old ones stop working"
+  },
+  "POST /api/backups": {
+   "operationId": "create_api_backups_post",
+   "summary": "Create"
+  },
+  "POST /api/backups/upload": {
+   "operationId": "upload_api_backups_upload_post",
+   "summary": "Bring in an archive from elsewhere (the body is the ZIP); needs the password again"
+  },
+  "POST /api/backups/{name}/check": {
+   "operationId": "check_api_backups__name__check_post",
+   "summary": "Check"
+  },
+  "POST /api/backups/{name}/download": {
+   "operationId": "download_api_backups__name__download_post",
+   "summary": "The archive itself, to keep a copy elsewhere; needs the password again"
+  },
+  "POST /api/backups/{name}/restore": {
+   "operationId": "restore_api_backups__name__restore_post",
+   "summary": "Restore"
+  },
+  "POST /api/book": {
+   "operationId": "start_api_book_post",
+   "summary": "Start setting the book of a year; it is made in the background"
+  },
+  "POST /api/capsules": {
+   "operationId": "create_api_capsules_post",
+   "summary": "Close a new time capsule"
+  },
+  "POST /api/capsules/photos": {
+   "operationId": "upload_api_capsules_photos_post",
+   "summary": "A photo for a time capsule not closed yet (the picture itself as the body)"
+  },
+  "POST /api/capsules/{capsule_id}/read": {
+   "operationId": "read_api_capsules__capsule_id__read_post",
+   "summary": "Mark a time capsule for me as read"
+  },
+  "POST /api/days/{date}/lock": {
+   "operationId": "lock_day_api_days__date__lock_post",
+   "summary": "Lock a written day for good: it can never be changed or deleted again"
+  },
+  "POST /api/days/{date}/short": {
+   "operationId": "short_api_days__date__short_post",
+   "summary": "Today's page out of one sentence and the first value: the short entry"
+  },
+  "POST /api/email/{token}": {
+   "operationId": "confirm_email_link_api_email__token__post",
+   "summary": "Confirm a new address with the link sent there (no sign-in needed)"
+  },
+  "POST /api/immich/photos/{asset}": {
+   "operationId": "take_api_immich_photos__asset__post",
+   "summary": "Take a photo of the own Immich for a day: it is copied now"
+  },
+  "POST /api/immich/probe": {
+   "operationId": "probe_api_immich_probe_post",
+   "summary": "Whether the own Immich answers: its version and the photos of today"
+  },
+  "POST /api/immich/search": {
+   "operationId": "search_api_immich_search_post",
+   "summary": "Search the own Immich for a word; the word travels in the body"
+  },
+  "POST /api/invite/{token}": {
+   "operationId": "accept_api_invite__token__post",
+   "summary": "Accept an invitation with a new account"
+  },
+  "POST /api/invites": {
+   "operationId": "invite_api_invites_post",
+   "summary": "Invite somebody into nexdiary; the link is shown once (operator)"
+  },
+  "POST /api/journal": {
+   "operationId": "journal_page_api_journal_post",
+   "summary": "The own days page by page, newest first, for the journal"
+  },
+  "POST /api/me/email/resend": {
+   "operationId": "resend_email_link_api_me_email_resend_post",
+   "summary": "Send the link for the address that waits once more"
+  },
+  "POST /api/me/password-reset-notice/seen": {
+   "operationId": "password_reset_notice_seen_api_me_password_reset_notice_seen_post",
+   "summary": "The notice that the password was set through the operator's link is read"
+  },
+  "POST /api/me/whats-new/seen": {
+   "operationId": "whats_new_seen_api_me_whats_new_seen_post",
+   "summary": "\"What's new\" of the running version is read or put away"
+  },
+  "POST /api/notes": {
+   "operationId": "add_note_api_notes_post",
+   "summary": "Keep a note; the same id twice keeps one"
+  },
+  "POST /api/notes/{note_id}/move": {
+   "operationId": "move_note_api_notes__note_id__move_post",
+   "summary": "Move a note to the day before or the day after its own"
+  },
+  "POST /api/oidc/admin/providers": {
+   "operationId": "add_provider_api_oidc_admin_providers_post",
+   "summary": "Add a provider; the issuer is checked by discovery"
+  },
+  "POST /api/oidc/authentik/address": {
+   "operationId": "authentik_save_address_api_oidc_authentik_address_post",
+   "summary": "Save the public address, asking first when it changes what authentik knows"
+  },
+  "POST /api/oidc/authentik/setup": {
+   "operationId": "authentik_setup_api_oidc_authentik_setup_post",
+   "summary": "Set up provider and application in authentik with a one-time token"
+  },
+  "POST /api/oidc/me/address": {
+   "operationId": "take_offered_address_api_oidc_me_address_post",
+   "summary": "Take the address a provider knows the own account by"
+  },
+  "POST /api/oidc/{slug}/link": {
+   "operationId": "link_start_api_oidc__slug__link_post",
+   "summary": "Start linking the own account to a provider; needs the password"
+  },
+  "POST /api/photos": {
+   "operationId": "upload_api_photos_post",
+   "summary": "Keep a photo of a day (the picture itself as the body)"
+  },
+  "POST /api/photos/delete": {
+   "operationId": "delete_many_api_photos_delete_post",
+   "summary": "Delete several own photos; a locked day keeps its own"
+  },
+  "POST /api/prompts/another": {
+   "operationId": "another_api_prompts_another_post",
+   "summary": "Another question of the day, kept for the rest of the day"
+  },
+  "POST /api/prompts/own": {
+   "operationId": "add_own_api_prompts_own_post",
+   "summary": "Add an own question"
+  },
+  "POST /api/push/devices": {
+   "operationId": "add_api_push_devices_post",
+   "summary": "Sign this browser up for reminders; the same browser twice stays one"
+  },
+  "POST /api/push/devices/lookup": {
+   "operationId": "lookup_api_push_devices_lookup_post",
+   "summary": "Whether this browser is signed up: the id of the own device, or none"
+  },
+  "POST /api/push/test": {
+   "operationId": "probe_api_push_test_post",
+   "summary": "A probe to every own device: the reminder as it would come now"
+  },
+  "POST /api/reset/{token}": {
+   "operationId": "reset_password_api_reset__token__post",
+   "summary": "Set the new password; every browser session ends"
+  },
+  "POST /api/review/{kind}/summary": {
+   "operationId": "summary_api_review__kind__summary_post",
+   "summary": "The period in a few sentences, by the AI, from the own pages"
+  },
+  "POST /api/search": {
+   "operationId": "search_api_search_post",
+   "summary": "Search the own titles, texts, tags and notes"
+  },
+  "POST /api/settings/ai/models": {
+   "operationId": "models_api_settings_ai_models_post",
+   "summary": "The models a service offers, with the address typed or stored"
+  },
+  "POST /api/settings/ai/probe": {
+   "operationId": "probe_api_settings_ai_probe_post",
+   "summary": "One tiny question to the stored service, with nothing of a diary in it"
+  },
+  "POST /api/settings/mail-test": {
+   "operationId": "mail_test_api_settings_mail_test_post",
+   "summary": "Send a test mail through the configured server"
+  },
+  "POST /api/settings/master-key": {
+   "operationId": "master_key_api_settings_master_key_post",
+   "summary": "Save the master key: the password and the second factor once more"
+  },
+  "POST /api/settings/push/renew": {
+   "operationId": "renew_api_settings_push_renew_post",
+   "summary": "A new key pair; every device has to sign up again"
+  },
+  "POST /api/setup": {
+   "operationId": "setup_api_setup_post",
+   "summary": "Create the operator account"
+  },
+  "POST /api/shared/{owner}/{date}/seen": {
+   "operationId": "shared_seen_api_shared__owner___date__seen_post",
+   "summary": "Mark a day shared with me as opened"
+  },
+  "POST /api/values": {
+   "operationId": "add_value_api_values_post",
+   "summary": "Add a value of one's own"
+  },
+  "PUT /api/about/updates": {
+   "operationId": "switch_api_about_updates_put",
+   "summary": "Switch the daily check"
+  },
+  "PUT /api/accounts/{account_id}/display-name": {
+   "operationId": "rename_display_api_accounts__account_id__display_name_put",
+   "summary": "Give an account another display name (operator)"
+  },
+  "PUT /api/accounts/{account_id}/name": {
+   "operationId": "rename_account_api_accounts__account_id__name_put",
+   "summary": "Give an account another username (operator)"
+  },
+  "PUT /api/accounts/{account_id}/permissions": {
+   "operationId": "set_permissions_api_accounts__account_id__permissions_put",
+   "summary": "Allow an account the AI and Immich, or take them away"
+  },
+  "PUT /api/accounts/{account_id}/role": {
+   "operationId": "set_role_api_accounts__account_id__role_put",
+   "summary": "Make an account operator or member"
+  },
+  "PUT /api/admin/attachments": {
+   "operationId": "admin_save_api_admin_attachments_put",
+   "summary": "Change the operator's settings for attachments; only the fields sent"
+  },
+  "PUT /api/auth/avatar": {
+   "operationId": "set_avatar_api_auth_avatar_put",
+   "summary": "Set the own profile picture (the picture itself as the body)"
+  },
+  "PUT /api/auth/password": {
+   "operationId": "change_password_api_auth_password_put",
+   "summary": "Change the own password"
+  },
+  "PUT /api/capsules/{capsule_id}": {
+   "operationId": "change_api_capsules__capsule_id__put",
+   "summary": "Change a time capsule I sent to others, before it opened"
+  },
+  "PUT /api/days/{date}": {
+   "operationId": "put_day_api_days__date__put",
+   "summary": "Make or change the page of a day; only the fields sent change"
+  },
+  "PUT /api/days/{date}/draft": {
+   "operationId": "put_draft_api_days__date__draft_put",
+   "summary": "Keep what is being written, while it is written"
+  },
+  "PUT /api/days/{date}/shares": {
+   "operationId": "share_day_api_days__date__shares_put",
+   "summary": "Share an own day with exactly these people"
+  },
+  "PUT /api/days/{date}/values": {
+   "operationId": "put_values_of_day_api_days__date__values_put",
+   "summary": "Rate values of a day; null takes a rating back"
+  },
+  "PUT /api/family/answer": {
+   "operationId": "put_answer_api_family_answer_put",
+   "summary": "Answer the family question of today; an answer is final"
+  },
+  "PUT /api/immich": {
+   "operationId": "save_api_immich_put",
+   "summary": "Connect the own Immich, or change the link; only the fields sent change"
+  },
+  "PUT /api/locales/{code}": {
+   "operationId": "upload_locale_api_locales__code__put",
+   "summary": "Add or replace a language (operator)"
+  },
+  "PUT /api/logs/level": {
+   "operationId": "set_level_api_logs_level_put",
+   "summary": "Change the level, effective at once"
+  },
+  "PUT /api/me/autowrite": {
+   "operationId": "set_autowrite_api_me_autowrite_put",
+   "summary": "Have yesterday written up in the morning; only the values sent change"
+  },
+  "PUT /api/me/language": {
+   "operationId": "set_language_api_me_language_put",
+   "summary": "The language of the own account; empty follows the browser"
+  },
+  "PUT /api/me/new-sign-in-mail": {
+   "operationId": "set_new_sign_in_mail_api_me_new_sign_in_mail_put",
+   "summary": "A notice when a browser signs in for the first time: on or off"
+  },
+  "PUT /api/me/preferences": {
+   "operationId": "set_preferences_api_me_preferences_put",
+   "summary": "The own profile choices; only the values sent change"
+  },
+  "PUT /api/me/profile": {
+   "operationId": "set_profile_api_me_profile_put",
+   "summary": "The own display name, username and address; one Save for all"
+  },
+  "PUT /api/me/reminder": {
+   "operationId": "set_reminder_api_me_reminder_put",
+   "summary": "When and how to be reminded; only the values sent change"
+  },
+  "PUT /api/night": {
+   "operationId": "put_night_api_night_put",
+   "summary": "Say which day the notes written after midnight belong to, for the rest of the night"
+  },
+  "PUT /api/notes/{note_id}": {
+   "operationId": "change_note_api_notes__note_id__put",
+   "summary": "Change the text of a note"
+  },
+  "PUT /api/oidc/admin/providers/order": {
+   "operationId": "order_providers_api_oidc_admin_providers_order_put",
+   "summary": "Put the providers in this order (the drag handle)"
+  },
+  "PUT /api/oidc/admin/providers/{provider_id}": {
+   "operationId": "save_provider_api_oidc_admin_providers__provider_id__put",
+   "summary": "Save a provider; another issuer drops its links"
+  },
+  "PUT /api/prompts": {
+   "operationId": "switch_api_prompts_put",
+   "summary": "Questions on or off"
+  },
+  "PUT /api/prompts/sets/{set_id}": {
+   "operationId": "switch_set_api_prompts_sets__set_id__put",
+   "summary": "One group of questions on or off"
+  },
+  "PUT /api/push/devices/{device_id}": {
+   "operationId": "rename_api_push_devices__device_id__put",
+   "summary": "Give an own device another name"
+  },
+  "PUT /api/settings": {
+   "operationId": "save_api_settings_put",
+   "summary": "Save"
+  },
+  "PUT /api/settings/ai": {
+   "operationId": "save_api_settings_ai_put",
+   "summary": "Choose the AI service of the server; only the fields sent change"
+  },
+  "PUT /api/settings/immich": {
+   "operationId": "operator_save_api_settings_immich_put",
+   "summary": "Open or close Immich, and the hosts it may be reached on"
+  },
+  "PUT /api/settings/push": {
+   "operationId": "operator_save_api_settings_push_put",
+   "summary": "Who the push services may contact, and push services beyond the known ones"
+  },
+  "PUT /api/shared/{owner}/{date}/heart": {
+   "operationId": "heart_api_shared__owner___date__heart_put",
+   "summary": "Send a heart for a day shared with me"
+  },
+  "PUT /api/templates": {
+   "operationId": "save_api_templates_put",
+   "summary": "Replace the templates and the default, onto the revision that was read"
+  },
+  "PUT /api/values/order": {
+   "operationId": "order_values_api_values_order_put",
+   "summary": "Put the own values in an order; every value once"
+  },
+  "PUT /api/values/{value_id}": {
+   "operationId": "change_value_api_values__value_id__put",
+   "summary": "Change a value: name, ends, hint, asked or not"
+  }
+ },
+ "schemas": [
+  "AcceptIn",
+  "AddIn",
+  "AddressIn",
+  "AdminIn",
+  "AiSettingsIn",
+  "AnyTokenOut",
+  "BeginIn",
+  "BookIn",
+  "CapsuleChangeIn",
+  "CapsuleIn",
+  "CodeIn",
+  "CoverCropIn",
+  "CreateIn",
+  "DayIn",
+  "DeleteIn",
+  "DeviceIn",
+  "DisplayNameIn",
+  "DownloadIn",
+  "DraftIn",
+  "FollowupsIn",
+  "ForgotIn",
+  "FormulateIn",
+  "HTTPValidationError",
+  "InviteIn",
+  "JournalIn",
+  "LanguageIn",
+  "LocaleEntry",
+  "LogEntry",
+  "LogMode",
+  "LogModeChange",
+  "LoginIn",
+  "LookupIn",
+  "MadeOut",
+  "MasterKeyIn",
+  "ModelsIn",
+  "NewPasswordIn",
+  "NightIn",
+  "NoteChangeIn",
+  "NoteIn",
+  "NoteMoveIn",
+  "OnIn",
+  "OperatorConfirmIn",
+  "OwnIn",
+  "PasswordChangeIn",
+  "PermissionsIn",
+  "ProfileIn",
+  "ProviderIn",
+  "ResetIn",
+  "RoleIn",
+  "SectionIn",
+  "SettingsIn",
+  "SettingsOut",
+  "ShareIn",
+  "ShortIn",
+  "SummaryIn",
+  "SwitchIn",
+  "TakeAddressIn",
+  "TakeIn",
+  "TemplateIn",
+  "TemplatesIn",
+  "TestMailIn",
+  "TokenIn",
+  "TokenOut",
+  "TokensOut",
+  "UpdateSwitchIn",
+  "UpdatesOut",
+  "ValidationError",
+  "ValueChangeIn",
+  "ValueIn",
+  "ValuesOfDayIn",
+  "app__routers__attachments__LinkIn",
+  "app__routers__auth__NameIn",
+  "app__routers__auth__SetupIn",
+  "app__routers__backups__PasswordIn",
+  "app__routers__diary__OrderIn",
+  "app__routers__diary__SearchIn",
+  "app__routers__family__AnswerIn",
+  "app__routers__immich__LinkIn",
+  "app__routers__immich__OperatorIn",
+  "app__routers__immich__SearchIn",
+  "app__routers__oidc__OrderIn",
+  "app__routers__oidc__PasswordIn",
+  "app__routers__oidc__SetupIn",
+  "app__routers__passkeys__AnswerIn",
+  "app__routers__passkeys__PasswordIn",
+  "app__routers__push__ConfirmIn",
+  "app__routers__push__NameIn",
+  "app__routers__push__OperatorIn",
+  "app__routers__resets__LinkIn",
+  "app__routers__totp__ConfirmIn",
+  "app__routers__totp__PasswordIn"
+ ],
+ "source": "nexdiary on the branch konten (0.12.0 with the account modules), app.openapi()"
+}
