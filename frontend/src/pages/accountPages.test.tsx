@@ -129,7 +129,9 @@ describe('the setup', () => {
     await show(<SetupPage />, '/setup')
     expect(box.querySelector('h1')!.textContent).toBe('nexdiary einrichten')
     const labels = [...box.querySelectorAll('label')].map((label) => label.textContent)
-    expect(labels).toEqual(['Einrichtungscode', 'Anzeigename', 'Benutzername', 'E-Mail', 'Passwort', 'Passwort wiederholen'])
+    expect(labels).toEqual(['Einrichtungscode', 'Anzeigename', 'Benutzername', 'E-Mail', 'Passwort', 'Passwort wiederholen', 'Nach neuen Versionen sehen'])
+    // updates U1: the box is ticked by default.
+    expect(box.querySelector<HTMLInputElement>('[data-testid="setup-update-check"] input, input[data-testid="setup-update-check"]')!.checked).toBe(true)
     await type(field('Einrichtungscode', box), 'code-1')
     await type(field('Anzeigename', box), 'Jule Müller')
     expect(field('Benutzername', box)!.value).toBe('jule-mueller')
@@ -139,9 +141,25 @@ describe('the setup', () => {
     await submit(box.querySelector('form'))
     expect(calls.find((call) => call.url === '/api/setup' && call.method === 'POST')!.body).toEqual({
       display_name: 'Jule Müller', name: 'jule-mueller', email: 'jule@example.com', password: 'a long enough password',
-      password_confirm: 'a long enough password', code: 'code-1', language: 'de',
+      password_confirm: 'a long enough password', code: 'code-1', language: 'de', update_check: true,
     })
     expect(auth.setMe).toHaveBeenCalledWith(me)
+  })
+
+  it('sends the box "Nach neuen Versionen sehen" unticked when it is (updates U1)', async () => {
+    auth.status = 'setup'
+    answers['GET /api/setup'] = { needs_setup: true, code_required: true, signed_in: false, version: '0.12.0', min_password: 12 }
+    answers['POST /api/setup'] = me
+    await show(<SetupPage />, '/setup')
+    await type(field('Einrichtungscode', box), 'code-1')
+    await type(field('Anzeigename', box), 'Jule Müller')
+    await type(field('Passwort', box), 'a long enough password')
+    await type(field('Passwort wiederholen', box), 'a long enough password')
+    const tick = box.querySelector<HTMLInputElement>('[data-testid="setup-update-check"] input, input[data-testid="setup-update-check"]')!
+    await act(async () => tick.click())
+    expect(tick.checked).toBe(false)
+    await submit(box.querySelector('form'))
+    expect(calls.find((call) => call.url === '/api/setup' && call.method === 'POST')!.body).toMatchObject({ update_check: false })
   })
 })
 

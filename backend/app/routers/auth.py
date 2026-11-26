@@ -73,6 +73,7 @@ from ..services import (
     reminders,
     settings_service,
     totp,
+    updates,
 )
 from ..services.accounts import AccountError
 from ..services.konten_store import KontenStore, offered
@@ -107,6 +108,9 @@ class SetupIn(BaseModel):
     language: str = Field(default="", max_length=16)
     #: The setup code from the server's log (or NEXDIARY_SETUP_TOKEN).
     code: str = Field(default="", max_length=200)
+    #: "Nach neuen Versionen sehen" (updates U1), ticked on the page; left out (a page of 0.12.0), nothing is stored
+    #: and the daily check stays on as before.
+    update_check: bool | None = None
 
 
 class LoginIn(BaseModel):
@@ -426,6 +430,9 @@ def setup(payload: SetupIn, request: Request, response: Response, db: DbSession)
         raise fail(exc) from exc
     account = db.get(AccountRow, int(done.account.id))
     assert account is not None
+    if payload.update_check is not None:
+        # Stored only while nothing is (an installation from before keeps its value).
+        updates.at_setup(payload.update_check)
     return sign_in(db, request, response, account)
 
 

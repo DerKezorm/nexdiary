@@ -318,7 +318,7 @@ export type Readiness = { points: { key: string; state: 'ok' | 'warn' | 'bad'; v
 
 export const authApi = {
   setupState: () => api<SetupState>('/api/setup'),
-  setup: (body: { display_name: string; name: string; email: string; password: string; password_confirm: string; code: string; language: string }) =>
+  setup: (body: { display_name: string; name: string; email: string; password: string; password_confirm: string; code: string; language: string; update_check?: boolean }) =>
     api<Me>('/api/setup', { method: 'POST', body }),
   methods: () => api<Methods>('/api/auth/methods'),
   login: (name: string, password: string, remember = true) => api<Me | SecondFactorWaiting>('/api/auth/login', { method: 'POST', body: { name, password, remember } }),

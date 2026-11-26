@@ -693,7 +693,8 @@
       "off": "Das tägliche Nachsehen ist aus.",
       "toRelease": "Was neu ist",
       "checkedAt": "zuletzt nachgesehen {{when}}",
-      "whatGoesOut": "Hinaus geht nur die Frage: eine Anfrage an api.github.com nach der neuesten Veröffentlichung von nexdiary, ohne Namen, Einträge oder Einstellungen. Es ist der einzige Ruf, den nexdiary von sich aus macht."
+      "othersPush": "die Mitteilungsdienste der Browser für Erinnerungen",
+      "othersAutowrite": "den KI-Dienst für „Automatisch ausformulieren“, wo es jemand eingeschaltet hat"
     }
   },
   "me": {

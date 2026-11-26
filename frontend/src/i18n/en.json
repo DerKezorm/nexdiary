@@ -693,7 +693,8 @@
       "off": "The daily check is off.",
       "toRelease": "What is new",
       "checkedAt": "last checked {{when}}",
-      "whatGoesOut": "Only the question goes out: a request to api.github.com for the newest release of nexdiary, with no names, entries or settings. It is the only call nexdiary makes on its own."
+      "othersPush": "the browsers' push services for reminders",
+      "othersAutowrite": "the AI service for “Write up automatically”, where somebody switched it on"
     }
   },
   "me": {

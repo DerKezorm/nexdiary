@@ -4,21 +4,17 @@
  * settings (`/settings/about`, last in the navigation, for every account); the old addresses `/ueber` and
  * `/einstellungen/ueber` lead there.
  *
- * The switch for the daily check stands here, where its answer shows, and the page says what goes out: the question
- * to GitHub is the one call nexdiary makes by itself. Every account sees the answer; switching and asking now belong
- * to the operator.
+ * The card "Aktualisierungen" comes from the shared module updates (`vendor/nexupdates`, plan "Update-Prüfung"): only
+ * an operator sees it, switches the daily check and asks now; a member sees the own version and nothing of the check
+ * (U15). The card says what goes out: the question to GitHub, and what else nexdiary calls by itself.
  */
-import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api, ApiError } from '../api/client'
-import { errorText } from '../lib/errors'
+import { tabId } from '../api/client'
 import { useWhatsNew } from '../lib/whatsNew'
 import { useAuth } from '../state/auth'
 import { AboutPage, Notice, type BuiltWith } from '../vendor/nexui'
-
-type About = { version: string; license: string; repo_url: string; releases_url: string; project_url: string }
-type Updates = { update_check: boolean; checked: boolean; latest: string | null; newer: boolean; checked_at: string | null; release_url: string | null }
+import { useUpdates, useUpdatesTexts, whatGoesOut, type Fetcher } from '../vendor/nexupdates/updates'
 
 const PARTS: BuiltWith[] = [
   { name: 'FastAPI', url: 'https://fastapi.tiangolo.com', licence: 'MIT' },
@@ -36,47 +32,26 @@ const PARTS: BuiltWith[] = [
 
 const FONTS = ['Fraunces', 'Lora', 'Nunito']
 
-function sentence(error: unknown): string {
-  return errorText(error instanceof ApiError ? error.code : 'internal_error')
+/** nexdiary's way to the server for the module: its cookies and the name of its tab (changes are refused without). */
+const updatesFetch: Fetcher = (path, init) => {
+  const headers = new Headers(init.headers)
+  headers.set('X-Nexdiary-Client', tabId())
+  return fetch(path, { credentials: 'same-origin', ...init, headers })
 }
 
 export function AboutArea() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
-  const [about, setAbout] = useState<About | null>(null)
-  const [updates, setUpdates] = useState<Updates | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
   const { entry } = useWhatsNew(me?.version, i18n.language)
-
-  const load = useCallback(() => {
-    api<About>('/api/about').then(setAbout, (error: unknown) => setProblem(sentence(error)))
-    // The answer is a side matter: when it does not come, the page simply shows none.
-    api<Updates>('/api/about/updates').then(setUpdates, () => setUpdates(null))
-  }, [])
-  useEffect(load, [load])
-
-  async function checkNow() {
-    setBusy(true)
-    try {
-      setUpdates(await api<Updates>('/api/about/updates/check', { method: 'POST' }))
-      setProblem(null)
-    } catch (error) {
-      setProblem(sentence(error))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function switchCheck(on: boolean) {
-    if (updates) setUpdates({ ...updates, update_check: on })
-    try {
-      setUpdates(await api<Updates>('/api/about/updates', { method: 'PUT', body: { update_check: on } }))
-    } catch (error) {
-      setProblem(sentence(error))
-      load()
-    }
-  }
+  const texts = useUpdatesTexts(i18n.language)
+  const { about, updates, showUpdates, onDaily, onCheck, checking, problem } = useUpdates({
+    fetcher: updatesFetch,
+    base: '/api/about',
+    operator: me?.role === 'operator',
+    language: i18n.language,
+    when: (iso) => new Date(iso).toLocaleString(i18n.language, { dateStyle: 'long', timeStyle: 'short' }),
+  })
+  const others = [t('about.updates.othersPush'), t('about.updates.othersAutowrite')]
 
   if (!about) return problem ? <Notice tone="danger">{problem}</Notice> : null
   return (
@@ -90,22 +65,12 @@ export function AboutArea() {
       releases={about.releases_url}
       project={about.project_url || null}
       whatsNew={entry}
-      updates={
-        updates
-          ? {
-              checkDaily: updates.update_check,
-              checked: updates.checked,
-              latest: updates.latest,
-              newer: updates.newer,
-              checkedAt: updates.checked_at ? new Date(updates.checked_at).toLocaleString(i18n.language, { dateStyle: 'long', timeStyle: 'short' }) : null,
-              releaseUrl: updates.release_url,
-            }
-          : null
-      }
+      updates={updates}
+      showUpdates={showUpdates}
       operator={me?.role === 'operator'}
-      onDaily={(on) => void switchCheck(on)}
-      onCheck={() => void checkNow()}
-      checking={busy}
+      onDaily={onDaily}
+      onCheck={onCheck}
+      checking={checking}
       builtWith={PARTS}
       builtWithMore={
         <div data-testid="about-fonts">
@@ -115,7 +80,7 @@ export function AboutArea() {
         </div>
       }
       problem={problem}
-      texts={{ updatesWhatGoesOut: t('about.updates.whatGoesOut') }}
+      texts={{ updatesWhatGoesOut: whatGoesOut(texts, 'nexdiary', undefined, others) }}
     />
   )
 }

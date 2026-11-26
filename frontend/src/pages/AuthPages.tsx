@@ -47,6 +47,7 @@ import {
   type ButtonName,
 } from '../vendor/nexkonten/konten'
 import { AuthCard, Button, Checkbox, Field, Notice, OrLine, TextLink } from '../vendor/nexui'
+import { UpdateSetupRow } from '../vendor/nexupdates/UpdateSetupRow'
 
 export function AuthFrame({ title, text, children, wide = false }: { title: string; text?: string; children: ReactNode; wide?: boolean }) {
   return (
@@ -183,6 +184,8 @@ export function SetupPage() {
   const [password, setPassword] = useState('')
   const again = usePasswordConfirm(password)
   const [code, setCode] = useState('')
+  // "Nach neuen Versionen sehen", ticked by default (updates U1).
+  const [updateCheck, setUpdateCheck] = useState(true)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Trouble>(null)
   useEffect(() => {
@@ -213,6 +216,7 @@ export function SetupPage() {
                 code: code.trim(),
                 // The language comes from the browser silently and is changed in the profile (konten: no field).
                 language: i18n.language,
+                update_check: updateCheck,
               }),
             )
           } catch (error) {
@@ -236,6 +240,7 @@ export function SetupPage() {
             {t(note)}
           </p>
         ))}
+        <UpdateSetupRow app="nexdiary" checked={updateCheck} onChange={setUpdateCheck} language={i18n.language} />
         <Primary name="setupSubmit" busy={busy}>
           {t('auth.setup.submit')}
         </Primary>
