@@ -224,6 +224,21 @@ describe('the devices', () => {
     expect(box.textContent).toContain('Firefox unter Windows ist abgemeldet.')
   })
 
+  it('always lists the browsers with notifications, each with a small danger "Entfernen" (E59, as nexnotes)', async () => {
+    browserPush()
+    devices = []
+    await show(<NotificationsArea me={me} />)
+    const list = () => box.querySelector('[data-testid="notify-browsers"]')
+    expect(list()!.textContent).toContain('Browser mit Mitteilungen')
+    expect(list()!.textContent).toContain('Noch kein Browser.')
+    act(() => root.unmount())
+    box.remove()
+    devices = [PHONE]
+    await show(<NotificationsArea me={me} />)
+    const remove = list()!.querySelector<HTMLButtonElement>(`[data-testid="notify-remove-${PHONE.id}"]`)!
+    expect([remove.dataset.kind, remove.dataset.size, remove.dataset.icon, remove.textContent]).toEqual(['danger', 'sm', 'Trash2', 'Entfernen'])
+  })
+
   it('says what the probe reached', async () => {
     browserPush()
     await show(<NotificationsArea me={me} />)

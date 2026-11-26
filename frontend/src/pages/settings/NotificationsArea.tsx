@@ -160,7 +160,7 @@ function WaysCard({ me }: { me: Me }) {
             }
           : undefined
       }
-      browsers={listed.length > 0 ? { items, onRemove: (id) => { const device = byId.get(id); if (device) remove(device) }, busy: action.busy } : undefined}
+      browsers={devices ? { items, onRemove: (id) => { const device = byId.get(id); if (device) remove(device) }, busy: action.busy } : undefined}
     >
       {naming && (
         <form
