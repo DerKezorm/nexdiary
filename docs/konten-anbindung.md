@@ -97,6 +97,15 @@ nach dem Verknüpfen nach `/settings/security` (`oidc_store.ACCOUNT_PAGE`).
 „angleichen“ der Galerie umgesetzt bis auf „Passkey hinzufügen“ ohne öffentliche Adresse (Grund und Frage in
 `einst-fragen/nexdiary.md`, Frage 16).
 
+**Eigene Sprachen aus dem Modul sprachen 1.0.0 (E51):** `services/locales.py` = `configure(AppConfig(app_name=
+"nexdiary", folder=<NEXDIARY_LOCALES_DIR, sonst <daten>/locales>, built_in={"de", "en"}))` plus `from
+..vendor.nexsprachen import *`; `routers/locales.py` = `nexsprachen.api.router(operator=require_operator,
+error=<nexdiarys Form>)` unter `/api/locales` (Wege und Antworten von 0.12.0, die Liste nennt die eingebauten Sprachen
+vorn mit `built_in`, `own`); Profilsprache und Sprache der Seite über `nexsprachen.known`. Seite: `LanguagesCard` des
+Moduls (`pages/settings/LanguagesArea.tsx`, Vorlage aus nexdiarys englischen Texten), i18n über `ownLanguages`
+(`i18n/index.ts`: `own`, `BUILT_IN`, `languageOptions`); die alte Karte und ihre Wörter sind weg. Vertragstests
+`tests/nexsprachen` (Adapter `nexsprachen_adapter.py`), `test_locales.py` auf die Liste mit `own` umgestellt.
+
 **Passkeys aus dem Modul (1ce1a8f, E49):** `GET /api/auth/me` sagt `passkeys_can_add` (`passkeys.can_add` des Moduls seit
 c0b07ab, auch hinter `services/passkeys.available` und `/api/auth/methods`), der Kasten „Passkeys“ zeigt `PasskeyAddition`; „Was ist neu“
 zeigt in jedem Eintrag auf den heutigen Ort; der Satz unter Grenzen nennt „Server › Konten › Verwalten“.
