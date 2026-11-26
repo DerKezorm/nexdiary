@@ -294,6 +294,12 @@ def test_programs_need_no_tab_and_the_consent_does(diary: Diary) -> None:
         registered = program.post("/api/oauth/register", json={"client_name": "Probe",
                                                                "redirect_uris": ["http://127.0.0.1:1/cb"]})
         assert registered.status_code == 201, registered.text
+        # The token and revoke endpoints answer a program without a tab (OAuth's own refusal, never 400 of the guard).
+        for path in ("/api/oauth/token", "/api/oauth/revoke"):
+            answer = program.post(path, data={"grant_type": "refresh_token", "refresh_token": "nope", "token": "nope",
+                                              "client_id": registered.json()["client_id"]})
+            assert answer.status_code != 400 or answer.json().get("error"), (path, answer.text)
+            assert "client_required" not in answer.text, path
         from .conftest import sign_in
 
         with SessionLocal() as db:
@@ -303,6 +309,9 @@ def test_programs_need_no_tab_and_the_consent_does(diary: Diary) -> None:
         program.headers.pop("X-Nexdiary-Client", None)
         refused = program.post("/api/oauth/authorize", json={"client_id": registered.json()["client_id"]})
         assert refused.status_code == 400 and refused.json()["detail"]["code"] == "client_required"
+        # Another changing way of the pages stays behind the guard without a tab.
+        assert program.put("/api/connections/interfaces", json={"mcp": False}).json()["detail"]["code"] == \
+            "client_required"
 
 
 def test_mcp_is_off_on_a_new_installation_and_answers_404(client: TestClient, operator: Account) -> None:

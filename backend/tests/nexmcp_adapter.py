@@ -61,7 +61,12 @@ class Adapter(StandardAdapter):
 
         if role not in self._clients:
             if role == "anonymous":
-                self._clients[role] = new_client()
+                # A program: no tab of nexdiary's pages (the guard lets only the routes of programs through without).
+                from fastapi.testclient import TestClient
+
+                from app.main import app
+
+                self._clients[role] = TestClient(app, base_url="http://testserver")
             else:
                 with SessionLocal() as db:
                     row = db.get(Account, self.ids[role])
