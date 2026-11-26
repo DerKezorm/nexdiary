@@ -206,7 +206,8 @@ def main() -> int:
             page = operator.new_page()
             errors: list[str] = []
             page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
-            page.goto(app_url + "/einstellungen/anmeldung")
+            page.goto(app_url + "/einstellungen/anmeldung")  # the address of before leads to /settings/sign-in
+            page.wait_for_url(app_url + "/settings/sign-in", timeout=20000)
             expect(page.get_by_role("heading", name="Anmeldeanbieter")).to_be_visible(timeout=20000)
             expect(page.get_by_text("Noch kein Anbieter.")).to_be_visible(timeout=15000)
             check(True, "an empty list says so")
@@ -217,12 +218,12 @@ def main() -> int:
             dialog.get_by_label("Aussteller (Issuer)").fill(provider.issuer)
             dialog.get_by_label("Client-ID").fill(CLIENT_ID)
             dialog.get_by_label("Client-Geheimnis").fill(client_secret)
-            dialog.get_by_role("switch", name="Neue Personen bekommen ein Konto").click()
+            dialog.get_by_role("checkbox", name="Neue Personen bekommen ein Konto").click()
             dialog.get_by_role("button", name="Speichern").click()
             listed = page.get_by_test_id("provider-list")
             expect(listed).to_contain_text("E2E Login", timeout=15000)
             check(listed.inner_text().count("aktiv") == 1, "the new entry is listed, on")
-            page.get_by_role("button", name="Bearbeiten: E2E Login").click()
+            listed.get_by_role("button", name="Bearbeiten", exact=True).click()  # oidc 1.2.0: one row, plain names
             page.get_by_role("dialog").get_by_label("Name auf dem Knopf").fill("E2E Anbieter")
             page.get_by_role("dialog").get_by_role("button", name="Speichern").click()
             expect(listed).to_contain_text("E2E Anbieter", timeout=15000)
@@ -241,7 +242,7 @@ def main() -> int:
 
             # --- 34 continued: remove with the question, the authentik card's steps ---------------------------
             page.reload()
-            page.get_by_role("button", name="Entfernen: E2E Anbieter").click()
+            page.get_by_test_id("provider-list").get_by_role("button", name="Entfernen", exact=True).click()
             question = page.get_by_role("dialog")
             expect(question).to_contain_text("1 Konto verliert die Verknüpfung", timeout=15000)
             question.get_by_role("button", name="Entfernen").click()

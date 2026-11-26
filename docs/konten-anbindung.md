@@ -77,7 +77,13 @@ rot); Adapter `nexlog_adapter.py`, `nexsicherung_adapter.py`, `nexschluessel_ada
 um `age_deletion`, `provider_active`, `readiness`, `nexpost_adapter.py` um `account`, `client`. Angepasst ohne
 Abschwächen: `test_totp.py`, `test_hardening_auth.py` (Schlüsselwege beim geschuldeten Faktor, siehe oben).
 
-LAEUFE_EINST
+**Läufe (26.11.2026, `einst-werkzeug/reihe.sh nexdiary ende`):** ruff sauber; Backend `pytest` (mit
+`NEXDIARY_REQUIRE_FFMPEG=1`, samt Vertragstests aller sieben Module) **2089 bestanden, 4 übersprungen** (2 Einladung mit
+festem Benutzernamen, die nexdiary nie hatte; 1 Schlüssel je Bereich, die nexdiary nicht kennt; 1 eigener Scanner nur
+auf den Entwicklungsrechnern); Frontend `npm run lint` sauber, `vitest` **1092 bestanden** (94 Dateien), `npm run
+build` sauber. Playwright kopflos gegen den Bau: `draft_on_leave.py` alle 5 Prüfungen, `nexoidc_e2e.py` alle 9
+(alte Adresse `/einstellungen/anmeldung` führt nach `/settings/sign-in`; Knöpfe der Anbieterzeile heißen in oidc 1.2.0
+schlicht „Bearbeiten“/„Entfernen“, Haken statt Schalter).
 
 ### Konto-Module 1.0.0 (26.11.2026, Zweig `konten`)
 
