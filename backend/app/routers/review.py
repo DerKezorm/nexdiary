@@ -55,7 +55,7 @@ def summary(kind: Kind, payload: SummaryIn, request: Request, account: Account, 
     """Never on its own, never stored. Refused like writing a day up when the AI is off for the person."""
     switch = own_switch(account)
     ai.check_allowed(db, account.id)
-    ai.usable(db, switch)
+    ai.usable(db, switch, account.id)
     first = review.check_start(kind, payload.start, diary.today_of(account))
     pages = review.summary_pages(db, account.id, vault.dek_for(account.id), kind, first)
     return ai.summarize(db, account.id, switch, pages, kind, _language(account, request), diary.zone_of(account))

@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from app import clock
 from app.db import SessionLocal
 from app.services import ai, journal, review, settings_service
+from app.vendor.nexki import client as ki_client
 
 from .conftest import new_client, person
 
@@ -230,8 +231,8 @@ class Model:
 @pytest.fixture
 def model(monkeypatch: pytest.MonkeyPatch) -> Model:
     found = Model()
-    monkeypatch.setattr(ai, "transport", httpx.MockTransport(found))
-    monkeypatch.setattr(ai, "resolver", lambda host, port: ["127.0.0.1"])
+    monkeypatch.setattr(ki_client, "transport", httpx.MockTransport(found))
+    monkeypatch.setattr(ki_client, "resolver", lambda host, port: ["127.0.0.1"])
     with SessionLocal() as db:
         settings_service.save(db, {"ai_provider": "local", "ai_url": "http://127.0.0.1:11434/v1/",
                                    "ai_model": "tiny"})

@@ -56,7 +56,7 @@ def own_switch(account: Any) -> bool:
 
 @router.get("/ai", summary="Whether this person can have a day written up, by which kind of service, and where to")
 def state(account: Account, db: DbSession) -> dict[str, Any]:
-    return ai.state(db, own_switch(account), bool(account.ai_allowed))
+    return ai.state(db, own_switch(account), bool(account.ai_allowed), account.id)
 
 
 @router.post("/ai/formulate", summary="A suggestion for the page of a day, made from its notes by the AI")
@@ -66,7 +66,7 @@ def formulate(payload: FormulateIn, account: Account, db: DbSession) -> dict[str
     switch = own_switch(account)
     # The refusals that need no notes come first: a person who switched the AI off is not even asked for a date.
     ai.check_allowed(db, account.id)
-    ai.usable(db, switch)
+    ai.usable(db, switch, account.id)
     day = diary.check_date(account, payload.date)
     dek = vault.dek_for(account.id)
     # The template is read here, by its id, from the person's own sealed list: nothing of it comes from the browser.
@@ -85,7 +85,7 @@ def followups(payload: FollowupsIn, request: Request, account: Account, db: DbSe
 
     switch = own_switch(account)
     ai.check_allowed(db, account.id)
-    ai.usable(db, switch)
+    ai.usable(db, switch, account.id)
     day = diary.check_date(account, payload.date)
     diary.ensure_open(db, account.id, day)
     notes = diary.list_notes(db, account.id, vault.dek_for(account.id), day)

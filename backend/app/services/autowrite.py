@@ -101,7 +101,7 @@ def may_switch_on(db: Session, account: Account, own_switch: bool) -> None:
     """Whatever has to be open for the morning writing to work, said as the AI says it: the account's permission, the
     person's own switch, a working service, and the operator's second bolt."""
     ai.check_allowed(db, account.id)
-    ai.usable(db, own_switch)
+    ai.usable(db, own_switch, account.id)
     if not settings_service.get(db, "ai_auto_allowed"):
         raise ai.fail("ai_auto_off", 403)
 

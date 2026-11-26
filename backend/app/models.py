@@ -526,6 +526,38 @@ class McpRequest(Base):
     result_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
 
 
+class AiEvent(Base):
+    """One line of "what went out" to the AI (the shared module ki, K5): a task a person started by a button keeps
+    its text sealed with the person's data key (``sent``), an automatic one only the line. 14 days, at most 200 per
+    account."""
+
+    __tablename__ = "ai_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    task: Mapped[str] = mapped_column(String(40))
+    to: Mapped[str] = mapped_column(String(255), default="")
+    model: Mapped[str] = mapped_column(String(200), default="")
+    manual: Mapped[bool] = mapped_column(Boolean, default=True)
+    chars: Mapped[int] = mapped_column(Integer, default=0)
+    outcome: Mapped[str] = mapped_column(String(40), default="")
+    sent: Mapped[str] = mapped_column(Text, default="")
+
+
+class AiOwnAccess(Base):
+    """An account's own AI service, where the operator lets each account set up its own (the shared module ki, way
+    "own", K2): the same fields as the operator's; the key sealed with the server's secret for this account."""
+
+    __tablename__ = "ai_own_access"
+
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    api: Mapped[str] = mapped_column(String(16))
+    url: Mapped[str] = mapped_column(String(255), default="")
+    model: Mapped[str] = mapped_column(String(200), default="")
+    key_enc: Mapped[str] = mapped_column(Text, default="")
+
+
 # --- The diary -------------------------------------------------------------------------------------------------------
 #
 # What a person writes is sealed with their own data key (``services/vault.py``): AES-256-GCM per field, bound to the
@@ -1005,6 +1037,8 @@ __all__ = [
     "STAGE_FULL",
     "STAGE_SETUP",
     "Account",
+    "AiEvent",
+    "AiOwnAccess",
     "ApiToken",
     "Attachment",
     "AuthSession",

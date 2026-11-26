@@ -407,10 +407,12 @@ def test_the_draft_is_sealed_like_the_page(ready: Model, client: TestClient, at:
 def test_the_morning_writing_has_a_limit_of_its_own(ready: Model, client: TestClient, at: Setter) -> None:
     """Pressing the button as often as is allowed does not use up the morning writing, and the reverse."""
     from app.services import ai
+    from app.vendor.nexki import brake as ki_brake
 
     for _ in range(ai.PER_MINUTE):
         assert client.post("/api/ai/formulate", json={"date": DAY, "length": "short"}).status_code in (200, 429)
-    ai.pace.forget()
+    # The minute of the module's brake is over (the morning comes later); the morning's own limit is untouched.
+    ki_brake.BRAKE.pace.forget()
     assert autowrite.run_once() == 1
 
 

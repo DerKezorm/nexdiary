@@ -34,6 +34,7 @@ from .routers import (
     health,
     immich,
     invites,
+    ki,
     mcp,
     oidc,
     passkeys,
@@ -87,7 +88,7 @@ ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, oidc, invites, settings_router, backups_router,
     avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, ai, prompts, immich, push, passkeys,
     stats, resets, templates, capsules, family, review, book, server_router, mail_router,
-    connections_router, mcp,
+    connections_router, mcp, ki,
 ]
 
 
@@ -102,6 +103,16 @@ def _read_log_mode() -> tuple[str, datetime | None]:
 def _write_log_mode(mode: str, until: datetime | None) -> None:
     with SessionLocal() as db:
         settings_service.save(db, {"log_mode": mode, "log_mode_until": until.isoformat() if until else None})
+
+
+def _adopt_ai() -> None:
+    from .services.ai import CONFIG
+    from .services.ki_store import KiStore
+    from .vendor.nexki import client as ki_client
+    from .vendor.nexki import settings as ki_settings
+
+    with SessionLocal() as db:
+        ki_settings.adopt(KiStore(db), CONFIG, resolver=ki_client.resolver)
 
 
 def _purge_deleted() -> None:
@@ -155,6 +166,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     backups.report_failed_restore()
     # The master key is there and fits the database, or the start stops here with the reason.
     vault.startup()
+    # The shared module ki after an update: only what was never stored (the main switch on where a service is set up).
+    _adopt_ai()
     # Books of the last run were sealed with keys that died with it.
     book_service.startup()
     apitokens_service.seal_legacy_names()

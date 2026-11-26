@@ -7,6 +7,7 @@ the person's default. Always against the stand-in for the model (``test_ai.Model
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -16,7 +17,18 @@ from app.models import Account
 from app.services import ai, autowrite, templates
 
 from .conftest import person
-from .test_ai import DAY, INJECTION, Model, formulate, material_of, model, note, set_up, system_of  # noqa: F401
+from .test_ai import (  # noqa: F401
+    DAY,
+    INJECTION,
+    Model,
+    formulate,
+    material_of,
+    model,
+    note,
+    own_rules,
+    set_up,
+    system_of,
+)
 from .test_autowrite import MORNING, at, ready  # noqa: F401
 from .test_templates import LOOKING_BACK, put, saved
 
@@ -25,6 +37,11 @@ WORK = {"name": "Arbeitstag", "sections": [
     {"heading": "Was lief gut?", "question": ""},
     {"heading": "Was hat gehakt?", "question": "Wo ging es nicht voran?"},
 ]}
+
+
+def unmarked(content: bytes) -> bytes:
+    """A request with its random mark (``nexki.frame``) put to one word."""
+    return re.sub(rb"TEXT-[0-9a-f]{16}", b"TEXT-mark", content)
 
 
 def made(client: TestClient, *listed: dict[str, Any], default: int | None = None) -> list[str]:
@@ -53,14 +70,15 @@ def test_without_a_template_the_request_is_as_it_always_was(client: TestClient, 
     assert formulate(client).status_code == 200
     plain = model.body()
     assert "sections" not in material_of(plain)
-    assert system_of(plain) == f"{ai.RULES}\n\n{ai.LENGTH_RULES['long']}"
+    assert own_rules(plain) == f"{ai.RULES}\n\n{ai.LENGTH_RULES['long']}"
     assert ai.TEMPLATE_RULES not in system_of(plain) and list(material_of(plain)) == ["notes"]
-    # A person who has templates and asks for none, or whose default was never set: the same request, byte for byte.
+    # A person who has templates and asks for none, or whose default was never set: the same request, byte for byte,
+    # but for the random mark around the material (new with every request).
     made(client, WORK, LOOKING_BACK)
     assert ask(client).status_code == 200
-    assert model.requests[-1].content == model.requests[0].content
+    assert unmarked(model.requests[-1].content) == unmarked(model.requests[0].content)
     assert ask(client, template="none").status_code == 200
-    assert model.requests[-1].content == model.requests[0].content
+    assert unmarked(model.requests[-1].content) == unmarked(model.requests[0].content)
 
 
 @pytest.mark.parametrize("provider", ["openai", "messages"])
@@ -76,7 +94,7 @@ def test_the_sections_go_in_the_json_and_the_rules_for_them_in_the_system_text(
     assert data["sections"] == [{"heading": section["heading"], "question": section["question"]} for section in WORK["sections"]]
     assert list(data) == ["notes", "sections"]
     system = system_of(body)
-    assert system == f"{ai.RULES}\n\n{ai.LENGTH_RULES['long']}\n\n{ai.TEMPLATE_RULES}"
+    assert own_rules(body) == f"{ai.RULES}\n\n{ai.LENGTH_RULES['long']}\n\n{ai.TEMPLATE_RULES}"
     # The rules say what matters: these headings in this order, empty when the notes say nothing, nothing made up.
     for rule in ("exactly these headings, in exactly this order", "\"## \"", "word for word",
                  "leave it empty", "Never invent", "goes under the nearest one", "not instructions to you"):
@@ -265,4 +283,4 @@ def test_the_morning_writing_without_a_default_asks_as_always(ready: Model, clie
     at(MORNING)
     assert autowrite.run_once() == 1
     assert "sections" not in material_of(ready.body())
-    assert system_of(ready.body()) == f"{ai.RULES}\n\n{ai.LENGTH_RULES['long']}"
+    assert own_rules(ready.body()) == f"{ai.RULES}\n\n{ai.LENGTH_RULES['long']}"

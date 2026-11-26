@@ -611,16 +611,36 @@ _MCP_TABLES: tuple[str, ...] = (
 )
 
 
+#: The shared module ki: "what went out" to the AI (``models.AiEvent``).
+_KI_TABLES: tuple[str, ...] = (
+    (
+        "CREATE TABLE IF NOT EXISTS ai_events ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, "
+        "at DATETIME NOT NULL, task VARCHAR(40) NOT NULL, \"to\" VARCHAR(255) NOT NULL, "
+        "model VARCHAR(200) NOT NULL, manual BOOLEAN NOT NULL, chars INTEGER NOT NULL, outcome VARCHAR(40) NOT NULL, "
+        "sent TEXT NOT NULL, PRIMARY KEY (id), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_ai_events_account_id ON ai_events (account_id)",
+    (
+        "CREATE TABLE IF NOT EXISTS ai_own_access ( account_id INTEGER NOT NULL, api VARCHAR(16) NOT NULL, "
+        "url VARCHAR(255) NOT NULL, model VARCHAR(200) NOT NULL, key_enc TEXT NOT NULL, PRIMARY KEY (account_id), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+)
+
+
 def mcp_missing(connection: Connection) -> bool:
-    """The database still lacks the tables of the AI tools (made by 0.12.0 or the accounts' additions before)."""
-    return connection.exec_driver_sql(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mcp_requests'").first() is None
+    """The database still lacks the tables of the AI tools or of "what went out" to the AI (made by 0.12.0 or the
+    accounts' additions before)."""
+    found = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
+    return any(connection.exec_driver_sql(found, (name,)).first() is None for name in ("mcp_requests", "ai_events",
+                                                                                      "ai_own_access"))
 
 
 def _additions_mcp(connection: Connection) -> None:
-    """The shared module mcp: its tables. Nothing else changes; MCP stays off until the operator switches it on (it
-    never was on in nexdiary, decision 5)."""
-    for statement in _MCP_TABLES:
+    """The shared modules mcp and ki: their tables. Nothing else changes; MCP stays off until the operator switches
+    it on (it never was on in nexdiary, decision 5)."""
+    for statement in _MCP_TABLES + _KI_TABLES:
         connection.exec_driver_sql(statement)
 
 

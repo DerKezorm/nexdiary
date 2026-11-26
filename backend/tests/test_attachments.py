@@ -19,6 +19,7 @@ from app import clock
 from app.db import SessionLocal
 from app.models import Account, Attachment
 from app.services import attachments, media_tools, sealed_file
+from app.vendor.nexki import client as ki_client
 
 from . import media_samples as samples
 from .conftest import MEDIA, limit_everyone, new_client
@@ -742,13 +743,11 @@ def test_the_policy_lets_media_and_the_pdf_worker_play_and_the_microphone_record
 def test_the_ai_never_gets_an_attachment(client: TestClient, account: Account, monkeypatch: pytest.MonkeyPatch) -> None:
     import httpx
 
-    from app.services import ai
-
     from .test_ai import HOME_IP, LOCAL, Model, set_up
 
     stand_in = Model()
-    monkeypatch.setattr(ai, "transport", httpx.MockTransport(stand_in.handle))
-    monkeypatch.setattr(ai, "resolver", lambda host, port: [HOME_IP])
+    monkeypatch.setattr(ki_client, "transport", httpx.MockTransport(stand_in.handle))
+    monkeypatch.setattr(ki_client, "resolver", lambda host, port: [HOME_IP])
     word = "Anhangwort" + uuid.uuid4().hex[:4]
     assert client.post("/api/notes", json={"id": str(uuid.uuid4()), "text": "eine Notiz", "date": DAY}
                        ).status_code == 201

@@ -95,6 +95,16 @@ DEFAULTS: dict[str, Any] = {
     #: Whether a person may let the AI write up the day before on its own, in the morning (``services/autowrite.py``).
     #: Off from the start: the operator opens it, and each person still has to switch it on for themselves.
     "ai_auto_allowed": False,
+    #: The shared module ki (``services/ki_store.py``): None means never stored. "KI auf diesem Server erlaubt" (K3) is
+    #: set at the first start (``settings.adopt``): on where a service is set up, else off.
+    "ai_enabled": None,
+    "ai_mode": None,
+    "ai_hosts": None,
+    "ai_per_minute": None,
+    "ai_per_day": None,
+    "ai_server_day": None,
+    "ai_day": None,
+    "ai_hosts_adopted": None,
     #: Immich (``services/immich.py``): closed from the start. Open, each person may connect their own Immich, but
     #: only on one of these hosts (``host`` or ``host:port``): the address is a way into the own network.
     "immich_allowed": False,

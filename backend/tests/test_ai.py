@@ -5,6 +5,7 @@ never a real key: the key is made for the run."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import secrets
@@ -22,6 +23,8 @@ from fastapi.testclient import TestClient
 from app import clock
 from app.models import Account
 from app.services import ai, logs
+from app.vendor.nexki import client as ki_client
+from app.vendor.nexki import config as ki_config
 
 from .conftest import new_client, person
 
@@ -63,15 +66,15 @@ class Model:
 @pytest.fixture
 def model(monkeypatch: pytest.MonkeyPatch) -> Iterator[Model]:
     stand_in = Model()
-    ai.transport = httpx.MockTransport(stand_in.handle)
-    monkeypatch.setattr(ai, "resolver", lambda host, port: [HOME_IP] if "ollama" in host else [PUBLIC_IP])
+    ki_client.transport = httpx.MockTransport(stand_in.handle)
+    monkeypatch.setattr(ki_client, "resolver", lambda host, port: [HOME_IP] if "ollama" in host else [PUBLIC_IP])
     monkeypatch.setattr(clock, "now", lambda: datetime(2026, 10, 6, 18, 0, tzinfo=UTC))
     yield stand_in
-    ai.transport = None
+    ki_client.transport = None
 
 
 def resolving_to(monkeypatch: pytest.MonkeyPatch, *addresses: str) -> None:
-    monkeypatch.setattr(ai, "resolver", lambda host, port: list(addresses))
+    monkeypatch.setattr(ki_client, "resolver", lambda host, port: list(addresses))
 
 
 def set_up(operator: TestClient, provider: str = "openai", url: str = CLOUD, key: str | None = None,
@@ -100,8 +103,22 @@ def formulate(client: TestClient, length: str = "long", day: str = DAY) -> httpx
 
 def material_of(body: dict[str, Any]) -> dict[str, Any]:
     user = next(message["content"] for message in body["messages"] if message["role"] == "user")
+    # Between two lines of a random mark (the module ki), the mark named in the rules.
+    lines = user.split("\n")
+    mark = lines[0]
+    assert mark.startswith("TEXT-") and lines[-1] == mark and mark in system_of(body)
+    user = "\n".join(lines[1:-1])
     assert user.startswith(ai.MATERIAL) and user.endswith(ai.AFTER_NOTES)
     return json.loads(user[len(ai.MATERIAL):-len(ai.AFTER_NOTES)])
+
+
+def own_rules(body: dict[str, Any]) -> str:
+    """nexdiary's rules of a request: the system text without the module's last paragraph, which names the mark the
+    material stands between (``nexki.frame``)."""
+    rules, last = system_of(body).rsplit("\n\n", 1)
+    user = next(message["content"] for message in body["messages"] if message["role"] == "user")
+    assert last == ki_client.MATERIAL_RULE.format(mark=user.split("\n")[0])
+    return rules
 
 
 def system_of(body: dict[str, Any]) -> str:
@@ -115,7 +132,7 @@ def system_of(body: dict[str, Any]) -> str:
 
 def test_there_is_no_ai_from_the_start_and_nothing_goes_out(client: TestClient, account: Account, model: Model) -> None:
     assert client.get("/api/settings/ai").json() == {"provider": "none", "url": "", "model": "", "key_set": False,
-                                                       "auto_allowed": False}
+                                                       "auto_allowed": False, "enabled": False}
     assert client.get("/api/ai").json() == {"provider": "none", "to": "", "model": "", "mine": True, "auto_allowed": False,
                                                    "allowed": True, "available": False}
     note(client, "kastanien gesammelt")
@@ -141,7 +158,7 @@ def test_the_key_is_never_shown_and_belongs_to_its_address(client: TestClient, a
     key = set_up(client)
     view = client.get("/api/settings/ai")
     assert view.json() == {"provider": "openai", "url": CLOUD + "/", "model": "model-a", "key_set": True,
-                          "auto_allowed": False}
+                          "auto_allowed": False, "enabled": True}
     assert key not in view.text
     # Another model keeps the key.
     assert client.put("/api/settings/ai", json={"model": "model-b"}).json()["key_set"] is True
@@ -235,7 +252,7 @@ def test_the_rules_go_with_the_notes_as_data(client: TestClient, account: Accoun
     if provider == "messages":
         assert request.url.path == "/v1/messages"
         assert request.headers["x-api-key"] == key and "authorization" not in request.headers
-        assert request.headers["anthropic-version"] == ai.MESSAGES_VERSION
+        assert request.headers["anthropic-version"] == ki_config.MESSAGES_VERSION
         assert body["messages"][0]["role"] == "user" and "system" in body
     elif provider == "openai":
         assert request.url.path == "/v1/chat/completions"
@@ -302,12 +319,16 @@ def test_a_newer_openai_model_gets_the_limit_as_max_completion_tokens(client: Te
     set_up(client)
     note(client, "kastanien gesammelt")
     model.answer = newer_openai(model)
-    assert probe(client).status_code == 200
+    assert formulate(client, "short").status_code == 200
     assert len(model.requests) == 3
     body = model.body()
     assert "max_tokens" not in body and "temperature" not in body
     assert body["max_completion_tokens"] == ai.MAX_OUT["short"] + ai.THINKING_OUT
     assert body["reasoning_effort"] == "low"
+    model.requests.clear()
+    # The probe of the module carries no temperature: one refusal, then the limit under the newer name.
+    assert probe(client).status_code == 200
+    assert len(model.requests) == 2 and "max_completion_tokens" in model.body()
     model.requests.clear()
     assert formulate(client, "long").status_code == 200
     assert model.body()["max_completion_tokens"] == ai.MAX_OUT["long"] + ai.THINKING_OUT
@@ -324,7 +345,8 @@ def test_a_newer_model_that_does_not_take_reasoning_effort_is_asked_without(clie
 
 def test_an_older_openai_model_keeps_max_tokens(client: TestClient, account: Account, model: Model) -> None:
     set_up(client)
-    assert probe(client).status_code == 200
+    note(client, "kastanien gesammelt")
+    assert formulate(client, "short").status_code == 200
     assert len(model.requests) == 1
     assert model.body()["max_tokens"] == ai.MAX_OUT["short"] and "max_completion_tokens" not in model.body()
 
@@ -375,7 +397,9 @@ def test_a_local_server_that_does_not_know_reasoning_effort_is_asked_once_more_w
         return model.write(request)
 
     model.answer = strict
-    assert probe(client).status_code == 200
+    note(client, "kastanien gesammelt")
+    # Writing a day up carries a temperature too (the module's probe carries none): each is left out once.
+    assert formulate(client).status_code == 200
     assert len(model.requests) == 3
     assert "reasoning_effort" not in model.body() and "temperature" not in model.body()
 
@@ -401,7 +425,8 @@ def test_an_answer_used_up_by_thinking_says_so(client: TestClient, account: Acco
     set_up(client, provider, LOCAL if provider == "local" else CLOUD)
     note(client, "kastanien gesammelt")
     model.answer = lambda request: httpx.Response(200, json=answer)
-    for failed in (probe(client), formulate(client)):
+    # The probe of the module only asks whether the service answers: an empty answer that did not run out is one.
+    for failed in ((probe(client), formulate(client)) if code == "ai_used_up" else (formulate(client),)):
         assert (failed.status_code, failed.json()["detail"]["code"]) == (502, code)
 
 
@@ -531,7 +556,7 @@ def test_an_answer_is_read_up_to_a_limit(client: TestClient, account: Account, m
                                          monkeypatch: pytest.MonkeyPatch) -> None:
     set_up(client)
     note(client, "kastanien")
-    monkeypatch.setattr(ai, "MAX_ANSWER", 1000)
+    monkeypatch.setattr(ai, "CONFIG", dataclasses.replace(ai.CONFIG, max_answer=1000))
     # A well-formed answer, only too large: refused for its size, not for its form.
     model.text = "Title: Lang\n\n" + "Ein Satz. " * 300
     assert formulate(client).json()["detail"]["code"] == "ai_unreadable"
@@ -556,17 +581,14 @@ def test_notes_too_long_are_not_sent(client: TestClient, account: Account, model
     (("fe80::1",), "ai_address_refused"),
     (("0.0.0.0",), "ai_address_refused"),
     (("224.0.0.1",), "ai_address_refused"),
-    (("192.168.1.20",), "ai_address_private"),
-    (("10.0.0.5",), "ai_address_private"),
-    (("127.0.0.1",), "ai_address_private"),
-    (("::1",), "ai_address_private"),
-    (("::ffff:192.168.1.1",), "ai_address_private"),
-    (("100.64.0.7",), "ai_address_private"),
-    ((PUBLIC_IP, "192.168.1.20"), "ai_address_private"),
+    (("::ffff:169.254.169.254",), "ai_address_refused"),
+    # One name may not point into the own network and onto the internet at once (the module ki, K1).
+    ((PUBLIC_IP, "192.168.1.20"), "ai_address_mixed"),
+    (("192.168.1.20", PUBLIC_IP), "ai_address_mixed"),
 ])
-def test_a_service_on_the_internet_never_reaches_the_own_network(client: TestClient, account: Account, model: Model,
-                                                                 monkeypatch: pytest.MonkeyPatch,
-                                                                 addresses: tuple[str, ...], code: str) -> None:
+def test_the_service_never_reaches_what_is_never_reached(client: TestClient, account: Account, model: Model,
+                                                         monkeypatch: pytest.MonkeyPatch,
+                                                         addresses: tuple[str, ...], code: str) -> None:
     set_up(client)
     note(client, "kastanien")
     resolving_to(monkeypatch, *addresses)
@@ -577,12 +599,14 @@ def test_a_service_on_the_internet_never_reaches_the_own_network(client: TestCli
 
 
 @pytest.mark.parametrize(("addresses", "code"), [
-    ((PUBLIC_IP,), "ai_address_public"),
-    (("192.168.1.20", PUBLIC_IP), "ai_address_public"),
+    # A local model is the OpenAI form in the own network (K9): on the internet only over https, so an address of
+    # the internet without https goes nowhere.
+    ((PUBLIC_IP,), "ai_https_required"),
+    (("192.168.1.20", PUBLIC_IP), "ai_address_mixed"),
     (("169.254.169.254",), "ai_address_refused"),
     (("::ffff:169.254.169.254",), "ai_address_refused"),
 ])
-def test_a_local_model_must_stay_in_the_own_network(client: TestClient, account: Account, model: Model,
+def test_a_local_model_never_goes_to_the_internet_without_https(client: TestClient, account: Account, model: Model,
                                                     monkeypatch: pytest.MonkeyPatch, addresses: tuple[str, ...],
                                                     code: str) -> None:
     set_up(client, "local", LOCAL)
@@ -591,6 +615,18 @@ def test_a_local_model_must_stay_in_the_own_network(client: TestClient, account:
     answer = formulate(client)
     assert (answer.status_code, answer.json()["detail"]["code"]) == (422, code)
     assert model.requests == []
+
+
+@pytest.mark.parametrize("address", ["192.168.1.20", "10.0.0.5", "127.0.0.1", "::1", "100.64.0.7"])
+def test_the_operator_s_service_may_be_in_the_own_network(client: TestClient, account: Account, model: Model,
+                                                          monkeypatch: pytest.MonkeyPatch, address: str) -> None:
+    """The operator's service may stand in the own network whatever its form (the module ki: only the operator's or a
+    listed host); then it is asked there, with ``reasoning_effort: "none"`` for a thinking model at home."""
+    set_up(client)
+    note(client, "kastanien")
+    resolving_to(monkeypatch, address)
+    assert formulate(client).status_code == 200
+    assert model.body()["reasoning_effort"] == "none"
 
 
 @pytest.mark.parametrize("address", ["127.0.0.1", "192.168.1.20", "fd12:3456::1", "100.64.0.7"])
@@ -624,7 +660,7 @@ def test_the_name_is_looked_up_once_and_the_checked_address_is_used(client: Test
         asked.append(host)
         return [PUBLIC_IP] if len(asked) == 1 else ["127.0.0.1"]
 
-    monkeypatch.setattr(ai, "resolver", rebinding)
+    monkeypatch.setattr(ki_client, "resolver", rebinding)
     assert formulate(client).status_code == 200
     assert asked == ["ai.example.com"]
     assert model.requests[-1].url.host == PUBLIC_IP and model.requests[-1].headers["host"] == "ai.example.com"
@@ -691,7 +727,7 @@ def test_the_log_names_the_request_and_never_a_word_of_it(client: TestClient, ac
         handler.flush()
     folder = logs.log_file().parent
     text = "".join(path.read_text(encoding="utf-8", errors="replace") for path in folder.glob(logs.log_file().name + "*"))
-    assert "provider=openai model=model-a status=ok" in text
+    assert "AI formulate_long api=openai model=model-a outcome=ok" in text
     for secret in (word, answer_word, key, key[:12]):
         assert secret not in text, secret
 
@@ -738,7 +774,7 @@ def ticking(monkeypatch: pytest.MonkeyPatch) -> list[float]:
         now[0] += 5
         return now[0]
 
-    monkeypatch.setattr(ai, "ticks", tick)
+    monkeypatch.setattr(ki_client, "ticks", tick)
     return now
 
 
@@ -808,8 +844,8 @@ def test_the_day_has_a_limit_until_the_person_s_midnight(client: TestClient, acc
     set_up(client)
     client.put("/api/me/preferences", json={"timezone": "Europe/Berlin"})
     note(client, "kastanien")
-    monkeypatch.setattr(ai.pace, "per_day", 2)
-    monkeypatch.setattr(ai.pace, "per_minute", 100)
+    # The operator's brakes (Server › KI-Anbieter › Grenzen; nexdiary's 6 a minute and 60 a day from the start).
+    assert client.put("/api/server/ai", json={"per_day": 2, "per_minute": 100}).status_code == 200
     # 20:00 UTC is 22:00 in Berlin: two hours until the person's next day.
     monkeypatch.setattr(clock, "now", lambda: datetime(2026, 10, 6, 20, 0, tzinfo=UTC))
     assert [formulate(client).status_code for _ in range(2)] == [200, 200]
@@ -825,7 +861,7 @@ def test_the_day_has_a_limit_until_the_person_s_midnight(client: TestClient, acc
 def test_the_server_writes_for_a_few_at_once(client: TestClient, account: Account, model: Model,
                                              monkeypatch: pytest.MonkeyPatch) -> None:
     set_up(client)
-    monkeypatch.setattr(ai, "server_slots", threading.BoundedSemaphore(1))
+    monkeypatch.setattr(ai, "CONFIG", dataclasses.replace(ai.CONFIG, at_once=1))
     inside, release = threading.Event(), threading.Event()
 
     def held(request: httpx.Request) -> httpx.Response:
@@ -864,7 +900,10 @@ def test_an_address_in_the_wrong_network_is_refused_when_saved(client: TestClien
     resolving_to(monkeypatch, PUBLIC_IP)
     refused = client.put("/api/settings/ai", json={"provider": "local", "url": "http://ai.example.com/v1",
                                                    "model": "m"})
-    assert (refused.status_code, refused.json()["detail"]["code"]) == (422, "ai_address_public")
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (422, "ai_https_required")
+    resolving_to(monkeypatch, PUBLIC_IP, "192.168.1.20")
+    assert client.put("/api/settings/ai", json={"provider": "openai", "url": CLOUD, "model": "m"}).json()[
+        "detail"]["code"] == "ai_address_mixed"
     resolving_to(monkeypatch, "169.254.169.254")
     assert client.put("/api/settings/ai", json={"provider": "openai", "url": CLOUD, "model": "m"}).json()[
         "detail"]["code"] == "ai_address_refused"

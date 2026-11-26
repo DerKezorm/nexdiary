@@ -267,8 +267,10 @@ class SchluesselStore:
     def ai_allowed(self, account_id: object) -> bool:
         """"KI erlaubt" of the account (decision 10): without it no MCP key is made and its MCP keys and programs
         rest; API keys stay as they are."""
-        row = self.db.get(Account, int(account_id))  # type: ignore[call-overload]
-        return row is not None and bool(row.ai_allowed) and not row.out
+        from ..vendor.nexki import chain
+        from .ki_store import KiStore
+
+        return chain.for_programs(KiStore(self.db), account_id)
 
     def count_mcp(self, account_id: object) -> int:
         return int(self.db.scalar(select(func.count()).select_from(McpKey)

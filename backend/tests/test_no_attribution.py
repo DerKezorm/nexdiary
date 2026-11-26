@@ -37,6 +37,10 @@ PRODUCT_NAMES = {
     "frontend/src/lib/aiProviders.ts": re.compile(rf"console\.{_A}\.com|api\.{_A}\.com|{_A.capitalize()}"),
     "backend/app/services/ai.py": re.compile(f"{_A}-version"),
     "backend/tests/test_ai.py": re.compile(f"{_A}-version"),
+    # The shared module ki: the version header of the Messages API and the tile of its maker (two files, K14).
+    "backend/app/vendor/nexki/config.py": re.compile(rf"\"{_A}-version\"|https://api\.{_A}\.com/v1/"),
+    "frontend/src/vendor/nexki/ki.ts": re.compile(
+        rf"'{_A.capitalize()}'|https://api\.{_A}\.com/v1/|https://console\.{_A}\.com/settings/keys"),
 }
 
 
