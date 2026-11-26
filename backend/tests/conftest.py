@@ -234,20 +234,3 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
     engine.dispose()
     shutil.rmtree(_DATA, ignore_errors=True)
-
-
-#: TODO ki 0.1.1: two contract tests of ki 0.1.0 want the module's codes on nexdiary's own route
-#: ``POST /api/ai/formulate`` (409 ``ai_off``, ``ai_day_used``); that route keeps its codes of 0.12.0 (403 ``ai_off``,
-#: ``ai_daily_limit``, plan "Alte Wege bleiben mit Form und Kennungen", E55). A known fault of the module (question 4 in
-#: einst-fragen/nexdiary-module.md) until ki 0.1.1 lets an app name its old codes; strict, so a fix shows at once.
-KI_OLD_CODES = {
-    "tests/nexki/test_nexki_chain.py::test_a_new_installation_starts_closed_with_the_operators_service_for_all",
-    "tests/nexki/test_nexki_chain.py::test_the_brakes_per_minute_and_per_day_on_the_server",
-}
-
-
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    for item in items:
-        if item.nodeid in KI_OLD_CODES:
-            item.add_marker(pytest.mark.xfail(
-                reason="TODO ki 0.1.1: nexdiary's own route keeps 403 ai_off and ai_daily_limit", strict=True))

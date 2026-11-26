@@ -33,10 +33,9 @@ class Adapter(StandardAdapter):
     def start(self) -> None:
         from app.db import SessionLocal
         from app.models import MEMBER, OPERATOR
+        from app.routers import mcp as routes
         from app.services import diary, vault
         from tests.conftest import make_account
-
-        from app.routers import mcp as routes
 
         # Every call of nexdiary's notify (MCP 14: a push where a request waits), as the contract reads it (1.1.1).
         self._heard: list[tuple[str, Any]] = []

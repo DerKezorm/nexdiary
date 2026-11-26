@@ -17,12 +17,7 @@ def _store(db: DbSession) -> Iterator[KiStore]:
     yield KiStore(db)
 
 
-router = api.router(config=CONFIG, store=_store, account=require_account, operator=require_operator)
-
-# TODO ki 0.1.0: the module's router takes no ``schema_names`` (E53); its ``ModelsIn`` has the name of nexdiary's own
-# schema of 0.12.0 (``routers/ai.ModelsIn``), and FastAPI would rename both in the description. Until the module can
-# name it, its two model lists stay out of the description (they work all the same), so the old one keeps its name
-# (question 5 in einst-fragen/nexdiary-module.md).
-for _route in router.routes:
-    if getattr(_route, "path", "").endswith("/models"):
-        _route.include_in_schema = False  # type: ignore[attr-defined]
+# The module's ``ModelsIn`` is called ``AiModelsIn`` here, so nexdiary's own of 0.12.0 (``routers/ai.ModelsIn``) keeps
+# its name in the description (E53).
+router = api.router(config=CONFIG, store=_store, account=require_account, operator=require_operator,
+                    schema_names={"ModelsIn": "AiModelsIn"})

@@ -28,6 +28,8 @@ class Adapter(StandardAdapter):
     server_prefix = "/api/server/ai"
     me_prefix = "/api/me/ai"
     older_forms = ("shared",)
+    # nexdiary's own route ``POST /api/ai/formulate`` keeps its answers of 0.12.0 (E55, ki 0.1.1).
+    old_codes = {"ai_off": (403, "ai_off"), "ai_day_used": (429, "ai_daily_limit")}  # noqa: RUF012 (read only)
 
     def _accounts(self) -> None:
         from app.models import MEMBER, OPERATOR
