@@ -37,6 +37,17 @@ class Adapter(StandardAdapter):
         from tests.conftest import make_account
 
         brake.forget()
+        from app.routers import verbinden as routes
+
+        # Every call of nexdiary's on_disconnected (V-13), as the contract reads it.
+        self._ended: list[tuple[Any, str]] = []
+        self._disconnected = routes.disconnected
+
+        def ended(store: Any, account_id: Any, partner: str) -> None:
+            self._ended.append((account_id, partner))
+            self._disconnected(store, account_id, partner)
+
+        routes.disconnected = ended  # type: ignore[assignment]
         self.clients: dict[str, TestClient] = {}
         self.ids = {name: make_account(f"connect-{name}", OPERATOR if name == "operator" else MEMBER).id
                     for name in NAMES}
@@ -56,6 +67,9 @@ class Adapter(StandardAdapter):
         self.store = VerbindenStore(self._session)
 
     def stop(self) -> None:
+        from app.routers import verbinden as routes
+
+        routes.disconnected = self._disconnected  # type: ignore[assignment]
         for client in self.clients.values():
             client.close()
         self.clients = {}
@@ -91,6 +105,9 @@ class Adapter(StandardAdapter):
 
     def account_id(self, role: str) -> Any:
         return self.ids[role]
+
+    def disconnected(self) -> list[tuple[Any, str]]:
+        return list(self._ended)
 
     def block(self, role: str, blocked: bool = True) -> None:
         from app.db import SessionLocal

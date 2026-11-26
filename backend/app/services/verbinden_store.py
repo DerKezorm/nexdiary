@@ -1,4 +1,4 @@
-"""nexdiary's side of the shared module verbinden (``vendor/nexverbinden`` 0.1.3, plan "Entwurf Apps verbinden"): its
+"""nexdiary's side of the shared module verbinden (``vendor/nexverbinden`` 0.1.4, plan "Entwurf Apps verbinden"): its
 ``AppConfig`` and the ``Store`` over the tables of ``models_verbinden``.
 
 nexdiary is a guest only (V2, V19; catalog): at nextime (``calendars.read``) and nextasks (``tasks.read``) for the
@@ -226,6 +226,10 @@ class VerbindenStore:
 
     def local_allowed(self) -> bool:
         return bool(self.setting("local_network"))
+
+    def set_local_allowed(self, on: bool) -> None:
+        """The operator's box "Verbindungen ins eigene Netz" (verbinden 0.1.4): the setting ``local_allowed`` reads."""
+        self.set_setting("local_network", bool(on))
 
     def seal(self, text: str) -> str:
         return encrypt_secret(text, SEAL_CONTEXT)
