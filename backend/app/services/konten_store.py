@@ -324,6 +324,8 @@ class KontenStore:
             whats_new_seen=__version__,
             device_key=secrets.token_hex(16),
             storage_limit=quota.default_limit(self.db),
+            # Light, dark or as the system lives in the profile; a new account starts with "system" (E45).
+            profile={"mode": new.theme if new.theme in nexkonten.profiles.THEMES else nexkonten.profiles.THEME_DEFAULT},
         )
         self.db.add(row)
         self._flush()

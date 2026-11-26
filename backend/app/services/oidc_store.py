@@ -347,6 +347,8 @@ class SqlStore:
             whats_new_seen=__version__, email=address, email_confirmed=bool(address),
             email_proven=bool(address and invitation is not None and invitation.mailed),
             device_key=secrets.token_hex(16), storage_limit=quota.default_limit(self.db),
+            # A new account starts as the system (konten 1.1.0, E45); never a value the browser holds.
+            profile={"mode": nexkonten.profiles.THEME_DEFAULT},
         )
         self.db.add(row)
         self.db.flush()
