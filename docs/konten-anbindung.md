@@ -103,7 +103,8 @@ nach dem Verknüpfen nach `/settings/security` (`oidc_store.ACCOUNT_PAGE`).
 error=<nexdiarys Form>)` unter `/api/locales` (Wege und Antworten von 0.12.0, die Liste nennt die eingebauten Sprachen
 vorn mit `built_in`, `own`); Profilsprache und Sprache der Seite nehmen genau, was 0.12.0 nahm (eingebaut oder eine lesbare Datei, E52;
 `nexsprachen.known` nur für die Auswahlliste). Seite: `LanguagesCard` des
-Moduls (`pages/settings/LanguagesArea.tsx`, Vorlage aus nexdiarys englischen Texten), i18n über `ownLanguages`
+Moduls (`pages/settings/LanguagesArea.tsx`, Vorlage aus nexdiarys englischen Texten, Anfragen über nexdiarys Fetch mit
+`X-Nexdiary-Client`, ohne den der Server Änderungen mit `client_required` ablehnt), i18n über `ownLanguages`
 (`i18n/index.ts`: `own`, `BUILT_IN`, `languageOptions`); die alte Karte und ihre Wörter sind weg. Vertragstests
 `tests/nexsprachen` (Adapter `nexsprachen_adapter.py`), `test_locales.py` auf die Liste mit `own` umgestellt. Seit a335909 behalten die Wege in `/api/openapi.json` ihre Namen
 von 0.12.0 (`operationId` wie `list_locales_api_locales_get`, die Zusammenfassungen, Schema `LocaleEntry`;
