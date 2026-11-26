@@ -38,6 +38,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { aiApi, ApiError, diaryApi, immichApi, NO_TEMPLATE, photosApi, photoUrl, promptsApi, templatesApi, type AiLength, type CoverCropValue, type DayChange, type DayPage, type Draft, type DraftIn, type ImmichEntry, type ImmichPhoto, type Note, type Photo, type Question, type Template, type TemplateSet } from '../api/client'
 import { AddNote } from '../components/AddNote'
+import { ElsewhereCard } from '../components/ElsewhereCard'
 import { Attachments } from '../components/Attachments'
 import { CoverCropDialog } from '../components/CropEditor'
 import { DayPhotoPicker } from '../components/DayPhotoPicker'
@@ -1158,6 +1159,7 @@ export default function WritePage() {
           )}
           {loaded && <AddNote date={date} disabled={formulating} onAdded={(note) => setNotes((current) => (current.some((item) => item.id === note.id) ? current : [...current, note]))} />}
         </section>
+        {loaded && <ElsewhereCard date={date} onPerson={(name) => !page.tags.includes(name) && changed({ tags: [...page.tags, name] })} />}
       </aside>
 
       {/* On a phone: "Save" always in reach, above the keyboard. */}

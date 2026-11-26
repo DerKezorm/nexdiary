@@ -1898,5 +1898,14 @@
       "followups": "Erst fragen lassen",
       "summary": "Zusammenfassen im Rückblick"
     }
+  },
+  "elsewhere": {
+    "title": "Aus deinen anderen Apps",
+    "unreachable": "{{app}} ist gerade nicht erreichbar.",
+    "busy": "Belegt",
+    "noEvents": "Keine Termine an diesem Tag.",
+    "noTasks": "Keine Aufgaben an diesem Tag erledigt.",
+    "people": "Person aus nexfolk",
+    "peopleHint": "Namen tippen, antippen fügt ihn bei den Tags dazu"
   }
 }

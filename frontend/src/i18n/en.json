@@ -1898,5 +1898,14 @@
       "followups": "Ask me first",
       "summary": "Summing up in the look back"
     }
+  },
+  "elsewhere": {
+    "title": "From your other apps",
+    "unreachable": "{{app}} cannot be reached right now.",
+    "busy": "Busy",
+    "noEvents": "No events on this day.",
+    "noTasks": "No tasks done on this day.",
+    "people": "Person from nexfolk",
+    "peopleHint": "Type a name; a tap adds it to the tags"
   }
 }

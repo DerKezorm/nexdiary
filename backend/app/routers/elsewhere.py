@@ -1,0 +1,108 @@
+"""What the other nex apps know about a day, over a connection made with a click (module verbinden, Runde 2 V19;
+**Entwurf**: place, words and size are a first form, question 10 in einst-fragen/nexdiary-module.md):
+
+- ``GET /api/elsewhere/day?date=``: the events of the day from nextime (``calendars.read``) and the tasks done on it
+  from nextasks (``tasks.read``), for the look back while writing the day up;
+- ``GET /api/elsewhere/people?q=``: people from nexfolk (``contacts.read``; TODO verbinden 0.1.3: the purpose
+  ``people.read``), only their names, for the people in an entry (V29: nexfolk gives id, name and mail addresses).
+
+Nothing of it is kept in nexdiary, nothing reaches the log; a partner that is not connected is simply not there
+(``null``), one that does not answer says so (``problem``). Only the signed-in account's own connections are asked.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Query
+
+from ..db import SessionLocal
+from ..deps import Account
+from ..services import diary
+from ..services.verbinden_store import CONFIG, VerbindenStore
+from ..vendor import nexverbinden
+
+router = APIRouter(prefix="/api/elsewhere", tags=["elsewhere"])
+
+#: The most a list here holds.
+EVENTS_MAX = 50
+TASKS_MAX = 50
+PEOPLE_MAX = 10
+
+
+def _ask(account_id: int, partner: str, path: str, params: dict[str, Any]) -> tuple[Any, str | None]:
+    """The partner's answer and ``None``, or ``None`` and why not (``not_connected`` means: leave it out)."""
+    with SessionLocal() as db:
+        try:
+            answer = nexverbinden.call(VerbindenStore(db), CONFIG, account_id, partner, "GET", path,
+                                       datetime.now(UTC), params=params)
+        except nexverbinden.Refused as refusal:
+            return None, refusal.code
+    if answer.status >= 300:
+        return None, "refused"
+    return answer.data, None
+
+
+def _part(found: Any, problem: str | None, items: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if problem == "not_connected":
+        return None
+    if problem is not None:
+        return {"problem": problem, "items": []}
+    return {"problem": None, "items": items}
+
+
+def _events(data: Any) -> list[dict[str, Any]]:
+    rows = data.get("events") if isinstance(data, dict) else None
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        out.append({"title": str(row.get("title") or "")[:200], "start": str(row.get("start") or "")[:40],
+                    "end": str(row.get("end") or "")[:40], "all_day": bool(row.get("all_day"))})
+    return out[:EVENTS_MAX]
+
+
+def _tasks(data: Any, day: str, zone: Any) -> list[dict[str, Any]]:
+    rows = data.get("tasks") if isinstance(data, dict) else None
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or not row.get("completed") or not row.get("completed_at"):
+            continue
+        try:
+            done = datetime.fromisoformat(str(row["completed_at"])).astimezone(zone)
+        except ValueError:
+            continue
+        if done.date().isoformat() == day:
+            out.append({"title": str(row.get("title") or "")[:200], "at": done.strftime("%H:%M")})
+    return out[:TASKS_MAX]
+
+
+@router.get("/day", summary="The events of a day from nextime and the tasks done on it from nextasks (Entwurf)")
+def day(account: Account, date: Annotated[str, Query(max_length=10)]) -> dict[str, Any]:
+    key = diary.check_date(account, date)
+    zone = diary.zone_of(account)
+    start = datetime.fromisoformat(key).replace(tzinfo=zone)
+    events, problem = _ask(account.id, "nextime", "/api/v1/events", {"start": key, "end": key})
+    tasks, trouble = _ask(account.id, "nextasks", "/api/v1/tasks",
+                          {"state": "completed", "updated_since": (start - timedelta(hours=1)).isoformat(),
+                           "limit": "200"})
+    with SessionLocal() as db:
+        people = VerbindenStore(db).connection(account.id, "nexfolk") is not None
+    return {
+        "date": key,
+        "nextime": _part(events, problem, _events(events) if problem is None else []),
+        "nextasks": _part(tasks, trouble, _tasks(tasks, key, zone) if trouble is None else []),
+        # Whether people can be looked up in nexfolk (``/people``).
+        "nexfolk": people,
+    }
+
+
+@router.get("/people", summary="People from nexfolk by a part of their name, only the names (Entwurf)")
+def people(account: Account, q: Annotated[str, Query(min_length=1, max_length=100)]) -> dict[str, Any]:
+    # TODO verbinden 0.1.3: the purpose people.read; until then nexfolk opens /api/v1/people with contacts.read.
+    found, problem = _ask(account.id, "nexfolk", "/api/v1/people", {"q": q, "limit": str(PEOPLE_MAX)})
+    rows = found.get("people") if isinstance(found, dict) else found
+    names = [{"id": str(row.get("id") or "")[:64], "name": str(row.get("name") or "")[:200]}
+             for row in (rows if isinstance(rows, list) else []) if isinstance(row, dict) and row.get("name")]
+    return {"nexfolk": _part(found, problem, names[:PEOPLE_MAX])}
