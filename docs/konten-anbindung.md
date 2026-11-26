@@ -64,10 +64,10 @@ verlangten zweiten Faktor schuldet, erreicht in voller Sitzung seine Schlüsselw
 ruhen bis zum Faktor; vor dem zweiten Schritt und bei den Codes bleibt alles gesperrt. Die Prüfung beim Vorlegen bleibt
 nexdiarys (`apitokens.authenticate`, Bremse je Schlüssel).
 
-**Umwege** (Fragen in `einst-fragen/nexdiary.md`): `backup_hooks.OTHER_MASTER_KEY` gibt den Sperrgrund in der Sprache
-des Betreibers (`TODO sicherung 1.0.1`, Frage 2); „zu neu“ nach Schema als `blocked = "backup_too_new"` (Frage 1);
-`mailer.py` als Hülle (Frage 3); `nexschluessel.test.tsx` mit „Schreibhelfer“ statt des Namens aus der Vorlage
-(Frage 7). Fenster, die die App auch außerhalb der Einstellungen nutzt, bleiben vorerst (E33, „Nach Stufe 1“).
+**Umwege** (Fragen in `einst-fragen/nexdiary.md`): nur noch `mailer.py` als Hülle für den Test „Bestand“ (Frage 3,
+bis der Besitzer entscheidet). Die Umwege bei sicherung (Fragen 1, 2, 14) und der Name in `nexschluessel.test.tsx` (Frage 7)
+sind mit 7685875 und b0d3618 weg. Fenster, die die App auch außerhalb der Einstellungen nutzt, bleiben vorerst (E33,
+„Nach Stufe 1“).
 
 **Tests neu:** `backend/tests/test_einstellungen.py` (Löschen mit 30 Tagen und Zurückholen, Grenze je Konto und alter
 Weg, Rechte, mehrere Betreiber, Anmeldekarte, Faktor aus nur mit Passwort, Bereitschaft mit nexdiarys Punkten, Theme,
@@ -83,7 +83,7 @@ Abschwächen: `test_totp.py`, `test_hardening_auth.py` (Schlüsselwege beim gesc
 `too_new: true`); Zeiten der Sicherungskarten in der Zone der Person (`when`); `KontenStore.on_shut_out`/`on_back`:
 kein Push und keine Immich-Anfrage, solange ein Konto gesperrt oder gelöscht ist, die Browser bleiben angemeldet
 (Adapter `push_ready`); der Betreiber sieht den Anfang eines Schlüssels nicht mehr (alter Weg: `prefix` leer). Zwei
-kleine Modulfehler mit Umweg (`TODO sicherung 1.0.1` in `tsconfig.json` und `eslint.config.js`, Frage 14).
+kleine Fehler von sicherung (Frage 14) sind mit b0d3618 im Modul behoben, ihre Umwege wieder heraus.
 
 **Läufe (26.11.2026, nach 7685875, `einst-werkzeug/reihe.sh nexdiary ende`):** ruff sauber; Backend `pytest` (mit
 `NEXDIARY_REQUIRE_FFMPEG=1`, samt Vertragstests aller sieben Module) **2093 bestanden, 4 übersprungen** (2 Einladung mit
