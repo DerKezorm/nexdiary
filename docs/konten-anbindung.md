@@ -111,6 +111,10 @@ von 0.12.0 (`operationId` wie `list_locales_api_locales_get`, die Zusammenfassun
 `routers/locales.OPERATION_IDS`, `SUMMARIES`, `SCHEMA_NAMES`). Die Beschreibung gibt nexdiary nur mit
 `NEXDIARY_API_DOCS` aus; der Vertragstest liest sie über `description()` des Adapters (`app.openapi()`).
 
+**E59:** „Auf welchem Weg“ zeigt „Browser mit Mitteilungen“ immer (auch leer, „Noch kein Browser.“), je Browser `sm`
+danger „Entfernen“ (`Push.test.tsx`, Mutation rot). sprachen 1.0.2: die angebotene Vorlage nimmt der eigene Server
+zurück (`offered_template` im Adapter aus nexdiarys englischen Texten samt Modulwörtern, Vorlage mit `ENGLISH`).
+
 **E57 (dcbd5d1):** sprachen 1.0.1 (Rückfrage „Sprache entfernen“ vor dem Entfernen), konten 1.1.1, schluessel 1.0.1
 kopiert, die drei Vorlagen von Hand mit nexdiarys Werten übernommen; nexdiary braucht keine der neuen Stellen der
 Karte API-Schlüssel (`offAction`, `made`).
