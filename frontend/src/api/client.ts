@@ -198,6 +198,8 @@ export type Me = {
   /** The address counts (signing in, a forgotten password); proven by a link; where it came from. */
   email_confirmed?: boolean
   email_proven?: boolean
+  /** konten 1.1.0 (E23): an address entered since the update, not proven by a link yet, with a mail server there. */
+  email_needs_proof?: boolean
   email_source?: string
   /** A new address waiting for its link; the username before the last change. */
   pending_email?: string
@@ -331,6 +333,10 @@ export const authApi = {
   me: () => api<Me>('/api/auth/me'),
   language: (language: string) => api<Me>('/api/me/language', { method: 'PUT', body: { language } }),
   preferences: (change: Partial<Profile>) => api<Profile>('/api/me/preferences', { method: 'PUT', body: change }),
+  /** Light, dark or as the system, for the account on every device (the shared account module 1.1.0). */
+  theme: (theme: 'light' | 'dark' | 'system') => api<{ theme: string }>('/api/me/theme', { method: 'PUT', body: { theme } }),
+  /** A link that proves the own address (konten 1.1.0, "Adresse noch nicht bestätigt"). */
+  proveEmail: () => api<Me>('/api/me/email/prove', { method: 'POST' }),
   /** Display name, username and address with one "Save"; a new username or address with the own password. */
   profile: (change: { display_name?: string; name?: string; email?: string; password?: string }) =>
     api<Me>('/api/me/profile', { method: 'PUT', body: change }),
@@ -453,6 +459,11 @@ export type AccountRow = Omit<Me, 'profile'> & {
   locked: boolean
   blocked: boolean
   blocked_at: string | null
+  /** konten 1.1.0: deleted (kept 30 days), the day it goes for good, the storage limit (bytes, null: none) and use. */
+  deleted_at?: string | null
+  purge_at?: string | null
+  storage_limit?: number | null
+  storage_used?: number
   has_password: boolean
   providers?: LinkedProvider[]
   email_duplicate?: boolean
@@ -475,6 +486,11 @@ export const accountsApi = {
   /** What deleting takes: how many diary pages and photos, never what is in them. */
   removeCounts: (id: number) => api<{ pages: number; photos: number }>(`/api/accounts/${id}/remove-counts`),
   remove: (id: number, current_password: string) => api<void>(`/api/accounts/${id}`, { method: 'DELETE', body: { current_password } }),
+  /** konten 1.1.0: bring a deleted account back within its 30 days. */
+  restore: (id: number, current_password: string) => api<Me>(`/api/accounts/${id}/restore`, { method: 'POST', body: { current_password } }),
+  /** konten 1.1.0: what an account may keep, in bytes (null: no limit), with the operator's password. */
+  storageLimit: (id: number, limit: number | null, current_password: string) =>
+    api<{ storage_limit: number | null; storage_used: number }>(`/api/accounts/${id}/storage-limit`, { method: 'PUT', body: { limit, current_password } }),
   block: (id: number, current_password: string) => api<void>(`/api/accounts/${id}/block`, { method: 'POST', body: { current_password } }),
   unblock: (id: number, current_password: string) => api<void>(`/api/accounts/${id}/unblock`, { method: 'POST', body: { current_password } }),
   role: (id: number, role: 'operator' | 'member', current_password: string) => api<Me>(`/api/accounts/${id}/role`, { method: 'PUT', body: { role, current_password } }),

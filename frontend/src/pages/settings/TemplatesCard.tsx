@@ -7,13 +7,13 @@
  * a list changed on another device meanwhile is refused, read again, and said so (`templates_changed`), never
  * overwritten unseen. Two examples are offered while there is no template; taking one copies it.
  */
-import { ArrowDown, ArrowUp, LayoutTemplate, Pencil, Plus, X } from 'lucide-react'
+import { LayoutTemplate } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError, templatesApi, type Template, type TemplateIn, type TemplateSection, type TemplateSet } from '../../api/client'
-import { Dialog } from '../../components/Dialog'
-import { Button, Card, Confirm, Feedback, Input, Select, SubHead, useAction } from './ui'
+import { Box, Button, Buttons, Card, Dialog, Field, IconButton, Row, Rows, SelectField } from '../../vendor/nexui'
+import { Outcome, PasswordConfirm, useAction } from './kitParts'
 
 /** At most as the server takes. */
 const MAX_SECTIONS = 12
@@ -55,7 +55,7 @@ export function TemplatesCard() {
     [set],
   )
 
-  if (!set) return <Card icon={LayoutTemplate} title={t('settings.templates.title')} text={t('settings.templates.text')}><Feedback problem={action.problem} values={action.values} /></Card>
+  if (!set) return <Card id="templates" icon={LayoutTemplate} title={t('settings.templates.title')} subtitle={t('settings.templates.text')}><Outcome problem={action.problem} values={action.values} /></Card>
 
   const stored = (): TemplateIn[] => set.templates.map((template) => ({ id: template.id, name: template.name, sections: template.sections }))
   const take = (name: (typeof EXAMPLES)[number]) =>
@@ -69,56 +69,60 @@ export function TemplatesCard() {
   const changeDefault = (id: string) => run(async () => void (await persist(stored(), id === NONE ? null : id)))
 
   return (
-    <Card icon={LayoutTemplate} title={t('settings.templates.title')} text={t('settings.templates.text')} id="templates">
+    <Card id="templates" icon={LayoutTemplate} title={t('settings.templates.title')} subtitle={t('settings.templates.text')}>
       {set.templates.length === 0 ? (
         <>
-          <p className="text-sm text-muted">{t('settings.templates.none')}</p>
-          <SubHead title={t('settings.templates.examples')} text={t('settings.templates.examplesText')} />
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {EXAMPLES.map((name) => (
-              <li key={name} className="rounded-xl border border-line bg-sheet-2/50 p-4 text-sm">
-                <span className="font-semibold">{t(`settings.templates.${name}.name`)}</span>
-                <span className="mt-1 block text-xs text-muted">
-                  {[1, 2, 3, 4].map((number) => t(`settings.templates.${name}.heading${number}`)).join(', ')}
-                </span>
-                <Button small className="mt-3" busy={action.busy} label={t('settings.templates.useExample', { name: t(`settings.templates.${name}.name`) })} onClick={() => void take(name)}>
-                  {t('settings.templates.use')}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <p className="m-0 text-sm text-muted">{t('settings.templates.none')}</p>
+          <Box title={t('settings.templates.examples')} hint={t('settings.templates.examplesText')} testId="templates-examples">
+            <Rows label={t('settings.templates.examples')}>
+              {EXAMPLES.map((name) => (
+                <Row
+                  key={name}
+                  name={t(`settings.templates.${name}.name`)}
+                  sub={[1, 2, 3, 4].map((number) => t(`settings.templates.${name}.heading${number}`)).join(', ')}
+                  action={
+                    <Button kind="secondary" size="sm" icon="Plus" busy={action.busy} aria-label={t('settings.templates.useExample', { name: t(`settings.templates.${name}.name`) })} onClick={() => void take(name)}>
+                      {t('settings.templates.use')}
+                    </Button>
+                  }
+                />
+              ))}
+            </Rows>
+          </Box>
         </>
       ) : (
-        <ul className="space-y-2">
+        <Rows label={t('settings.templates.title')} testId="templates-list">
           {set.templates.map((template) => (
-            <li key={template.id} className="flex items-center gap-3 rounded-xl border border-line bg-sheet-2/50 px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 break-words">
-                <span className="font-semibold">{template.name}</span>
-                <span className="block text-xs text-muted">{t('settings.templates.sections', { count: template.sections.length })}</span>
-              </span>
-              <button type="button" className="shrink-0 rounded-full p-1.5 text-muted hover:bg-sheet-2 hover:text-ink" onClick={() => setEditing(template)} aria-label={t('settings.templates.edit', { name: template.name })}>
-                <Pencil size={15} />
-              </button>
-            </li>
+            <Row
+              key={template.id}
+              name={template.name}
+              sub={t('settings.templates.sections', { count: template.sections.length })}
+              action={
+                <Button kind="secondary" size="sm" icon="Pencil" onClick={() => setEditing(template)} aria-label={t('settings.templates.edit', { name: template.name })}>
+                  {t('settings.values.editShort')}
+                </Button>
+              }
+            />
           ))}
-        </ul>
+        </Rows>
       )}
       <div>
-        <Button onClick={() => setEditing('new')} disabled={set.templates.length >= 20}>
-          <Plus size={16} aria-hidden /> {t('settings.templates.new')}
+        <Button kind="secondary" icon="Plus" onClick={() => setEditing('new')} disabled={set.templates.length >= 20}>
+          {t('settings.templates.new')}
         </Button>
       </div>
       {set.templates.length > 0 && (
-        <Select
-          label={t('settings.templates.default')}
-          value={set.default ?? NONE}
-          options={[{ value: NONE, label: t('settings.templates.defaultNone') }, ...set.templates.map((template) => ({ value: template.id, label: template.name }))]}
-          onChange={(id) => void changeDefault(id)}
-          className="max-w-sm"
-        />
+        <div className="max-w-sm">
+          <SelectField
+            label={t('settings.templates.default')}
+            value={set.default ?? NONE}
+            options={[{ value: NONE, label: t('settings.templates.defaultNone') }, ...set.templates.map((template) => ({ value: template.id, label: template.name }))]}
+            onChange={(event) => void changeDefault(event.target.value)}
+            hints={[t('settings.templates.defaultHint')]}
+          />
+        </div>
       )}
-      {set.templates.length > 0 && <p className="text-xs text-muted">{t('settings.templates.defaultHint')}</p>}
-      <Feedback problem={action.problem} values={action.values} />
+      <Outcome problem={action.problem} values={action.values} />
       {editing && (
         <EditTemplate
           template={editing === 'new' ? null : editing}
@@ -170,10 +174,11 @@ function EditTemplate({ template, onClose, onSave, onDelete }: {
 
   if (deleting && template)
     return (
-      <Confirm
+      <PasswordConfirm
         title={t('settings.templates.deleteTitle')}
         text={t('settings.templates.deleteText', { name: template.name })}
         confirm={t('settings.templates.delete')}
+        icon="Trash2"
         danger
         onCancel={() => setDeleting(false)}
         onConfirm={() => onDelete(template.id)}
@@ -182,9 +187,9 @@ function EditTemplate({ template, onClose, onSave, onDelete }: {
 
   const ready = name.trim() !== '' && sections.length > 0 && sections.every((section) => section.heading.trim() !== '')
   return (
-    <Dialog title={template ? t('settings.templates.editTitle') : t('settings.templates.newTitle')} onClose={onClose} wide>
+    <Dialog title={template ? t('settings.templates.editTitle') : t('settings.templates.newTitle')} onClose={onClose} closeLabel={t('common.close')} wide>
       <form
-        className="space-y-4"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault()
           if (!ready) return
@@ -197,53 +202,56 @@ function EditTemplate({ template, onClose, onSave, onDelete }: {
           )
         }}
       >
-        <Input label={t('settings.templates.name')} value={name} onChange={setName} placeholder={t('settings.templates.namePlaceholder')} maxLength={NAME_MAX} autoFocus />
-        <SubHead title={t('settings.templates.sectionsTitle')} />
-        <ol className="space-y-3">
+        <Field label={t('settings.templates.name')} value={name} onChange={(event) => setName(event.target.value)} placeholder={t('settings.templates.namePlaceholder')} maxLength={NAME_MAX} autoFocus />
+        <h3 className="m-0 text-sm font-semibold">{t('settings.templates.sectionsTitle')}</h3>
+        <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {sections.map((section, index) => {
             const number = index + 1
             return (
-              <li key={section.key} className="rounded-xl border border-line bg-sheet-2/50 p-3" aria-label={t('settings.templates.sectionNumber', { number })}>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold tracking-wide text-muted uppercase">{t('settings.templates.sectionNumber', { number })}</span>
-                  <span className="flex gap-1">
-                    <button type="button" disabled={index === 0} onClick={() => move(index, -1)} className="rounded-full p-1.5 text-muted hover:bg-sheet-2 hover:text-ink disabled:opacity-40" aria-label={t('settings.templates.moveUp', { number })}>
-                      <ArrowUp size={15} />
-                    </button>
-                    <button type="button" disabled={index === sections.length - 1} onClick={() => move(index, 1)} className="rounded-full p-1.5 text-muted hover:bg-sheet-2 hover:text-ink disabled:opacity-40" aria-label={t('settings.templates.moveDown', { number })}>
-                      <ArrowDown size={15} />
-                    </button>
-                    <button type="button" disabled={sections.length <= 1} onClick={() => setSections((all) => all.filter((item) => item.key !== section.key))} className="rounded-full p-1.5 text-muted hover:bg-sheet-2 hover:text-ink disabled:opacity-40" aria-label={t('settings.templates.removeSection', { number })}>
-                      <X size={15} />
-                    </button>
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  <Input label={t('settings.templates.heading')} value={section.heading} onChange={(heading) => change(section.key, { heading })} placeholder={t('settings.templates.headingPlaceholder')} maxLength={HEADING_MAX} />
-                  <Input label={t('settings.templates.question')} value={section.question} onChange={(question) => change(section.key, { question })} placeholder={t('settings.templates.questionPlaceholder')} maxLength={QUESTION_MAX} />
-                </div>
+              <li key={section.key} aria-label={t('settings.templates.sectionNumber', { number })}>
+                <Box
+                  title={t('settings.templates.sectionNumber', { number })}
+                  badge={
+                    <span className="flex gap-1">
+                      <IconButton icon="ArrowUp" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t('settings.templates.moveUp', { number })} />
+                      <IconButton icon="ArrowDown" disabled={index === sections.length - 1} onClick={() => move(index, 1)} aria-label={t('settings.templates.moveDown', { number })} />
+                    </span>
+                  }
+                  actions={
+                    <Button kind="danger" size="sm" icon="Trash2" disabled={sections.length <= 1} onClick={() => setSections((all) => all.filter((item) => item.key !== section.key))} aria-label={t('settings.templates.removeSection', { number })}>
+                      {t('settings.prompts.remove')}
+                    </Button>
+                  }
+                >
+                  <Field label={t('settings.templates.heading')} value={section.heading} onChange={(event) => change(section.key, { heading: event.target.value })} placeholder={t('settings.templates.headingPlaceholder')} maxLength={HEADING_MAX} />
+                  <Field label={t('settings.templates.question')} value={section.question} onChange={(event) => change(section.key, { question: event.target.value })} placeholder={t('settings.templates.questionPlaceholder')} maxLength={QUESTION_MAX} />
+                </Box>
               </li>
             )
           })}
         </ol>
-        <Button disabled={sections.length >= MAX_SECTIONS} onClick={() => setSections((all) => [...all, { heading: '', question: '', key: next() }])}>
-          <Plus size={16} aria-hidden /> {t('settings.templates.addSection')}
-        </Button>
-        <Feedback problem={action.problem} values={action.values} />
+        <div>
+          <Button kind="secondary" icon="Plus" disabled={sections.length >= MAX_SECTIONS} onClick={() => setSections((all) => [...all, { heading: '', question: '', key: next() }])}>
+            {t('settings.templates.addSection')}
+          </Button>
+        </div>
+        <Outcome problem={action.problem} values={action.values} />
         <div className="flex flex-wrap justify-between gap-2 pt-1">
           {template ? (
-            <Button danger onClick={() => setDeleting(true)}>
+            <Button kind="danger" icon="Trash2" onClick={() => setDeleting(true)}>
               {t('settings.templates.delete')}
             </Button>
           ) : (
             <span />
           )}
-          <div className="flex gap-2">
-            <Button onClick={onClose}>{t('common.cancel')}</Button>
-            <Button type="submit" primary busy={action.busy} disabled={!ready}>
+          <Buttons>
+            <Button kind="secondary" icon="X" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button kind="primary" icon="Check" type="submit" busy={action.busy} disabled={!ready}>
               {t('common.save')}
             </Button>
-          </div>
+          </Buttons>
         </div>
       </form>
     </Dialog>

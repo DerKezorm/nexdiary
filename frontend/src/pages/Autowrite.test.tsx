@@ -87,7 +87,7 @@ async function mount(element: React.ReactNode): Promise<void> {
   box = document.createElement('div')
   document.body.appendChild(box)
   root = createRoot(box)
-  await act(async () => root.render(<MemoryRouter initialEntries={['/einstellungen/ki']}>{element}</MemoryRouter>))
+  await act(async () => root.render(<MemoryRouter initialEntries={['/settings/ai']}>{element}</MemoryRouter>))
   await idle()
 }
 
@@ -103,7 +103,7 @@ function Harness({ to = '', model = 'llama3.1:8b' }: { to?: string; model?: stri
 }
 
 const named = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === text || item.getAttribute('aria-label') === text)!
-const toggle = () => box.querySelector<HTMLButtonElement>('[data-autowrite] button[role=switch]')!
+const toggle = () => box.querySelector<HTMLInputElement>('[data-testid="autowrite"]')!
 const puts = () => calls.filter((call) => call.url === '/api/me/autowrite')
 
 beforeEach(async () => {
@@ -124,7 +124,7 @@ afterEach(() => {
 describe('the switch of the person', () => {
   it('is off from the start, with nothing to choose', async () => {
     await mount(<Harness />)
-    expect(toggle().getAttribute('aria-checked')).toBe('false')
+    expect(toggle().checked).toBe(false)
     expect(box.querySelector('select')).toBeNull()
     expect(puts()).toHaveLength(0)
   })
@@ -139,7 +139,7 @@ describe('the switch of the person', () => {
     await act(async () => named('Abbrechen').click())
     expect(document.querySelector('[role=dialog]')).toBeNull()
     expect(puts()).toHaveLength(0)
-    expect(toggle().getAttribute('aria-checked')).toBe('false')
+    expect(toggle().checked).toBe(false)
   })
 
   it('names the model of the operator for a local service', async () => {
@@ -156,7 +156,7 @@ describe('the switch of the person', () => {
     expect(puts().map((call) => call.body)).toEqual([{ on: true, confirmed: true }])
     expect(document.querySelector('[role=dialog]')).toBeNull()
     expect(auth.me.profile.autowrite).toMatchObject({ on: true })
-    expect(toggle().getAttribute('aria-checked')).toBe('true')
+    expect(toggle().checked).toBe(true)
     expect(box.querySelector('select')?.value).toBe('07:00')
     expect([...box.querySelectorAll('select option')].map((option) => (option as HTMLOptionElement).value)).toEqual(
       ['04:00', '04:30', '05:00', '05:30', '06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'],
@@ -209,7 +209,7 @@ describe('where it shows', () => {
   const part = () => box.querySelector('[data-autowrite]')
 
   it('shows where the operator opened it, the AI works and the person has it on', async () => {
-    await mount(<AccountArea part="ki" />)
+    await mount(<AccountArea part="ai" />)
     expect(part()).toBeTruthy()
   })
 
@@ -220,7 +220,7 @@ describe('where it shows', () => {
     ['the operator took the AI from the account', () => (auth.me = baseMe({}, { ai_allowed: false }))],
   ])('does not show where %s', async (_name, change) => {
     change()
-    await mount(<AccountArea part="ki" />)
+    await mount(<AccountArea part="ai" />)
     expect(part()).toBeNull()
   })
 })
@@ -228,8 +228,8 @@ describe('where it shows', () => {
 describe('the second bolt of the operator', () => {
   it('is off from the start and saved on its own', async () => {
     await mount(<AiCard />)
-    const bolt = [...box.querySelectorAll<HTMLButtonElement>('button[role=switch]')].find((item) => item.closest('div')?.textContent?.includes('Automatisches Ausformulieren erlauben'))!
-    expect(bolt.getAttribute('aria-checked')).toBe('false')
+    const bolt = box.querySelector<HTMLInputElement>('[data-testid="ai-auto-allowed"]')!
+    expect(bolt.checked).toBe(false)
     await act(async () => bolt.click())
     await idle()
     expect(calls.filter((call) => call.method === 'PUT' && call.url === '/api/settings/ai').map((call) => call.body)).toEqual([{ auto_allowed: true }])

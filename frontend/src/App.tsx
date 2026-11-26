@@ -10,7 +10,7 @@ import { JournalPage } from './pages/JournalPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { QuickPage } from './pages/QuickPage'
 import { ReviewPage } from './pages/ReviewPage'
-import { FormerAboutAddress, FormerAccountAddress, SettingsPage } from './pages/SettingsPage'
+import { FormerAboutAddress, FormerAccountAddress, FormerSettingsAddress, SettingsPage } from './pages/SettingsPage'
 import { SharedEntryPage, SharedPage } from './pages/SharedPage'
 import { StatsPage } from './pages/StatsPage'
 import { TodayPage } from './pages/TodayPage'
@@ -20,7 +20,9 @@ import { useAuth } from './state/auth'
 /** The editor is the heaviest part of the app: loaded only when somebody writes. */
 const WritePage = lazy(() => import('./pages/WritePage'))
 
-const SECURITY = '/einstellungen/sicherheit'
+const SECURITY = '/settings/security'
+/** The addresses of before that lead to Security (they redirect there themselves). */
+const TO_SECURITY = [SECURITY, '/konto', '/einstellungen', '/einstellungen/sicherheit']
 
 /** Everything behind the sign-in: without an account the page goes to the sign-in, and comes back after. An account
  * that still has to set up its second factor (the operator requires one) reaches its security area only. */
@@ -47,7 +49,7 @@ function SignedIn({ children }: { children: ReactNode }) {
   // Right after the password, the sign-in page sets the second factor up before anything else opens.
   if (me?.session_stage && me.session_stage !== 'full') return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   // `/konto` of before leads on to the security area itself and keeps a provider's answer on the way.
-  if (me?.second_factor_setup_required && location.pathname !== SECURITY && location.pathname !== '/konto') return <Navigate to={SECURITY} replace />
+  if (me?.second_factor_setup_required && !TO_SECURITY.includes(location.pathname)) return <Navigate to={SECURITY} replace />
   // The session may end while the page is open: the dialog "Session expired" asks to sign in again over it.
   return (
     <>
@@ -92,9 +94,11 @@ export default function App() {
         <Route path="geteilt" element={<SharedPage />} />
         <Route path="geteilt/:from/:date" element={<SharedEntryPage />} />
         <Route path="tag/:date" element={<EntryPage />} />
-        <Route path="einstellungen" element={<SettingsPage />} />
-        <Route path="einstellungen/:area" element={<SettingsPage />} />
-        {/* The addresses of before: the server still sends people to /konto. */}
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/:area" element={<SettingsPage />} />
+        {/* The addresses of before lead on for good: bookmarks, links in mails, the way back of a provider. */}
+        <Route path="einstellungen" element={<FormerSettingsAddress />} />
+        <Route path="einstellungen/:area" element={<FormerSettingsAddress />} />
         <Route path="konto" element={<FormerAccountAddress />} />
         <Route path="ueber" element={<FormerAboutAddress />} />
         <Route

@@ -9,14 +9,13 @@
  * operator set up) and Connections (the own Immich, API tokens for programs) are nexdiary's. Which area shows is chosen
  * by the settings page (`SettingsPage.tsx`).
  */
-import { LogOut, Sparkles, UserRound } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { aiApi, authApi, type Autowrite, type Me } from '../api/client'
 import { AccountButton } from '../components/AccountButton'
-import { ApiTokens } from '../components/ApiTokens'
 import { Avatar } from '../components/Avatar'
 import { changeLanguage, languageOptions, type LanguageOption } from '../i18n'
 import { confirmOf } from '../lib/accountButton'
@@ -25,50 +24,39 @@ import { problemText } from '../lib/errors'
 import { useAiState } from '../state/ai'
 import { useAuth } from '../state/auth'
 import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, PAGES, screenFields, USERNAME_MAX } from '../vendor/nexkonten/konten'
-import { Box, Card as KitCard, ConfirmDialog, Field, Notice, SelectField } from '../vendor/nexui'
+import { SignOutCard, UnconfirmedEmailBox } from '../vendor/nexkonten/AccountCards'
+import { Box, Card as KitCard, CheckboxRow, ConfirmDialog, Field, Notice, Segment, SelectField } from '../vendor/nexui'
 import { pagePart } from './settings/accountPages'
 import type { AccountSlug } from './settings/areas'
-import { ImmichCard } from './settings/ImmichCards'
-import { FamilyCard, GoalCard, JournalCard, LayoutCard, LooksCard, PhoneCard } from './settings/PersonalCards'
+import { Outcome, PasswordConfirm, useAction } from './settings/kitParts'
+import { FamilyCard, GoalCard } from './settings/PersonalCards'
 import { PromptsCard } from './settings/PromptsCard'
-import { RemindersPart } from './settings/PushCards'
 import { AccountNotices, SecurityCard } from './settings/SecurityCards'
 import { TemplatesCard } from './settings/TemplatesCard'
-import { Card, Confirm, Feedback, Segment, Select, Toggle, useAction } from './settings/ui'
 import { ValuesCard } from './settings/ValuesCard'
 
 export function AccountArea({ part }: { part: AccountSlug }) {
   const { me } = useAuth()
   if (!me) return null
   switch (part) {
-    case 'profil':
+    case 'profile':
       return (
         <>
           <AccountNotices me={me} />
           <ProfileCard me={me} />
-          {/* nexdiary's own part after the module's (`pageOrder`): signing out of this browser. */}
-          <SignOutCard />
+          <SignOut />
         </>
       )
-    case 'sicherheit':
+    case 'security':
       return (
         <>
           <AccountNotices me={me} />
           <SecurityCard me={me} />
           {/* While the second factor is still to be set up, Security is the only page open: the way out is here too. */}
-          {me.second_factor_setup_required && <SignOutCard />}
+          {me.second_factor_setup_required && <SignOut />}
         </>
       )
-    case 'darstellung':
-      return (
-        <>
-          <LooksCard />
-          <PhoneCard />
-          <LayoutCard />
-          <JournalCard />
-        </>
-      )
-    case 'schreiben':
+    case 'writing':
       return (
         <>
           <GoalCard />
@@ -78,34 +66,19 @@ export function AccountArea({ part }: { part: AccountSlug }) {
           <FamilyCard />
         </>
       )
-    case 'erinnerungen':
-      return <RemindersPart me={me} />
-    case 'ki':
+    case 'ai':
       return <AiPart me={me} />
-    case 'verbindungen':
-      return (
-        <>
-          <ImmichCard />
-          <ApiTokens />
-        </>
-      )
+    default:
+      return null
   }
 }
 
-/** Signing out of this device: the last card of the profile, where the account menu had it before. */
-function SignOutCard() {
+/** "Abmelden" of the account module (konten 1.1.0): its sentence with nexdiary's word, the last card of the profile. */
+function SignOut() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { signOut } = useAuth()
-  return (
-    <KitCard id="sign-out" icon={LogOut} title={t('me.signOut.title')} subtitle={t('me.signOut.text')} testId="sign-out-card">
-      <div>
-        <AccountButton name="signOut" testId="sign-out" onClick={() => void signOut().then(() => navigate('/login', { replace: true }))}>
-          {t('me.signOut.button')}
-        </AccountButton>
-      </div>
-    </KitCard>
-  )
+  return <SignOutCard t={(key, values) => t(key, values)} things={t('settings.things')} onSignOut={() => void signOut().then(() => navigate('/login', { replace: true }))} />
 }
 
 /** "KI beim Schreiben": the own switch, and below it what the operator set up for everybody. */
@@ -117,8 +90,9 @@ function AiPart({ me }: { me: Me }) {
   const mine = me.profile.ai !== false
   const provider = ai?.provider ?? 'none'
   return (
-    <Card icon={Sparkles} title={t('me.ai.title')} text={t('me.ai.text')}>
-      <Toggle
+    <KitCard id="ai-own" icon="Sparkles" title={t('me.ai.title')} subtitle={t('me.ai.text')}>
+      <CheckboxRow
+        testId="ai-own"
         label={t('me.ai.mine')}
         hint={t('me.ai.mineHint')}
         checked={mine}
@@ -130,22 +104,16 @@ function AiPart({ me }: { me: Me }) {
         }}
       />
       {me.ai_allowed === false && (
-        <p className="mt-4 rounded-xl bg-sheet-2 px-4 py-3 text-sm text-ink-2" role="status" data-ai-not-allowed>
-          {t('me.ai.notAllowed')}
-        </p>
-      )}
-      {ai && me.ai_allowed !== false && (
-        <div className="mt-4 rounded-xl bg-sheet-2 px-4 py-3 text-sm">
-          <p>
-            <span className="font-semibold">{t('me.ai.byOperator')}</span> {providerName(provider, t)}
-            {provider === 'local' && ai.model && ` (${ai.model})`}
-          </p>
-          <p className="mt-1 text-ink-2">{t(`server.ai.${provider}Note`)}</p>
+        <div role="status" data-ai-not-allowed>
+          <Notice tone="warn">{t('me.ai.notAllowed')}</Notice>
         </div>
       )}
+      {ai && me.ai_allowed !== false && (
+        <Box title={`${t('me.ai.byOperator')} ${providerName(provider, t)}${provider === 'local' && ai.model ? ` (${ai.model})` : ''}`} hint={t(`server.ai.${provider}Note`)} testId="ai-by-operator" />
+      )}
       {ai && me.ai_allowed !== false && mine && ai.provider !== 'none' && ai.auto_allowed && <AutoWrite me={me} to={ai.to} model={ai.model} />}
-      <Feedback problem={action.problem} />
-    </Card>
+      <Outcome problem={action.problem} />
+    </KitCard>
   )
 }
 
@@ -170,18 +138,20 @@ export function AutoWrite({ me, to, model }: { me: Me; to: string; model: string
   const change = (next: Partial<Autowrite> & { confirmed?: boolean }) => action.run(async () => keep(await aiApi.autowrite(next)))
   const times = MORNING_TIMES.includes(choice.time) ? MORNING_TIMES : [...MORNING_TIMES, choice.time].sort()
   return (
-    <div className="mt-4 border-t border-line pt-4" data-autowrite>
-      <Toggle
+    <div className="flex flex-col gap-3" data-autowrite>
+      <CheckboxRow
+        testId="autowrite"
         label={t('autowrite.title')}
         hint={t('autowrite.hint')}
         checked={choice.on}
         onChange={(on) => (on ? setAsking(true) : void change({ on: false }))}
       />
       {choice.on && (
-        <div className="mt-3 flex flex-wrap items-end gap-4">
-          <Select label={t('autowrite.time')} value={choice.time} options={times.map((time) => ({ value: time, label: time }))} onChange={(time) => void change({ time })} className="w-36" />
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="w-36">
+            <SelectField label={t('autowrite.time')} value={choice.time} options={times.map((time) => ({ value: time, label: time }))} onChange={(event) => void change({ time: event.target.value })} />
+          </div>
           <div>
-            <span className="mb-1 block text-sm font-semibold">{t('autowrite.length')}</span>
             <Segment
               label={t('autowrite.length')}
               value={choice.length}
@@ -189,18 +159,19 @@ export function AutoWrite({ me, to, model }: { me: Me; to: string; model: string
                 { value: 'short', label: t('write.lengthShort') },
                 { value: 'long', label: t('write.lengthLong') },
               ]}
-              onChange={(length) => void change({ length })}
+              onChange={(length) => void change({ length: length as Autowrite['length'] })}
             />
           </div>
         </div>
       )}
-      <p className="mt-3 text-xs leading-relaxed text-muted">{t('autowrite.note')}</p>
-      <Feedback problem={action.problem} values={action.values} />
+      <p className="m-0 text-xs leading-relaxed text-muted">{t('autowrite.note')}</p>
+      <Outcome problem={action.problem} values={action.values} />
       {asking && (
-        <Confirm
+        <PasswordConfirm
           title={t('autowrite.confirmTitle')}
           text={to ? t('autowrite.confirmCloud', { to }) : t('autowrite.confirmLocal', { model })}
           confirm={t('autowrite.confirm')}
+          icon="Check"
           onCancel={() => setAsking(false)}
           onConfirm={async () => {
             keep(await aiApi.autowrite({ on: true, confirmed: true }))
@@ -296,7 +267,7 @@ function ProfileCard({ me }: { me: Me }) {
   const picture = pagePart('profile', 'picture')
   const confirmTitle = confirming === 'take' ? t('account.providerEmailTake') : t(PAGES.profile.saveButton)
   return (
-    <KitCard id="profile" icon={UserRound} title={t(PAGES.profile.title)} subtitle={t('me.profile.text')} testId="profile-card">
+    <KitCard id="profile" icon={UserRound} title={t(PAGES.profile.title)} testId="profile-card">
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
         {problem && <Notice tone="danger">{problem}</Notice>}
         {done && <Notice tone="ok">{done}</Notice>}
@@ -348,6 +319,10 @@ function ProfileCard({ me }: { me: Me }) {
           hints={me.former_name ? [...hintsOf('username'), t('account.formerUsername')] : hintsOf('username')}
         />
         <Field label={t(pagePart('profile', 'email').title)} value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" maxLength={EMAIL_MAX} hints={hintsOf('email')} />
+        {me.email && me.email_needs_proof && (
+          // konten 1.1.0 (E23): an address entered since the update that a link has not proven yet.
+          <UnconfirmedEmailBox t={(key, values) => t(key, values)} email={me.email} errorText={problemText} onSend={async () => setMe(await authApi.proveEmail())} />
+        )}
         {me.pending_email && (
           <Box
             title={t('account.emailPending', { email: me.pending_email })}

@@ -1,23 +1,24 @@
 /**
- * What is personal, as cards for "My account" (the language is in the profile now, as the account module lays it out): the colour and light or dark, where a phone starts, the
- * layout of "Today" and of the journal, and the writing goal. Each is kept with the account (never only in this
- * browser).
+ * What is personal, as cards of the ui kit for "My account": the themes (light or dark is the module's "Aussehen"),
+ * where a phone starts, the layout of "Today" and of the journal (Appearance), the writing goal and the family question
+ * (Writing). Each is kept with the account (never only in this browser).
  */
-import { Database, ListChecks, Palette, Smartphone, Target, Users } from 'lucide-react'
+import { Database, ListChecks, Target } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { authApi, type JournalLook, type Layout, type Me, type Profile } from '../../api/client'
 import { JournalWire, LayoutWire } from '../../components/Wires'
-import { applyMode, applyPalette, isPalette, PALETTES, storedMode, storedPalette, type Mode, type Palette as PaletteId } from '../../lib/theme'
+import { applyPalette, isPalette, PALETTES, storedPalette, type Palette as PaletteId } from '../../lib/theme'
 import { useAuth } from '../../state/auth'
-import { Card, Feedback, Segment, Toggle, useAction } from './ui'
+import { Card, CheckboxRow } from '../../vendor/nexui'
+import { Outcome, useAction } from './kitParts'
 
-/** The accent colour as five pictures of the same page, and light, dark or as the system; both kept with the account. */
+/** "Themes": the accent colour as five pictures of the same page, light and dark beside each other, kept with the
+ * account. Light or dark itself is the card "Aussehen" of the account module before it (`AppearanceArea.tsx`). */
 export function LooksCard() {
   const { t } = useTranslation()
   const { me, setMe } = useAuth()
-  const [mode, setMode] = useState<Mode>(me?.profile.mode ?? storedMode())
   const [palette, setPalette] = useState<PaletteId>(isPalette(me?.profile.palette) ? me.profile.palette : storedPalette())
   const action = useAction()
   const save = (change: Partial<Profile>) => {
@@ -27,7 +28,7 @@ export function LooksCard() {
     })
   }
   return (
-    <Card icon={Palette} title={t('settings.looks.title')} text={t('settings.looks.text')}>
+    <Card id="themes" icon="Palette" title={t('settings.looks.title')} subtitle={t('settings.looks.text')}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {PALETTES.map((id) => {
           const on = palette === id
@@ -41,7 +42,7 @@ export function LooksCard() {
                 setPalette(id)
                 save({ palette: id })
               }}
-              className={`overflow-hidden rounded-2xl border text-left transition ${on ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-accent/50'}`}
+              className={`overflow-hidden rounded-[12px] border text-left transition ${on ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-accent/50'}`}
             >
               <span className="grid grid-cols-2">
                 <Swatch mode="light" palette={id} />
@@ -58,24 +59,7 @@ export function LooksCard() {
           )
         })}
       </div>
-      <div className="mt-6 mb-3">
-        <h3 className="font-semibold">{t('settings.looks.modeTitle')}</h3>
-      </div>
-      <Segment
-        label={t('theme.group')}
-        value={mode}
-        onChange={(value) => {
-          applyMode(value)
-          setMode(value)
-          save({ mode: value })
-        }}
-        options={[
-          { value: 'system', label: t('theme.system') },
-          { value: 'light', label: t('theme.light') },
-          { value: 'dark', label: t('theme.dark') },
-        ]}
-      />
-      <Feedback problem={action.problem} />
+      <Outcome problem={action.problem} />
     </Card>
   )
 }
@@ -126,7 +110,7 @@ export function GoalCard() {
   }
   const said = goal === 7 ? t('settings.goal.daily', { count: goal }) : t('settings.goal.perWeek', { count: goal })
   return (
-    <Card icon={Target} title={t('settings.goal.title')} text={t('settings.goal.text')}>
+    <Card id="goal" icon={Target} title={t('settings.goal.title')} subtitle={t('settings.goal.text')}>
       <label htmlFor={id} className="text-sm font-semibold">
         {t('settings.goal.label')}
       </label>
@@ -155,7 +139,7 @@ export function GoalCard() {
       <p className="text-sm text-ink-2">{goal === 7 ? t('settings.goal.hintDays') : t('settings.goal.hintWeeks')}</p>
       <p className="text-sm text-ink-2">{t('settings.goal.hintLong')}</p>
       <p className="text-xs text-muted">{t('settings.goal.hintChange')}</p>
-      <Feedback problem={problem} />
+      <Outcome problem={problem} />
     </Card>
   )
 }
@@ -166,16 +150,16 @@ export function FamilyCard() {
   const { t } = useTranslation()
   const { profile, choose, problem } = useProfileChoice()
   return (
-    <Card icon={Users} title={t('settings.family.title')} text={t('settings.family.text')}>
-      <Toggle label={t('settings.family.join')} hint={t('settings.family.hint')} checked={profile?.family ?? false} onChange={(family) => choose({ family })} />
+    <Card id="family" icon="Users" title={t('settings.family.title')} subtitle={t('settings.family.text')}>
+      <CheckboxRow label={t('settings.family.join')} hint={t('settings.family.hint')} checked={profile?.family ?? false} onChange={(family) => choose({ family })} testId="family-join" />
       {/* Joined again on the day of leaving: from the next day on (the server decides, in its own zone). */}
       {profile?.family && profile.family_waits && (
-        <p className="mt-3 text-sm font-semibold text-accent" data-family-waits>
+        <p className="m-0 text-sm font-semibold text-accent" data-family-waits>
           {t('settings.family.tomorrow')}
         </p>
       )}
-      <p className="mt-3 text-xs text-muted">{t('settings.family.leave')}</p>
-      <Feedback problem={problem} />
+      <p className="m-0 text-xs text-muted">{t('settings.family.leave')}</p>
+      <Outcome problem={problem} />
     </Card>
   )
 }
@@ -185,10 +169,10 @@ export function PhoneCard() {
   const { t } = useTranslation()
   const { profile, choose, problem } = useProfileChoice()
   return (
-    <Card icon={Smartphone} title={t('settings.phone.title')} text={t('settings.phone.text')}>
-      <Toggle label={t('settings.phone.quickStart')} hint={t('settings.phone.quickStartHint')} checked={profile?.quick_start ?? true} onChange={(quick_start) => choose({ quick_start })} />
-      <p className="mt-3 text-xs text-muted">{t('settings.phone.also')}</p>
-      <Feedback problem={problem} />
+    <Card id="phone" icon="Smartphone" title={t('settings.phone.title')} subtitle={t('settings.phone.text')}>
+      <CheckboxRow label={t('settings.phone.quickStart')} hint={t('settings.phone.quickStartHint')} checked={profile?.quick_start ?? true} onChange={(quick_start) => choose({ quick_start })} testId="phone-quick" />
+      <p className="m-0 text-xs text-muted">{t('settings.phone.also')}</p>
+      <Outcome problem={problem} />
     </Card>
   )
 }
@@ -200,7 +184,7 @@ export function LayoutCard() {
   const { t } = useTranslation()
   const { profile, choose, problem } = useProfileChoice()
   return (
-    <Card icon={ListChecks} title={t('settings.layout.title')} text={t('settings.layout.text')}>
+    <Card id="layout" icon={ListChecks} title={t('settings.layout.title')} subtitle={t('settings.layout.text')}>
       <div className="grid gap-3 sm:grid-cols-3">
         {LAYOUTS.map((layout) => (
           <Choice key={layout} on={(profile?.layout ?? 'page') === layout} onClick={() => choose({ layout })} title={t(`settings.layout.${layout}.name`)} text={t(`settings.layout.${layout}.idea`)}>
@@ -208,7 +192,7 @@ export function LayoutCard() {
           </Choice>
         ))}
       </div>
-      <Feedback problem={problem} />
+      <Outcome problem={problem} />
     </Card>
   )
 }
@@ -220,7 +204,7 @@ export function JournalCard() {
   const { t } = useTranslation()
   const { profile, choose, problem } = useProfileChoice()
   return (
-    <Card icon={Database} title={t('settings.journal.title')} text={t('settings.journal.text')}>
+    <Card id="journal" icon={Database} title={t('settings.journal.title')} subtitle={t('settings.journal.text')}>
       <div className="grid gap-3 sm:grid-cols-2">
         {JOURNALS.map((journal) => (
           <Choice key={journal} on={(profile?.journal ?? 'blog') === journal} onClick={() => choose({ journal })} title={t(`settings.journal.${journal}.name`)} text={t(`settings.journal.${journal}.idea`)}>
@@ -228,14 +212,14 @@ export function JournalCard() {
           </Choice>
         ))}
       </div>
-      <Feedback problem={problem} />
+      <Outcome problem={problem} />
     </Card>
   )
 }
 
 function Choice({ on, onClick, title, text, children }: { on: boolean; onClick: () => void; title: string; text: string; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} className={`overflow-hidden rounded-2xl border text-left transition ${on ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-accent/50'}`}>
+    <button type="button" onClick={onClick} aria-pressed={on} className={`overflow-hidden rounded-[12px] border text-left transition ${on ? 'border-accent ring-2 ring-accent' : 'border-line hover:border-accent/50'}`}>
       <span className="block bg-sheet-2/60 px-5 py-5">{children}</span>
       <span className="block border-t border-line px-4 py-3">
         <span className="font-semibold">{title}</span>

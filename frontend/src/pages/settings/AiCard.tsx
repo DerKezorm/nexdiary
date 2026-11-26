@@ -4,13 +4,13 @@
  * and model, and tries it. The key is typed once and never shown again; a new address or another kind of service
  * forgets it (the server does that). Nobody else can set this.
  */
-import { Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { aiApi, type AiModel, type AiProvider, type AiSettings } from '../../api/client'
 import { AI_PROVIDERS, LOCAL_URL, MESSAGES_URL, providerName } from '../../lib/aiProviders'
-import { Button, Card, Feedback, Input, Select, Toggle, useAction } from './ui'
+import { Button, Buttons, Card, CheckboxRow, Field, Notice, Segment, SelectField } from '../../vendor/nexui'
+import { Outcome, useAction } from './kitParts'
 
 export function AiCard() {
   const { t, i18n } = useTranslation()
@@ -75,81 +75,80 @@ export function AiCard() {
   }
 
   return (
-    <Card id="ai" icon={Sparkles} title={t('server.ai.title')} text={t('server.ai.text')}>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {AI_PROVIDERS.map((provider) => {
-          const on = chosen === provider
-          return (
-            <button
-              key={provider}
-              type="button"
-              onClick={() => provider !== chosen && choose(provider)}
-              aria-pressed={on}
-              className={`rounded-xl border px-4 py-3 text-left text-sm transition ${on ? 'border-accent bg-accent-soft/50' : 'border-line hover:bg-sheet-2'}`}
-            >
-              <span className="font-semibold">{providerName(provider, t)}</span>
-              <span className="mt-0.5 block text-xs text-muted">{t(`server.ai.${provider}Note`)}</span>
-            </button>
-          )
-        })}
-      </div>
+    <Card id="ai-provider" icon="Sparkles" title={t('server.ai.title')} subtitle={t('server.ai.text')}>
+      <Segment<AiProvider>
+        label={t('server.ai.which')}
+        value={chosen}
+        onChange={(provider) => provider !== chosen && choose(provider)}
+        options={AI_PROVIDERS.map((provider) => ({ value: provider, label: providerName(provider, t) }))}
+        hints={[t(`server.ai.${chosen}Note`)]}
+        testId="ai-provider-choice"
+      />
       {chosen !== 'none' && (
         <form
-          className="mt-4 grid gap-3 sm:grid-cols-2"
+          className="grid gap-3 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault()
             saveAndTry()
           }}
         >
-          {chosen !== 'messages' && <Input label={t('server.ai.address')} value={url} onChange={setUrl} placeholder={chosen === 'local' ? LOCAL_URL : 'https://api.example.com/v1'} />}
+          {chosen !== 'messages' && <Field label={t('server.ai.address')} value={url} onChange={(event) => setUrl(event.target.value)} placeholder={chosen === 'local' ? LOCAL_URL : 'https://api.example.com/v1'} />}
           {/* A local model takes a key too, where its service asks for one (LiteLLM in the own network). */}
-          <Input
+          <Field
             label={chosen === 'local' ? t('server.ai.keyOptional') : t('server.ai.key')}
             type="password"
             autoComplete="new-password"
             value={key}
-            onChange={setKey}
+            onChange={(event) => setKey(event.target.value)}
             placeholder={keyKept ? t('server.ai.keyKept') : ''}
-            hint={chosen === 'local' ? t('server.ai.keyLocalHint') : undefined}
+            hints={chosen === 'local' ? [t('server.ai.keyLocalHint')] : []}
           />
           {models ? (
-            <Select label={t('server.ai.pick')} value={model} onChange={setModel} options={[...(models.some((entry) => entry.id === model) ? [] : [{ value: model, label: model || '…' }]), ...models.map((entry) => ({ value: entry.id, label: entry.name || entry.id }))]} />
+            <SelectField
+              label={t('server.ai.pick')}
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+              options={[...(models.some((entry) => entry.id === model) ? [] : [{ value: model, label: model || '…' }]), ...models.map((entry) => ({ value: entry.id, label: entry.name || entry.id }))]}
+            />
           ) : (
-            <Input label={t('server.ai.model')} value={model} onChange={setModel} placeholder={chosen === 'local' ? 'llama3.1:8b' : ''} />
+            <Field label={t('server.ai.model')} value={model} onChange={(event) => setModel(event.target.value)} placeholder={chosen === 'local' ? 'llama3.1:8b' : ''} />
           )}
-          <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <Button primary type="submit" busy={action.busy} disabled={!address || !model.trim()}>
-              {t('server.ai.saveTry')}
-            </Button>
-            {/* The models the service offers, with what is typed: the list is the test that address and key are right. */}
-            <Button
-              busy={listing.busy}
-              disabled={!address}
-              onClick={() =>
-                void listing.run(async () =>
-                  setModels(await aiApi.models({ provider: chosen, url: address, ...(key.trim() ? { key: key.trim() } : {}) })),
-                )
-              }
-            >
-              {t('server.ai.models')}
-            </Button>
+          <div className="sm:col-span-2">
+            <Buttons>
+              <Button kind="primary" icon="Check" type="submit" busy={action.busy} disabled={!address || !model.trim()}>
+                {t('server.ai.saveTry')}
+              </Button>
+              {/* The models the service offers, with what is typed: the list is the test that address and key are right. */}
+              <Button
+                kind="secondary"
+                icon="RefreshCw"
+                busy={listing.busy}
+                disabled={!address}
+                onClick={() =>
+                  void listing.run(async () =>
+                    setModels(await aiApi.models({ provider: chosen, url: address, ...(key.trim() ? { key: key.trim() } : {}) })),
+                  )
+                }
+              >
+                {t('server.ai.models')}
+              </Button>
+            </Buttons>
           </div>
         </form>
       )}
-      <Feedback problem={listing.problem} values={listing.values} />
-      {chosen !== 'none' && chosen !== 'local' && <p className="mt-4 rounded-xl bg-sheet-2 px-4 py-3 text-xs leading-relaxed text-ink-2">{t('server.ai.outgoing')}</p>}
+      <Outcome problem={listing.problem} values={listing.values} />
+      {chosen !== 'none' && chosen !== 'local' && <Notice tone="warn">{t('server.ai.outgoing')}</Notice>}
       {/* The second bolt: without it nobody can have the day before written up on its own, whatever they choose. */}
       {stored.provider !== 'none' && (
-        <div className="mt-4 border-t border-line pt-3">
-          <Toggle
-            label={t('server.ai.autoAllowed')}
-            hint={t('server.ai.autoAllowedHint')}
-            checked={Boolean(stored.auto_allowed)}
-            onChange={(auto_allowed) => void action.run(async () => take(await aiApi.save({ auto_allowed })), t('server.ai.saved'))}
-          />
-        </div>
+        <CheckboxRow
+          label={t('server.ai.autoAllowed')}
+          hint={t('server.ai.autoAllowedHint')}
+          checked={Boolean(stored.auto_allowed)}
+          testId="ai-auto-allowed"
+          onChange={(auto_allowed) => void action.run(async () => take(await aiApi.save({ auto_allowed })), t('server.ai.saved'))}
+        />
       )}
-      <Feedback
+      <Outcome
         problem={action.problem}
         values={action.values}
         done={probed !== null ? t('server.ai.probed', { seconds: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(probed) }) : action.done}

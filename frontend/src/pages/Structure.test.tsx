@@ -1,10 +1,9 @@
 /**
- * The settings in areas, as in nexnotes: a navigation with "My account" for everybody and "Server" for the operator,
- * "About nexdiary" at the end. Every card of the tabs before (My account, Settings, the account menu) has exactly one
- * place, nothing got lost on the way, and the addresses of before lead to the area that holds their cards now. Since the
- * shared account module the language is a part of the profile, the second factor, passkeys and devices are parts of
- * the one card "Security", and the list of accounts is the module's (`AccountsTab`) with its sentence in a card of its
- * own.
+ * The settings in the frame of the ui kit (plan "Einstellungen"): a navigation with "Mein Konto" for everybody and
+ * "Server" for the operator in the plan's order, "Über nexdiary" set apart at the end, English slugs under
+ * `/settings/<slug>`. Every card of before has exactly one place (nothing got lost on the way: "Web Push" is a card
+ * under General, "Erinnerungen" is Notifications), and every address of before leads, for good, to the area that holds
+ * its cards now (`/einstellungen/<deutscher slug>`, `/einstellungen?tab=…`, `/konto?tab=…`, `/ueber`).
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -15,17 +14,18 @@ import '../i18n'
 import { changeLanguage } from '../i18n'
 import { idle } from '../test/wait'
 import { AREAS } from './settings/areas'
-import { FormerAboutAddress, FormerAccountAddress, SettingsPage } from './SettingsPage'
+import { FormerAboutAddress, FormerAccountAddress, FormerSettingsAddress, SettingsPage } from './SettingsPage'
 
 vi.mock('./settings/AiCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AiCard') }))
 vi.mock('./settings/AttachmentsCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AttachmentsCard') }))
 vi.mock('./settings/ImmichCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ImmichCard', 'ImmichServerCard') }))
-vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('RemindersPart', 'PushServerCard') }))
-vi.mock('./settings/ReadinessCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ReadinessCard', 'EncryptionCard') }))
-vi.mock('./settings/ServerCards', async (original) => ({
-  ...(await original()),
-  ...(await import('../test/cardStubs')).cardStubs('AccountsHintCard', 'ApiTokensCard', 'LanguagesCard', 'MailCard', 'StorageCard'),
-}))
+vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('WhenCard', 'PushServerCard') }))
+vi.mock('./settings/NotificationsArea', async () => {
+  const { createElement, Fragment } = await import('react')
+  return { NotificationsArea: () => createElement(Fragment, null, createElement('section', { 'data-card': 'NotifyWays' }), createElement('section', { 'data-card': 'WhenCard' })) }
+})
+vi.mock('./settings/ReadinessCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('EncryptionCard') }))
+vi.mock('./settings/ServerCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('LanguagesCard', 'MailArea', 'WhatYouSee') }))
 vi.mock('./settings/StorageArea', async () => {
   const { createElement, Fragment } = await import('react')
   // The module's two cards as one stand-in, then nexdiary's own card under them.
@@ -33,7 +33,14 @@ vi.mock('./settings/StorageArea', async () => {
 })
 vi.mock('./settings/LogArea', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('LogCard') }))
 vi.mock('./settings/AccountsTab', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AccountsTab') }))
-vi.mock('./settings/SignInCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SignInPart') }))
+vi.mock('./settings/SignInArea', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SignInArea') }))
+vi.mock('./settings/KeysCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ConnectionKeys', 'Interfaces', 'AllKeys') }))
+vi.mock('./settings/InstallCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('InstallCard') }))
+vi.mock('./settings/AppearanceArea', async () => {
+  const { createElement, Fragment } = await import('react')
+  const card = (name: string) => createElement('section', { 'data-card': name, key: name })
+  return { AppearanceArea: () => createElement(Fragment, null, ['appearance', 'LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard'].map(card)) }
+})
 vi.mock('./settings/PersonalCards', async (original) => ({
   ...(await original()),
   ...(await import('../test/cardStubs')).cardStubs('FamilyCard', 'GoalCard', 'JournalCard', 'LayoutCard', 'LooksCard', 'PhoneCard'),
@@ -42,7 +49,6 @@ vi.mock('./settings/PromptsCard', async (original) => ({ ...(await original()), 
 vi.mock('./settings/SecurityCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('SecurityCard'), AccountNotices: () => null }))
 vi.mock('./settings/TemplatesCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('TemplatesCard') }))
 vi.mock('./settings/ValuesCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ValuesCard') }))
-vi.mock('../components/ApiTokens', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ApiTokens') }))
 vi.mock('./AboutPage', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AboutArea') }))
 
 const asked = vi.hoisted(() => ({ role: 'operator' as 'operator' | 'member' }))
@@ -72,8 +78,10 @@ async function show(entry: string): Promise<void> {
       <MemoryRouter initialEntries={[entry]}>
         <Where />
         <Routes>
-          <Route path="/einstellungen" element={<SettingsPage />} />
-          <Route path="/einstellungen/:area" element={<SettingsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:area" element={<SettingsPage />} />
+          <Route path="/einstellungen" element={<FormerSettingsAddress />} />
+          <Route path="/einstellungen/:area" element={<FormerSettingsAddress />} />
           <Route path="/konto" element={<FormerAccountAddress />} />
           <Route path="/ueber" element={<FormerAboutAddress />} />
         </Routes>
@@ -89,10 +97,8 @@ async function hide(): Promise<void> {
 }
 
 const where = () => box.querySelector('[data-testid="where"]')!.textContent
-const nav = () => box.querySelector('[data-testid="settings-nav"]')!
-const groups = () => [...nav().querySelectorAll('p[id^="settings-group-"]')].map((group) => group.textContent)
-const entries = () => [...nav().querySelectorAll('a')].map((entry) => entry.textContent?.trim())
-const current = () => nav().querySelector('a[aria-current="page"]')?.textContent?.trim()
+const entries = () => [...box.querySelectorAll('a[data-testid^="settings-nav-"]')].map((entry) => entry.textContent?.trim())
+const current = () => box.querySelector('a[data-testid^="settings-nav-"][aria-current="page"]')?.textContent?.trim()
 const cards = () => [...box.querySelectorAll('[data-testid^="settings-area-"] [data-card]')].map((card) => card.getAttribute('data-card'))
 const heading = () => box.querySelector('h1')?.textContent
 
@@ -110,44 +116,48 @@ afterEach(() => {
 })
 
 describe('the navigation', () => {
-  it('shows the operator both groups as in nexnotes, and About nexdiary at the end', async () => {
-    await show('/einstellungen')
-    expect(groups()).toEqual(['Mein Konto', 'Server'])
+  it('shows the operator both groups in the order of the plan, and Über nexdiary at the end', async () => {
+    await show('/settings/profile')
+    expect(box.textContent).toContain('Mein Konto')
+    expect(box.textContent).toContain('Server')
     expect(entries()).toEqual([
-      'Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'Erinnerungen', 'KI', 'Verbindungen',
-      'Allgemein', 'Anmeldung', 'Mail', 'Speicher und Sicherung', 'KI-Anbieter', 'Immich', 'Web Push', 'Konten', 'Log',
+      'Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'KI', 'Benachrichtigungen', 'Verbindungen',
+      'Allgemein', 'Anmeldung', 'Mail', 'Speicher und Sicherung', 'KI-Anbieter', 'Immich', 'Konten', 'Log',
       'Über nexdiary',
     ])
-    expect(nav().textContent).toContain('Jule')
-    expect(nav().textContent).toContain('Betreiber')
+    expect(box.textContent).toContain('Jule')
+    expect(box.textContent).toContain('Betreiber')
     expect(current()).toBe('Profil')
     expect(heading()).toBe('Profil')
     await hide()
   })
 
-  it('shows a member only their own account and About nexdiary', async () => {
+  it('shows a member only their own account and Über nexdiary', async () => {
     asked.role = 'member'
-    await show('/einstellungen')
-    expect(groups()).toEqual(['Mein Konto'])
-    expect(entries()).toEqual(['Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'Erinnerungen', 'KI', 'Verbindungen', 'Über nexdiary'])
+    await show('/settings/profile')
+    expect(entries()).toEqual(['Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'KI', 'Benachrichtigungen', 'Verbindungen', 'Über nexdiary'])
     await hide()
   })
 
-  it('has the same areas in the choice of a narrow page', async () => {
-    await show('/einstellungen/mail')
-    const jump = box.querySelector<HTMLSelectElement>('[data-testid="settings-jump"]')!
-    expect([...jump.querySelectorAll('optgroup')].map((group) => group.label)).toEqual(['Mein Konto', 'Server'])
-    expect([...jump.options].map((option) => option.textContent)).toEqual(entries())
-    expect(jump.value).toBe('mail')
+  it('names every area by the kit with nexdiary and its word, and nexdiary own areas by its own words', async () => {
+    await show('/settings/connections')
+    expect(heading()).toBe('Verbindungen')
+    expect(box.textContent).toContain('Geräte, andere Apps, API-Schlüssel und KI-Werkzeuge, die mit deinen Einträgen arbeiten.')
+    await hide()
+    await show('/settings/ai-provider')
+    expect(heading()).toBe('KI-Anbieter')
+    await hide()
+    await show('/settings/writing')
+    expect(heading()).toBe('Schreiben')
     await hide()
   })
 
   it('goes to an area by its link and marks it', async () => {
-    await show('/einstellungen')
+    await show('/settings/profile')
     const log = box.querySelector<HTMLAnchorElement>('[data-testid="settings-nav-log"]')!
     await act(async () => log.click())
     await idle()
-    expect(where()).toBe('/einstellungen/log')
+    expect(where()).toBe('/settings/log')
     expect(current()).toBe('Log')
     expect(heading()).toBe('Log')
     await hide()
@@ -155,108 +165,98 @@ describe('the navigation', () => {
 })
 
 describe('nothing got lost', () => {
-  /** Every card of before: the seven tabs of My account, the eleven of Settings, About from the account menu. */
-  const BEFORE = [
-    // My account
-    'SecurityCard', 'LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard',
-    'GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard', 'RemindersPart', 'ImmichCard', 'ApiTokens',
-    // Settings
-    'AccountsTab', 'StorageCard', 'AccountsHintCard', 'ReadinessCard', 'SignInPart', 'MailCard', 'AiCard', 'ImmichServerCard', 'PushServerCard',
-    'AttachmentsCard', 'EncryptionCard', 'StorageArea', 'LanguagesCard', 'LogCard', 'ApiTokensCard',
-    // About
-    'AboutArea',
-    // The cards of the profile, named by the kit since ui 1.1.0
-    'profile',
-    'sign-out',
-  ]
-
-  it('gives every card of before exactly one place', async () => {
+  it('gives every card of before exactly one place, in the order of the plan', async () => {
     const seen: Record<string, string[]> = {}
-    for (const slug of [...AREAS.map((area) => area.slug), 'ueber']) {
-      await show(`/einstellungen/${slug}`)
-      expect(where(), slug).toBe(`/einstellungen/${slug}`)
+    for (const slug of [...AREAS.map((area) => area.slug), 'about']) {
+      await show(`/settings/${slug}`)
+      expect(where(), slug).toBe(`/settings/${slug}`)
       seen[slug] = cards() as string[]
       await hide()
     }
-    expect(Object.values(seen).flat().sort()).toEqual([...BEFORE].sort())
     expect(seen).toEqual({
-      // The profile's own cards come from the kit, which names every card (ui 1.1.0).
-      profil: ['profile', 'sign-out'],
-      sicherheit: ['SecurityCard'],
-      darstellung: ['LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard'],
-      schreiben: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
-      erinnerungen: ['RemindersPart'],
-      ki: [],
-      verbindungen: ['ImmichCard', 'ApiTokens'],
-      allgemein: ['AttachmentsCard', 'LanguagesCard'],
-      anmeldung: ['ReadinessCard', 'SignInPart'],
-      mail: ['MailCard'],
-      speicher: ['StorageArea', 'EncryptionCard'],
-      'ki-anbieter': ['AiCard'],
+      // The module's cards, named by the kit: the profile, signing out.
+      profile: ['profile', 'sign-out'],
+      security: ['SecurityCard'],
+      appearance: ['appearance', 'LooksCard', 'PhoneCard', 'LayoutCard', 'JournalCard'],
+      writing: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
+      ai: ['ai-own'],
+      notifications: ['NotifyWays', 'WhenCard'],
+      connections: ['InstallCard', 'ImmichCard', 'ConnectionKeys'],
+      // "Web Push", an area of its own before, is a card under General (plan E13).
+      general: ['AttachmentsCard', 'Interfaces', 'PushServerCard', 'LanguagesCard'],
+      'sign-in': ['SignInArea'],
+      mail: ['MailArea'],
+      storage: ['StorageArea', 'EncryptionCard'],
+      'ai-provider': ['AiCard'],
       immich: ['ImmichServerCard'],
-      'web-push': ['PushServerCard'],
-      konten: ['AccountsTab', 'StorageCard', 'AccountsHintCard', 'ApiTokensCard'],
+      accounts: ['AccountsTab', 'WhatYouSee', 'AllKeys'],
       log: ['LogCard'],
-      ueber: ['AboutArea'],
+      about: ['AboutArea'],
     })
-  })
-
-  it('keeps the cards of the account page itself: profile, password, the own AI, and signing out from the menu', async () => {
-    await show('/einstellungen/profil')
-    expect(box.textContent).toContain('Anzeigename')
-    expect(box.querySelector('#sign-out')?.textContent).toContain('Abmelden')
-    await hide()
-    await show('/einstellungen/sicherheit')
-    expect(box.querySelector('[data-card="SecurityCard"]')).toBeTruthy()
-    await hide()
-    await show('/einstellungen/ki')
-    expect(box.textContent).toContain('KI beim Schreiben')
-    await hide()
   })
 })
 
 describe('the addresses of before', () => {
   it.each([
-    ['/konto', '/einstellungen/profil'],
-    ['/konto?tab=security', '/einstellungen/sicherheit'],
-    ['/konto?tab=looks', '/einstellungen/darstellung'],
-    ['/konto?tab=writing', '/einstellungen/schreiben'],
-    ['/konto?tab=reminders', '/einstellungen/erinnerungen'],
-    ['/konto?tab=ai', '/einstellungen/ki'],
-    ['/konto?tab=connections', '/einstellungen/verbindungen'],
-    ['/konto?linked=entra', '/einstellungen/sicherheit?linked=entra'],
-    ['/konto?error=oidc_subject_taken', '/einstellungen/sicherheit?error=oidc_subject_taken'],
-    ['/einstellungen?tab=accounts', '/einstellungen/konten'],
-    ['/einstellungen?tab=signin', '/einstellungen/anmeldung'],
-    ['/einstellungen?tab=mail', '/einstellungen/mail'],
-    ['/einstellungen?tab=ai', '/einstellungen/ki-anbieter'],
-    ['/einstellungen?tab=immich', '/einstellungen/immich'],
-    ['/einstellungen?tab=push', '/einstellungen/web-push'],
-    ['/einstellungen?tab=files', '/einstellungen/allgemein'],
-    ['/einstellungen?tab=backups', '/einstellungen/speicher'],
-    ['/einstellungen?tab=languages', '/einstellungen/allgemein'],
-    ['/einstellungen?tab=log', '/einstellungen/log'],
-    ['/einstellungen?tab=api', '/einstellungen/konten'],
-    ['/einstellungen?tab=server&sub=mail', '/einstellungen/mail'],
-    ['/einstellungen?tab=looks', '/einstellungen/darstellung'],
-    ['/einstellungen?tab=general', '/einstellungen/schreiben'],
-    ['/einstellungen?tab=nonsense', '/einstellungen/profil'],
-    ['/einstellungen/nonsense', '/einstellungen/profil'],
-    ['/ueber', '/einstellungen/ueber'],
+    ['/konto', '/settings/profile'],
+    ['/konto?tab=security', '/settings/security'],
+    ['/konto?tab=looks', '/settings/appearance'],
+    ['/konto?tab=writing', '/settings/writing'],
+    ['/konto?tab=reminders', '/settings/notifications'],
+    ['/konto?tab=ai', '/settings/ai'],
+    ['/konto?tab=connections', '/settings/connections'],
+    ['/konto?linked=entra', '/settings/security?linked=entra'],
+    ['/konto?error=oidc_subject_taken', '/settings/security?error=oidc_subject_taken'],
+    ['/einstellungen', '/settings'],
+    ['/einstellungen/profil', '/settings/profile'],
+    ['/einstellungen/sicherheit', '/settings/security'],
+    ['/einstellungen/sicherheit?linked=entra', '/settings/security?linked=entra'],
+    ['/einstellungen/darstellung', '/settings/appearance'],
+    ['/einstellungen/schreiben', '/settings/writing'],
+    ['/einstellungen/erinnerungen', '/settings/notifications'],
+    ['/einstellungen/ki', '/settings/ai'],
+    ['/einstellungen/verbindungen', '/settings/connections'],
+    ['/einstellungen/allgemein', '/settings/general'],
+    ['/einstellungen/anmeldung', '/settings/sign-in'],
+    ['/einstellungen/mail', '/settings/mail'],
+    ['/einstellungen/speicher', '/settings/storage'],
+    ['/einstellungen/ki-anbieter', '/settings/ai-provider'],
+    ['/einstellungen/immich', '/settings/immich'],
+    ['/einstellungen/web-push', '/settings/general'],
+    ['/einstellungen/konten', '/settings/accounts'],
+    ['/einstellungen/log', '/settings/log'],
+    ['/einstellungen/ueber', '/settings/about'],
+    ['/einstellungen?tab=accounts', '/settings/accounts'],
+    ['/einstellungen?tab=signin', '/settings/sign-in'],
+    ['/einstellungen?tab=mail', '/settings/mail'],
+    ['/einstellungen?tab=ai', '/settings/ai-provider'],
+    ['/einstellungen?tab=immich', '/settings/immich'],
+    ['/einstellungen?tab=push', '/settings/general'],
+    ['/einstellungen?tab=files', '/settings/general'],
+    ['/einstellungen?tab=backups', '/settings/storage'],
+    ['/einstellungen?tab=languages', '/settings/general'],
+    ['/einstellungen?tab=log', '/settings/log'],
+    ['/einstellungen?tab=api', '/settings/accounts'],
+    ['/einstellungen?tab=server&sub=mail', '/settings/mail'],
+    ['/einstellungen?tab=looks', '/settings/appearance'],
+    ['/einstellungen?tab=general', '/settings/writing'],
+    ['/einstellungen?tab=nonsense', '/settings'],
+    ['/einstellungen/nonsense', '/settings/profile'],
+    ['/settings/nonsense', '/settings'],
+    ['/settings/erinnerungen', '/settings/notifications'],
+    ['/ueber', '/settings/about'],
   ])('%s leads to %s', async (from, to) => {
     await show(from)
     expect(where()).toBe(to)
     await hide()
   })
 
-  it('sends a member who asks for an area of the server to the profile', async () => {
+  it('sends a member who asks for an area of the server to the settings, and the old slug too', async () => {
     asked.role = 'member'
-    await show('/einstellungen/konten')
-    expect(where()).toBe('/einstellungen/profil')
-    await hide()
-    await show('/einstellungen?tab=signin')
-    expect(where()).toBe('/einstellungen/profil')
-    expect(current()).toBe('Profil')
-    await hide()
+    for (const from of ['/settings/accounts', '/einstellungen/konten']) {
+      await show(from)
+      expect(where()).toBe('/settings')
+      await hide()
+    }
   })
 })

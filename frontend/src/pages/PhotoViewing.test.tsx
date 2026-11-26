@@ -186,7 +186,7 @@ describe('the menu', () => {
       <Routes>
         <Route path="/" element={<AppShell />}>
           <Route index element={<p>Heute</p>} />
-          <Route path="einstellungen" element={<p>Einstellungen hier</p>} />
+          <Route path="settings" element={<p>Einstellungen hier</p>} />
         </Route>
       </Routes>,
       '/',
@@ -196,12 +196,12 @@ describe('the menu', () => {
     const [sidebar, phone] = [...box.querySelectorAll<HTMLAnchorElement>('[data-testid="settings-link"]')]
     // At the foot of the sidebar picture, name and gear; in the phone's header the picture alone.
     expect(sidebar.closest('aside')).not.toBeNull()
-    expect(sidebar.getAttribute('href')).toBe('/einstellungen')
+    expect(sidebar.getAttribute('href')).toBe('/settings')
     expect(sidebar.getAttribute('aria-label')).toBe('Jule · Einstellungen')
     expect(sidebar.textContent).toBe('JJule')
     expect(sidebar.querySelector('svg.lucide-settings')).not.toBeNull()
     expect(phone.closest('main')).not.toBeNull()
-    expect(phone.getAttribute('href')).toBe('/einstellungen')
+    expect(phone.getAttribute('href')).toBe('/settings')
     expect(phone.textContent).toBe('J')
     await act(async () => sidebar.click())
     expect(box.textContent).toContain('Einstellungen hier')

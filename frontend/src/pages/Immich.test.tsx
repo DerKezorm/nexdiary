@@ -140,15 +140,15 @@ describe('the own Immich card', () => {
 })
 
 describe('the operator card', () => {
-  it('opens Immich and keeps one host per line', async () => {
+  it('opens Immich and keeps the hosts it is given, apart by spaces or commas', async () => {
     await show(<ImmichServerCard />)
-    await act(async () => box.querySelector<HTMLButtonElement>('button[role="switch"]')!.click())
+    await act(async () => box.querySelector<HTMLInputElement>('[data-testid="immich-allowed"]')!.click())
     await idle()
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ allowed: true })
-    const area = box.querySelector('textarea')!
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+    const area = box.querySelector<HTMLInputElement>('input:not([type="checkbox"])')!
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     act(() => {
-      setter.call(area, ' photos.example.com \n\nimmich.example.com:2283\n')
+      setter.call(area, ' photos.example.com ,  immich.example.com:2283 ')
       area.dispatchEvent(new Event('input', { bubbles: true }))
     })
     await act(async () => button('Speichern')!.click())

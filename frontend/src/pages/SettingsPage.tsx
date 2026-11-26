@@ -1,32 +1,24 @@
 /**
- * Settings in areas, as in nexnotes: "My account" (Profile, Security, Appearance, Writing, Reminders, AI, Connections)
- * for every account, "Server" (General, Sign-in, Mail, Storage and backups, AI provider, Immich, Web Push, Accounts,
- * Log) for the operator, "About nexdiary" for everyone at the end. Each area has its own address
- * (`/einstellungen/<slug>`, `settings/areas.ts`), `/einstellungen` is the profile. An area someone may not open, or an
- * address of before (`/konto?tab=…`, `/einstellungen?tab=…`, `/ueber`), leads on with the address replaced, so the
- * navigation always marks where one is. The cards themselves stay in their files; an area only picks them.
+ * Settings (plan "Einstellungen") in the frame of the ui kit: `SettingsLayout` with `SettingsNav` (the account at the
+ * top, "Mein Konto", "Server" for the operator, "Über nexdiary" set apart at the end) and one `SettingsPage` per area:
+ * its title, one line, then only cards. Each area has its own address (`/settings/<slug>`, `settings/areas.ts`).
+ * `/settings` alone is the list on a phone and the profile beside the navigation on a wider page. An area someone may
+ * not open, or an address of before (`/einstellungen/…`, `/konto?tab=…`, `/ueber`), leads on with the address
+ * replaced, so the navigation always marks where one is.
  */
 import { useTranslation } from 'react-i18next'
-import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 
+import { Avatar } from '../components/Avatar'
 import { useAuth } from '../state/auth'
-import { AboutArea } from './AboutPage'
-import { AccountArea } from './AccountPage'
-import { AiCard } from './settings/AiCard'
-import { areaPath, findArea, formerAccountAddress, resolveArea, type AreaSlug, type ServerSlug } from './settings/areas'
-import { AttachmentsCard } from './settings/AttachmentsCard'
-import { ImmichServerCard } from './settings/ImmichCards'
-import { PushServerCard } from './settings/PushCards'
-import { EncryptionCard, ReadinessCard } from './settings/ReadinessCards'
-import { AccountsTab } from './settings/AccountsTab'
-import { AccountsHintCard, ApiTokensCard, LanguagesCard, MailCard, StorageCard, useServerSettings } from './settings/ServerCards'
-import { LogCard } from './settings/LogArea'
-import { SettingsJump, SettingsNav } from './settings/SettingsNav'
-import { SignInPart } from './settings/SignInCards'
-import { StorageArea } from './settings/StorageArea'
+import { areaText, languageOf, NEXUI_TEXTS, NexuiLanguage, SettingsLayout, SettingsNav, SettingsPage as AreaPage, type SettingsGroup } from '../vendor/nexui'
+import { ABOUT_AREA, areaPath, areasFor, findArea, formerAccountAddress, formerSettingsAddress, GROUPS, resolveArea, type Area } from './settings/areas'
+import { AreaContent } from './settings/SettingsAreas'
+
+const APP = 'nexdiary'
 
 export function SettingsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const { area: asked } = useParams()
   const { search } = useLocation()
@@ -35,100 +27,66 @@ export function SettingsPage() {
   if ('redirect' in where) return <Navigate to={where.redirect} replace />
   const area = findArea(where.area)
   if (!area) return null
+  const things = t('settings.things')
+  const kit = NEXUI_TEXTS[languageOf(i18n.language)]
+  const words = (info: Area) => {
+    const shared = info.own ? null : areaText(kit, info.slug, { app: APP, things })
+    const title = shared?.title || t(`settings.areas.${info.key ?? info.slug}.title`)
+    const text = shared?.text || t(`settings.areas.${info.key ?? info.slug}.text`)
+    return { title, text }
+  }
+  const areas = areasFor(me.role)
+  const groups: SettingsGroup[] = GROUPS.map((group) => ({
+    id: group,
+    areas: areas
+      .filter((entry) => entry.group === group)
+      .map((entry) => ({ slug: entry.slug, icon: entry.icon, href: areaPath(entry.slug), title: entry.own ? words(entry).title : undefined })),
+  }))
+  const shown = me.display_name || me.name
+  // The kit has only the title of "KI-Anbieter": its line is nexdiary's.
+  const own = area.own || area.slug === 'ai-provider' ? words(area) : null
   return (
-    <div className="page @container pt-8 pb-28 lg:pb-12">
-      <div className="flex flex-col gap-5 @min-[700px]:flex-row @min-[700px]:items-start @min-[700px]:gap-8">
-        <SettingsNav me={me} current={area.slug} />
-        <SettingsJump me={me} current={area.slug} />
-        <div className="min-w-0 flex-1 space-y-5" data-testid={`settings-area-${area.slug}`}>
-          <div>
-            <h1 className="font-display text-3xl font-semibold tracking-tight">{t(`settings.areas.${area.key}.title`)}</h1>
-            <p className="mt-1 text-sm text-ink-2">{t(`settings.areas.${area.key}.text`)}</p>
-          </div>
-          <div className="space-y-6">
+    <div className="page pt-8 pb-28 lg:pb-12">
+      <NexuiLanguage language={i18n.language}>
+        <SettingsLayout
+          list={asked === undefined}
+          back="/settings"
+          link={Link}
+          nav={
+            <SettingsNav
+              app={APP}
+              things={things}
+              groups={groups}
+              about={{ href: areaPath(ABOUT_AREA.slug), slug: ABOUT_AREA.slug }}
+              current={area.slug}
+              account={{ name: shown, role: t(`me.role.${me.role}`), picture: <Avatar person={me} size={40} /> }}
+              link={Link}
+            />
+          }
+        >
+          <AreaPage slug={area.slug} app={APP} things={things} title={own?.title} subtitle={own?.text}>
             <AreaContent key={area.slug} area={area.slug} />
-          </div>
-        </div>
-      </div>
+          </AreaPage>
+        </SettingsLayout>
+      </NexuiLanguage>
     </div>
   )
 }
 
-function AreaContent({ area }: { area: AreaSlug }) {
-  switch (area) {
-    case 'profil':
-    case 'sicherheit':
-    case 'darstellung':
-    case 'schreiben':
-    case 'erinnerungen':
-    case 'ki':
-    case 'verbindungen':
-      return <AccountArea part={area} />
-    case 'ueber':
-      return <AboutArea />
-    default:
-      return <ServerArea area={area} />
-  }
-}
-
-/** One area of the server, for the operator. */
-function ServerArea({ area }: { area: ServerSlug }) {
-  const { t } = useTranslation()
-  const server = useServerSettings()
-  switch (area) {
-    case 'allgemein':
-      return (
-        <div className="space-y-6">
-          <AttachmentsCard />
-          <LanguagesCard />
-        </div>
-      )
-    case 'anmeldung':
-      return (
-        <div className="space-y-6">
-          <ReadinessCard />
-          <SignInPart server={server} />
-        </div>
-      )
-    case 'mail':
-      return <MailCard server={server} />
-    case 'speicher':
-      return (
-        <StorageArea>
-          <EncryptionCard
-            savedAt={server.settings?.master_key_saved_at ?? null}
-            onSaved={() => server.settings && server.setSettings({ ...server.settings, master_key_saved_at: new Date().toISOString() })}
-          />
-        </StorageArea>
-      )
-    case 'ki-anbieter':
-      return <AiCard />
-    case 'immich':
-      return <ImmichServerCard />
-    case 'web-push':
-      return <PushServerCard />
-    case 'konten':
-      return (
-        <div className="space-y-6">
-          {/* The module's list and its open invitations, then nexdiary's own cards under them. */}
-          <AccountsTab />
-          <StorageCard server={server} />
-          <AccountsHintCard />
-          <ApiTokensCard server={server} />
-        </div>
-      )
-    case 'log':
-      return <LogCard things={t('settings.things')} />
-  }
-}
-
-/** `/konto` of before: the server still sends people there (a new sign-in, the way back from a provider). */
+/** `/konto` of before: the server sent people there (a new sign-in, the way back from a provider). */
 export function FormerAccountAddress() {
   const { search } = useLocation()
   return <Navigate to={formerAccountAddress(search)} replace />
 }
 
-/** `/ueber` of before: "About nexdiary" is an area of the settings now. */
+/** `/einstellungen` and `/einstellungen/<slug>` of 0.12.0: the same area under its English slug. */
+export function FormerSettingsAddress() {
+  const { area } = useParams()
+  const { search } = useLocation()
+  return <Navigate to={formerSettingsAddress(area, search)} replace />
+}
+
+/** `/ueber` of before: "Über nexdiary" is an area of the settings. */
 export function FormerAboutAddress() {
-  return <Navigate to={areaPath('ueber')} replace />
+  return <Navigate to={areaPath('about')} replace />
 }

@@ -1,67 +1,53 @@
 /**
- * The areas of the settings, as in nexnotes, each with its own address (`/einstellungen/<slug>`): "My account" for
- * every account, "Server" for the operator only, and "About nexdiary" (`/einstellungen/ueber`) for everyone at the end
- * of the navigation, outside the groups. `/einstellungen` is the profile. The addresses of before (`/konto?tab=…`,
- * `/einstellungen?tab=…`, `/ueber`) lead to the area that holds their cards now.
+ * The areas of the settings, each with its own address (`/settings/<slug>`, plan "Einstellungen"): "Mein Konto" for
+ * every account (Profile, Security, Appearance, then nexdiary's own Writing and AI, Notifications, Connections),
+ * "Server" for the operator only (General, Sign-in, Mail, Storage and backups, then nexdiary's own AI provider and
+ * Immich, Accounts, Log), and "Über nexdiary" (`/settings/about`) for everyone, set apart at the end. Titles and lines
+ * of the shared areas come from the ui kit (`areaText`); nexdiary's own keep theirs (`settings.areas.<key>`).
+ *
+ * The addresses of before lead on, for good: `/einstellungen/<deutscher slug>` (every area of 0.12.0, "Web Push" now a
+ * card under General, "Erinnerungen" now Notifications), `/einstellungen?tab=…` and `?tab=server&sub=…` of the tabs
+ * before, `/konto?tab=…`, `/ueber`.
  */
-import {
-  Bell,
-  BellRing,
-  HardDrive,
-  Image,
-  Info,
-  KeyRound,
-  Mail,
-  Palette,
-  PenLine,
-  Plug,
-  ScrollText,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  UserRound,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+import { Image, PenLine } from 'lucide-react'
 
+import type { IconLike } from '../../vendor/nexui'
 import type { Me } from '../../api/client'
 
 type Role = Me['role']
 
-export type AccountSlug = 'profil' | 'sicherheit' | 'darstellung' | 'schreiben' | 'erinnerungen' | 'ki' | 'verbindungen'
-export type ServerSlug = 'allgemein' | 'anmeldung' | 'mail' | 'speicher' | 'ki-anbieter' | 'immich' | 'web-push' | 'konten' | 'log'
-export type AreaSlug = AccountSlug | ServerSlug | 'ueber'
+export type AccountSlug = 'profile' | 'security' | 'appearance' | 'writing' | 'ai' | 'notifications' | 'connections'
+export type ServerSlug = 'general' | 'sign-in' | 'mail' | 'storage' | 'ai-provider' | 'immich' | 'accounts' | 'log'
+export type AreaSlug = AccountSlug | ServerSlug | 'about'
 export type AreaGroup = 'account' | 'server'
 
-export type Area = { slug: AreaSlug; group: AreaGroup; icon: LucideIcon; key: string }
+/** `own`: an area of nexdiary alone, its title and line under `settings.areas.<key>`; `key` names them. The kit has
+ * only the title of "KI-Anbieter" (`ai-provider`), so its line is nexdiary's too. */
+export type Area = { slug: AreaSlug; group: AreaGroup; icon: IconLike; own?: boolean; key?: string }
 
-/**
- * In the order of the navigation; `key` names the texts `settings.areas.<key>.title` and `.text`. Where an area is
- * also in nexnotes it has its name, icon and place; the areas only nexdiary has stand after them in their group.
- */
+/** In the order of the navigation (plan "Einstellungen", "Reihenfolge Mein Konto" and "Reihenfolge Server"). */
 export const AREAS: Area[] = [
-  { slug: 'profil', group: 'account', icon: UserRound, key: 'profile' },
-  { slug: 'sicherheit', group: 'account', icon: ShieldCheck, key: 'security' },
-  { slug: 'darstellung', group: 'account', icon: Palette, key: 'appearance' },
-  { slug: 'schreiben', group: 'account', icon: PenLine, key: 'writing' },
-  { slug: 'erinnerungen', group: 'account', icon: Bell, key: 'reminders' },
-  { slug: 'ki', group: 'account', icon: Sparkles, key: 'ai' },
-  { slug: 'verbindungen', group: 'account', icon: Plug, key: 'connections' },
-  { slug: 'allgemein', group: 'server', icon: SlidersHorizontal, key: 'general' },
-  { slug: 'anmeldung', group: 'server', icon: KeyRound, key: 'signIn' },
-  { slug: 'mail', group: 'server', icon: Mail, key: 'mail' },
-  { slug: 'speicher', group: 'server', icon: HardDrive, key: 'storage' },
-  { slug: 'ki-anbieter', group: 'server', icon: Sparkles, key: 'aiServer' },
-  { slug: 'immich', group: 'server', icon: Image, key: 'immich' },
-  { slug: 'web-push', group: 'server', icon: BellRing, key: 'push' },
-  { slug: 'konten', group: 'server', icon: Users, key: 'accounts' },
-  { slug: 'log', group: 'server', icon: ScrollText, key: 'log' },
+  { slug: 'profile', group: 'account', icon: 'UserRound' },
+  { slug: 'security', group: 'account', icon: 'ShieldCheck' },
+  { slug: 'appearance', group: 'account', icon: 'Palette' },
+  { slug: 'writing', group: 'account', icon: PenLine, own: true, key: 'writing' },
+  { slug: 'ai', group: 'account', icon: 'Sparkles', own: true, key: 'ai' },
+  { slug: 'notifications', group: 'account', icon: 'Bell' },
+  { slug: 'connections', group: 'account', icon: 'Plug' },
+  { slug: 'general', group: 'server', icon: 'SlidersHorizontal' },
+  { slug: 'sign-in', group: 'server', icon: 'KeyRound' },
+  { slug: 'mail', group: 'server', icon: 'Mail' },
+  { slug: 'storage', group: 'server', icon: 'HardDrive' },
+  { slug: 'ai-provider', group: 'server', icon: 'Sparkles', key: 'aiServer' },
+  { slug: 'immich', group: 'server', icon: Image, own: true, key: 'immich' },
+  { slug: 'accounts', group: 'server', icon: 'Users' },
+  { slug: 'log', group: 'server', icon: 'ScrollText' },
 ]
 
 export const GROUPS: AreaGroup[] = ['account', 'server']
 
-/** "About nexdiary": an area of every account, below the groups (its `group` only says who may open it). */
-export const ABOUT_AREA: Area = { slug: 'ueber', group: 'account', icon: Info, key: 'about' }
+/** "Über nexdiary": an area of every account, below the groups (its `group` only says who may open it). */
+export const ABOUT_AREA: Area = { slug: 'about', group: 'account', icon: 'Info' }
 
 export function findArea(slug: AreaSlug): Area | undefined {
   return slug === ABOUT_AREA.slug ? ABOUT_AREA : AREAS.find((area) => area.slug === slug)
@@ -73,35 +59,56 @@ export function areasFor(role: Role | undefined): Area[] {
 }
 
 export function areaPath(slug: AreaSlug): string {
-  return `/einstellungen/${slug}`
+  return `/settings/${slug}`
+}
+
+/** The German slugs of 0.12.0 (`/einstellungen/<slug>`) and where each leads now; "Web Push" is a card under General. */
+export const FORMER_SLUGS: Record<string, AreaSlug> = {
+  profil: 'profile',
+  sicherheit: 'security',
+  darstellung: 'appearance',
+  schreiben: 'writing',
+  erinnerungen: 'notifications',
+  ki: 'ai',
+  verbindungen: 'connections',
+  allgemein: 'general',
+  anmeldung: 'sign-in',
+  mail: 'mail',
+  speicher: 'storage',
+  'ki-anbieter': 'ai-provider',
+  immich: 'immich',
+  'web-push': 'general',
+  konten: 'accounts',
+  log: 'log',
+  ueber: 'about',
 }
 
 /** The tabs of "My account" before (`/konto?tab=…`). */
 const FORMER_ACCOUNT: Record<string, AreaSlug> = {
-  profile: 'profil',
-  security: 'sicherheit',
-  looks: 'darstellung',
-  writing: 'schreiben',
-  reminders: 'erinnerungen',
-  ai: 'ki',
-  connections: 'verbindungen',
+  profile: 'profile',
+  security: 'security',
+  looks: 'appearance',
+  writing: 'writing',
+  reminders: 'notifications',
+  ai: 'ai',
+  connections: 'connections',
 }
 
 /** The tabs of the settings before (`/einstellungen?tab=…`, and `?tab=server&sub=…` before that). */
 const FORMER_SETTINGS: Record<string, AreaSlug> = {
-  accounts: 'konten',
-  signin: 'anmeldung',
+  accounts: 'accounts',
+  signin: 'sign-in',
   mail: 'mail',
-  ai: 'ki-anbieter',
+  ai: 'ai-provider',
   immich: 'immich',
-  push: 'web-push',
-  files: 'allgemein',
-  backups: 'speicher',
-  languages: 'allgemein',
+  push: 'general',
+  files: 'general',
+  backups: 'storage',
+  languages: 'general',
   log: 'log',
-  api: 'konten',
-  looks: 'darstellung',
-  general: 'schreiben',
+  api: 'accounts',
+  looks: 'appearance',
+  general: 'writing',
 }
 
 /** Keeps the answer of a provider after linking (`?linked=`, `?error=`): it belongs to Security. */
@@ -116,33 +123,45 @@ function providerAnswer(params: URLSearchParams): string {
 }
 
 /**
- * Where `/konto` leads now. The server still sends people there (the notice of a new sign-in, the way back from a
+ * Where `/konto` leads now. The server sent people there before (the notice of a new sign-in, the way back from a
  * provider), so the address stays a way in.
  */
 export function formerAccountAddress(search: string): string {
   const params = new URLSearchParams(search)
   const answer = providerAnswer(params)
-  if (answer) return areaPath('sicherheit') + answer
-  return areaPath(FORMER_ACCOUNT[params.get('tab') ?? ''] ?? 'profil')
+  if (answer) return areaPath('security') + answer
+  return areaPath(FORMER_ACCOUNT[params.get('tab') ?? ''] ?? 'profile')
 }
 
 /**
- * Where an address of the settings leads: the area itself, or the address to go to instead (an address of before, an
- * area the account may not open, which goes to the profile).
+ * Where an address of `/einstellungen` (0.12.0) leads: `/einstellungen/<slug>` to its area, `/einstellungen` with the
+ * tabs of before to theirs, the answer of a provider to Security; the rest of the address (a provider's answer) stays.
+ */
+export function formerSettingsAddress(slug: string | undefined, search: string): string {
+  const params = new URLSearchParams(search)
+  const answer = providerAnswer(params)
+  if (slug !== undefined) return areaPath(FORMER_SLUGS[slug] ?? 'profile') + answer
+  if (answer) return areaPath('security') + answer
+  const tab = params.get('tab') === 'server' ? params.get('sub') : params.get('tab')
+  const former = tab ? FORMER_SETTINGS[tab] : undefined
+  return former ? areaPath(former) : '/settings'
+}
+
+/**
+ * Where an address of the settings leads: the area itself, or the address to go to instead (an area the account may
+ * not open, which goes to the settings' start). `/settings` alone shows the profile (and on a phone the list). The
+ * answer of a provider after linking (`?linked=`, `?error=`) belongs to Security, where the providers are.
  */
 export function resolveArea(asked: string | undefined, role: Role | undefined, search: string): { area: AreaSlug } | { redirect: string } {
   const allowed = areasFor(role)
   if (asked === undefined) {
-    const params = new URLSearchParams(search)
-    const answer = providerAnswer(params)
-    if (answer) return { redirect: areaPath('sicherheit') + answer }
-    const tab = params.get('tab') === 'server' ? params.get('sub') : params.get('tab')
-    const former = tab ? FORMER_SETTINGS[tab] : undefined
-    if (former && allowed.some((area) => area.slug === former)) return { redirect: areaPath(former) }
-    // An old tab that is gone, or one the account may not open: the profile, with a clean address.
-    if (params.has('tab')) return { redirect: areaPath('profil') }
-    return { area: 'profil' }
+    const answer = providerAnswer(new URLSearchParams(search))
+    if (answer) return { redirect: areaPath('security') + answer }
+    return { area: 'profile' }
   }
   if (asked === ABOUT_AREA.slug || allowed.some((area) => area.slug === asked)) return { area: asked as AreaSlug }
-  return { redirect: areaPath('profil') }
+  // A German slug of before under the new address, too.
+  const former = FORMER_SLUGS[asked]
+  if (former && (former === ABOUT_AREA.slug || allowed.some((area) => area.slug === former))) return { redirect: areaPath(former) }
+  return { redirect: '/settings' }
 }

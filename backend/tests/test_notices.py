@@ -84,7 +84,7 @@ def test_a_new_device_is_told_to_the_others_and_by_mail(anna: Account, push_serv
     # Browser on its system and the moment, as the mail; no network and no address (decided 26.11.2026).
     assert came.message["body"] == "Safari auf iPhone, 7. Oktober, 21:14. Warst du das nicht? Tippe hier."
     assert "203.0.113" not in str(came.message) and "Netz" not in came.message["body"]
-    assert came.message["url"] == came.message["desk"] == "/konto?tab=security"
+    assert came.message["url"] == came.message["desk"] == "/settings/security"
     # The mail is the letter of the shared post module ("New sign-in", the browser on its system), in the account's
     # language (none here: the operator's, else English).
     [mail] = mails

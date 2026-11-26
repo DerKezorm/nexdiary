@@ -72,30 +72,36 @@ afterEach(() => {
 
 it('shows the values of the server and the queue in words', async () => {
   await show()
-  expect(box.querySelector('h2')!.textContent).toBe('Anhänge und Speicher')
-  expect(fields().map((field) => field.value)).toEqual(['500', '100', '5'])
-  expect(box.textContent).toContain('in GB, mit Fotos')
-  expect(box.querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('true')
-  expect(box.querySelector('[data-queue]')!.textContent).toBe('Warteschlange: leer. Zuletzt umgewandelt: ein Video mit 1:24 in 3 Minuten 50.')
+  // The plan's first two cards of General: "Grenzen" and "Funktionen für alle Konten" (konten 1.1.0: the storage of
+  // each account is set under "Konten", the card says so).
+  expect([...box.querySelectorAll('h2')].map((item) => item.textContent)).toEqual(['Grenzen', 'Funktionen für alle Konten'])
+  expect([...box.querySelectorAll('[data-card]')].map((item) => item.getAttribute('data-card'))).toEqual(['limits', 'features'])
+  expect(fields().map((field) => field.value)).toEqual(['500', '100'])
+  expect(box.textContent).toContain('Speicher je Konto setzt du unter „Konten“.')
+  expect(box.querySelector<HTMLInputElement>('[data-testid="feature-convert"]')!.checked).toBe(true)
+  expect(box.querySelector('[data-testid="queue"]')!.textContent).toContain('Warteschlange')
+  expect(box.querySelector('[data-queue]')!.textContent).toBe('leer. Zuletzt umgewandelt: ein Video mit 1:24 in 3 Minuten 50.')
   expect(box.querySelector('[data-no-ffmpeg]')).toBeNull()
 })
 
 it('says how the queue stands while a video converts and others wait', async () => {
   settings.queue = { waiting: 2, running: { id: 'a'.repeat(32), progress: 37 }, last: null }
   await show()
-  expect(box.querySelector('[data-queue]')!.textContent).toBe('Warteschlange: ein Video wird umgewandelt (37 %). 2 Videos warten.')
+  expect(box.querySelector('[data-queue]')!.textContent).toBe('ein Video wird umgewandelt (37 %). 2 Videos warten.')
 })
 
-it('saves the limits and the switch, and the storage per person through the server setting', async () => {
+it('saves the limits with their button, and the switch at once, each on its own', async () => {
   await show()
+  await act(async () => box.querySelector<HTMLInputElement>('[data-testid="feature-convert"]')!.click())
+  await idle()
   await type(fields()[0], '800')
-  await type(fields()[2], '20')
-  await act(async () => (box.querySelector('[role="switch"]') as HTMLElement).click())
   await save()
   expect(calls.filter((call) => call.method === 'PUT').map((call) => [call.url, call.body])).toEqual([
+    ['/api/admin/attachments', { video_max_mb: 500, other_max_mb: 100, convert: false }],
     ['/api/admin/attachments', { video_max_mb: 800, other_max_mb: 100, convert: false }],
-    ['/api/settings', { storage_per_person_gb: 20 }],
   ])
+  // The storage per person is no field here any more: it is each account's, under "Konten".
+  expect(calls.some((call) => call.url === '/api/settings' && call.method === 'PUT')).toBe(false)
   expect(box.textContent).toContain('Gespeichert.')
 })
 
@@ -115,5 +121,5 @@ it('says when the server has no ffmpeg, and offers no converting then', async ()
   settings = { ...settings, ffmpeg: false, convert: false }
   await show()
   expect(box.querySelector('[data-no-ffmpeg]')!.textContent).toContain('Auf diesem Server fehlt ffmpeg. Videos und Sprachaufnahmen gehen deshalb nicht, PDFs und Links schon.')
-  expect(box.querySelector<HTMLButtonElement>('[role="switch"]')!.disabled).toBe(true)
+  expect(box.querySelector<HTMLInputElement>('[data-testid="feature-convert"]')!.disabled).toBe(true)
 })

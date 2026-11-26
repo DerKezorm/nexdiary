@@ -11,12 +11,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 import type { Me } from '../api/client'
 import '../i18n'
-import { changeLanguage } from '../i18n'
+import i18n, { changeLanguage } from '../i18n'
 import { ForgotPage, LoginPage, ResetPage } from './AuthPages'
 import { AccountsTab } from './settings/AccountsTab'
-import { ReadinessCard } from './settings/ReadinessCards'
+import { ReadinessCard } from '../vendor/nexkonten/SignInPage'
 import { SecurityCard } from './settings/SecurityCards'
-import { ApiTokensCard, type ServerSettings } from './settings/ServerCards'
+import { AllKeys } from './settings/KeysCards'
 import { StorageArea } from './settings/StorageArea'
 import { field } from '../test/fields'
 import { idle } from '../test/wait'
@@ -215,7 +215,7 @@ describe("the operator sends a link instead of setting a password", () => {
     auth.me = { ...me, mail_links: mailLinks }
     answers['GET /api/accounts'] = rows
     answers['GET /api/invites'] = []
-    await show(<AccountsTab />, '/einstellungen/konten')
+    await show(<AccountsTab />, '/settings/accounts')
     expect(box.textContent).not.toContain('Passwort geben')
     const manage = [...box.querySelectorAll<HTMLButtonElement>('[data-testid="account-manage"]')]
     await click(manage[1])
@@ -254,44 +254,39 @@ describe('what the server offers', () => {
     answers['GET /api/auth/sessions'] = []
     answers['GET /api/oidc/me'] = []
     answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={me} />, '/settings/security')
     expect(button('Passkey hinzufügen', box)).toBeUndefined()
     act(() => root.unmount())
     box.remove()
     answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: true }
-    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={me} />, '/settings/security')
     expect(button('Passkey hinzufügen', box)!.disabled).toBe(false)
   })
 
   it('says why the brake and the proxy are red when public networks are trusted', async () => {
-    answers['GET /api/settings/readiness'] = {
-      open: 2,
+    const readiness = {
+      state: 'bad', open: 2,
       points: [
-        { key: 'brake', state: 'bad', values: { networks: '0.0.0.0/0' } },
-        { key: 'proxy', state: 'bad', values: { proxies: '0.0.0.0/0', networks: '0.0.0.0/0' } },
+        { key: 'brake', state: 'bad', title: 'account.ready.brake.title', text: 'account.ready.brake.bad', values: { networks: '0.0.0.0/0' } },
+        { key: 'proxy', state: 'bad', title: 'account.ready.proxy.title', text: 'account.ready.proxy.bad', values: { networks: '0.0.0.0/0', variable: 'NEXDIARY_TRUSTED_PROXIES' } },
       ],
     }
-    await show(<ReadinessCard />, '/einstellungen')
-    expect([...box.querySelectorAll('li')].map((item) => item.getAttribute('data-state'))).toEqual(['bad', 'bad'])
+    await show(<ReadinessCard t={(key, values) => i18n.t(key, values)} readiness={readiness as never} />, '/settings/sign-in')
+    expect([...box.querySelectorAll('[data-state]')].map((item) => item.getAttribute('data-state'))).toEqual(['bad', 'bad'])
+    for (const toggle of box.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')) await act(async () => toggle.click())
     expect(box.textContent).toContain('enthält öffentliche Netze (0.0.0.0/0)')
     expect(box.textContent).toContain('nicht auf das ganze Internet')
   })
 
   it('says when the protection against guessing fails its own test', async () => {
-    answers['GET /api/settings/readiness'] = { open: 1, points: [{ key: 'brake', state: 'bad', values: { broken: true } }] }
-    await show(<ReadinessCard />, '/einstellungen')
+    const readiness = { state: 'bad', open: 1, points: [{ key: 'brake', state: 'bad', title: 'account.ready.brake.title', text: 'account.ready.brake.broken', values: { app: 'nexdiary' } }] }
+    await show(<ReadinessCard t={(key, values) => i18n.t(key, values)} readiness={readiness as never} />, '/settings/sign-in')
+    for (const toggle of box.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')) await act(async () => toggle.click())
     expect(box.textContent).toContain('besteht seinen eigenen Test nicht')
   })
 })
 
 describe("the operator's pages say what they hold", () => {
-  const settings: ServerSettings = {
-    public_url: 'https://diary.example.com', password_login: true, two_factor_required: true, master_key_saved_at: null,
-    backup_schedule: 'daily', backup_keep: 7, smtp_host: '', smtp_port: 587, smtp_security: 'starttls', smtp_user: '', smtp_password_set: false, smtp_from: '',
-    api_tokens_allowed: true, update_check: true, storage_per_person_gb: 5,
-  }
-  const server = { settings, save: vi.fn(), setSettings: vi.fn(), busy: false, problem: null, done: null, run: vi.fn() } as unknown as Parameters<typeof ApiTokensCard>[0]['server']
-
   it('tells that a backup holds the secrets of the server, in German and in English', async () => {
     // The cards of the shared module sicherung, with nexdiary's sentence of what a backup holds.
     answers['GET /api/server/storage'] = { app: 'nexdiary', used: 0, parts: [], complete: true, total: 1, disk_used: 0, free: 1, nearly_full: false, where: {}, network: [] }
@@ -306,14 +301,18 @@ describe("the operator's pages say what they hold", () => {
     expect(box.textContent).toContain("It holds the server's secrets too; keep it like a password.")
   })
 
-  it('shows the operator whose token it is and its first characters, never what it is called', async () => {
-    answers['GET /api/admin/api-tokens'] = [
-      { id: 1, account: 'anna', level: 'read', prefix: 'nxa_Ab3d', created_at: '2026-10-01T10:00:00Z', last_used_at: null, expires_at: null, blocked: false },
-    ]
-    await show(<ApiTokensCard server={server} />, '/einstellungen')
-    const row = box.querySelector('[data-testid="admin-api-tokens"] li')!
+  it('shows the operator whose key it is and its first characters, never what it is called', async () => {
+    // The module's overview (schluessel 1.0.0): nexdiary's store never opens the sealed name for the operator.
+    answers['GET /api/connections/admin/keys'] = {
+      keys: [{ id: 1, kind: 'api', name: null, right: 'read', options: {}, areas: null, prefix: 'nxa_Ab3d', created_at: '2026-10-01T10:00:00Z',
+        last_used_at: null, expires_at: null, expired: false, expiring: false, blocked: false, legacy: null, program: false,
+        account: { id: 2, name: 'anna', display_name: '', out: false } }],
+    }
+    await show(<AllKeys />, '/settings/accounts')
+    const row = box.querySelector('[data-testid="all-keys-row"]')!
     expect(row.textContent).toContain('nxa_Ab3d')
     expect(row.textContent).toContain('anna')
     expect(row.textContent).not.toContain('undefined')
+    expect(row.textContent).not.toContain('null')
   })
 })

@@ -42,7 +42,7 @@ import en from './vendor/nexkonten/konten.en.json'
 import i18n from './i18n'
 import { AccountArea } from './pages/AccountPage'
 import { ForgotPage, InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages'
-import { APP_CAPS as SHOWN_CAPS, listedOf, manageActions, ownActions } from './pages/settings/accountList'
+import { APP_CAPS as SHOWN_CAPS, listedOf, manageActions } from './pages/settings/accountList'
 import { APP_PAGES as SHOWN_PAGES } from './pages/settings/accountPages'
 import { AccountsTab } from './pages/settings/AccountsTab'
 import { AuthProvider } from './state/auth'
@@ -144,12 +144,12 @@ const APP_RENDER: Partial<Record<keyof typeof SCREENS, () => Promise<Shown>>> = 
   forgot: () => show(createElement(ForgotPage), '/forgot', signedOut),
   reset: () =>
     show(createElement(ResetPage), '/reset/abcdefghijklmnopqrstuvwxyz', { ...signedOut, 'GET /api/reset/abcdefghijklmnopqrstuvwxyz': { name: 'kim', display_name: 'Kim', min_password: 12 } }, '/reset/:token'),
-  profile: () => show(createElement(AccountArea, { part: 'profil' }), '/einstellungen/profil', signedIn),
+  profile: () => show(createElement(AccountArea, { part: 'profile' }), '/settings/profile', signedIn),
 }
 
 // APP (since 0.3.8): the page "Security" of an account with a password, shown as the app does, like APP_RENDER.
 const APP_PAGE_RENDER: { security?: () => Promise<Shown> } = {
-  security: () => show(createElement(AccountArea, { part: 'sicherheit' }), '/einstellungen/sicherheit', signedIn),
+  security: () => show(createElement(AccountArea, { part: 'security' }), '/settings/security', signedIn),
 }
 
 // APP (since 0.3.8): the text keys of the buttons the app words itself, by their role in BUTTONS (e.g. signIn: the key
@@ -169,7 +169,9 @@ const APP_BUTTON_WORDS: Partial<Record<keyof typeof BUTTONS, string>> = {
 // blocking), and the app's own buttons and boxes in the dialog "Manage" at their places (OwnAction: storageLimit,
 // handOver, "AI allowed"), exactly as the app passes them to accountActions.
 const APP_CAPS: AccountCaps = SHOWN_CAPS
-const APP_OWN: readonly OwnAction[] = ownActions({ ai_allowed: true, immich_allowed: true })
+// Since konten 1.1.0 "KI erlaubt" and "Immich erlaubt" are the module's rights (`capsOf`): nexdiary has no own
+// buttons or boxes left.
+const APP_OWN: readonly OwnAction[] = []
 
 /** Kim, another account: an address, an authenticator and a provider labelled 'Pocket ID'. */
 const KIM = {
@@ -182,7 +184,7 @@ const KIM = {
 // provider labelled 'Pocket ID'); the test opens "Manage" of the last row.
 const APP_ACCOUNTS_RENDER: { list?: () => Promise<Shown> } = {
   list: () =>
-    show(createElement(AccountsTab), '/einstellungen/konten', {
+    show(createElement(AccountsTab), '/settings/accounts', {
       ...signedIn,
       'GET /api/accounts': [{ ...OPERATOR, locked: false, blocked: false, blocked_at: null, providers: [], self: true }, KIM],
       'GET /api/invites': [],
@@ -192,24 +194,25 @@ const APP_ACCOUNTS_RENDER: { list?: () => Promise<Shown> } = {
 describe("nexdiary keeps the list of 0.12.0 in the module's dialog", () => {
   it('takes nothing away: role, providers, the second factor, signing out, blocking, deleting, the link for a password', () => {
     expect(APP_CAPS).toMatchObject({ rename: true, roles: true, emailRemove: true, resetLink: true, factorReset: true, signOut: true, unlink: true, blocking: true, remove: true })
-    // nexdiary deletes for good, with every page and photo.
-    expect(APP_CAPS.restore).toBe(false)
+    // Since konten 1.1.0 a deleted account comes back within 30 days, and nexdiary has a storage limit per account,
+    // "KI erlaubt" and "Immich erlaubt" (the module's table of features).
+    expect(APP_CAPS).toMatchObject({ restore: true, storageLimit: true, ai: true, immich: true })
   })
 
   it('has "AI allowed" and "Immich allowed" as boxes in "Rights", ticked as the account stands, on the own account too', () => {
-    const own = manageActions({ ...OPERATOR, locked: false, blocked: false, blocked_at: null, has_password: true, self: true } as never, listedOf({ ...OPERATOR, self: true } as never, 1))
+    const own = manageActions(listedOf({ ...OPERATOR, self: true } as never, 1))
     const rights = own.filter((action) => action.group === 'rights')
-    expect(rights.map((action) => [action.name, action.type === 'check' && action.checked])).toEqual([['ai_allowed', true], ['immich_allowed', true]])
-    const other = manageActions(KIM as never, listedOf(KIM as never, 1))
+    expect(rights.map((action) => [action.name, action.type === 'check' && action.checked])).toEqual([['account.rightAi', true], ['account.rightImmich', true]])
+    const other = manageActions(listedOf(KIM as never, 1))
     expect(other.filter((action) => action.group === 'rights').map((action) => action.type === 'check' && action.checked)).toEqual([true, false])
   })
 
   it('never offers "Sign out everywhere" or "Unlink" on the own account', () => {
     const self = { ...KIM, self: true }
-    const names = manageActions(self as never, listedOf(self as never, 2)).map((action) => action.name.split(':')[0])
+    const names = manageActions(listedOf(self as never, 2)).map((action) => action.name.split(':')[0])
     expect(names).not.toContain('account.signOutAccount')
     expect(names).not.toContain('account.unlinkProvider')
-    const other = manageActions(KIM as never, listedOf(KIM as never, 1)).map((action) => action.name.split(':')[0])
+    const other = manageActions(listedOf(KIM as never, 1)).map((action) => action.name.split(':')[0])
     expect(other).toContain('account.signOutAccount')
     expect(other).toContain('account.unlinkProvider')
   })
@@ -230,7 +233,7 @@ function leaves(tree: Tree, prefix = ''): [string, string][] {
 }
 
 // Every value a text of the module asks for (since 0.3.10 also name, day and providers, the words of 0.3.9).
-const values = { username: 'kim', email: 'kim@example.com', provider: 'Pocket ID', name: 'Kim', day: '25.11.2026', providers: 'Pocket ID, Entra', address: 'https://diary.example.com', used: '1 GB', limit: '5 GB', things: 'Einträgen', variable: 'NEXDIARY_TRUSTED_PROXIES', networks: '0.0.0.0/0', proxy: '172.18.0.2', proxies: '172.18.0.0/16' }
+const values = { username: 'kim', email: 'kim@example.com', provider: 'Pocket ID', name: 'Kim', day: '25.11.2026', providers: 'Pocket ID, Entra', address: 'https://notes.example.com', used: '1 GB', limit: '5 GB', things: 'Notizen', variable: 'NEXAPP_TRUSTED_PROXIES', networks: '0.0.0.0/0', proxy: '172.18.0.2', proxies: '172.18.0.0/16' }
 const fill: Record<string, string | number> = { ...kontenVariables(APP_NAME), ...values }
 /** Plural keys (``days_one``, ``recoveryLeft_other``) are asked by their base with a count that picks them. */
 const PLURAL = /_(one|other)$/

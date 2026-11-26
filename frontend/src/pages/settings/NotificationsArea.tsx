@@ -1,0 +1,195 @@
+/**
+ * My account › Notifications (plan "Einstellungen", Benachrichtigungen; before "Erinnerungen", E1): first the kit's
+ * "Auf welchem Weg" (`NotifyWays`) with the ways nexdiary has: the mail address (notices of the account go there),
+ * this browser (Web Push on and off, a test), the browsers with notifications (each one signed up on its own, renamed,
+ * removed; the push devices of before, which come here). Then nexdiary's own "Wann erinnern" (`PushCards.tsx`).
+ * nexdiary has no iPhone app: no row "iPhone and iPad".
+ */
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+
+import { ApiError, pushApi, type Me, type PushDevice } from '../../api/client'
+import { dayOfMoment } from '../../lib/dates'
+import { currentSubscription, installed, readiness, subscribe, unsubscribe, type PushReadiness } from '../../lib/push'
+import { Button, Buttons, Field, NotifyWays, useNexuiTexts, type NotifyBrowser } from '../../vendor/nexui'
+import { Outcome, useAction } from './kitParts'
+import { WhenCard } from './PushCards'
+
+export function NotificationsArea({ me }: { me: Me }) {
+  return (
+    <>
+      <WaysCard me={me} />
+      <WhenCard me={me} />
+    </>
+  )
+}
+
+function WaysCard({ me }: { me: Me }) {
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const kit = useNexuiTexts()
+  const [devices, setDevices] = useState<PushDevice[] | null>(null)
+  const [key, setKey] = useState('')
+  const [here, setHere] = useState<string | null>(null)
+  const [state, setState] = useState<PushReadiness>(() => readiness())
+  const [naming, setNaming] = useState<{ id: string; name: string } | null>(null)
+  const action = useAction()
+  const [browserSaid, setBrowserSaid] = useState<string | null>(null)
+  /** What the last probe reached, said in place of the line of the action. */
+  const [probed, setProbed] = useState<string | null>(null)
+
+  const load = async () => {
+    const found = await pushApi.state()
+    setDevices(found.devices)
+    setKey(found.key)
+    const subscription = await currentSubscription().catch(() => null)
+    setHere(subscription ? (await pushApi.lookup(subscription.endpoint)).id : null)
+  }
+  useEffect(() => {
+    let alive = true
+    pushApi.state().then(
+      async (found) => {
+        if (!alive) return
+        setDevices(found.devices)
+        setKey(found.key)
+        const subscription = await currentSubscription().catch(() => null)
+        const id = subscription ? (await pushApi.lookup(subscription.endpoint).catch(() => ({ id: null }))).id : null
+        if (alive) setHere(id)
+      },
+      () => alive && setDevices([]),
+    )
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const enable = () => {
+    setBrowserSaid(null)
+    setProbed(null)
+    void action.run(async () => {
+      try {
+        const subscription = await subscribe(key)
+        await pushApi.add({ ...subscription, installed: installed() })
+      } catch (caught) {
+        setState(readiness())
+        if (caught instanceof ApiError) throw caught
+        const message = caught instanceof Error ? caught.message : String(caught)
+        if (message === 'denied') throw new ApiError(0, 'push_denied_now')
+        setBrowserSaid(t('me.push.browserSaid', { message }))
+        throw new ApiError(0, 'push_browser')
+      }
+      await load()
+    }, t('me.push.enabled'))
+  }
+
+  const remove = (device: PushDevice) => {
+    setProbed(null)
+    void action.run(async () => {
+      await pushApi.remove(device.id)
+      if (device.id === here) await unsubscribe()
+      await load()
+    }, t('me.push.removed', { name: device.name }))
+  }
+
+  const rename = (id: string, name: string) => {
+    setProbed(null)
+    void action.run(async () => {
+      await pushApi.rename(id, name.trim())
+      setNaming(null)
+      await load()
+    }, t('me.push.renamed'))
+  }
+
+  const probe = () => {
+    setProbed(null)
+    void action.run(async () => {
+      const result = await pushApi.probe()
+      const all = result.sent + result.gone + result.failed
+      if (result.gone) await load()
+      setProbed(result.sent === all ? t('me.push.probed') : t('me.push.probedSome', { sent: result.sent, all }))
+    })
+  }
+
+  const zone = me.profile.timezone || undefined
+  const listed = devices ?? []
+  const signedUpHere = here !== null && listed.some((device) => device.id === here)
+  const problem = action.problem === 'push_denied_now' || action.problem === 'push_browser' ? null : action.problem
+  const byId = new Map(listed.map((device) => [device.id, device]))
+  const items: NotifyBrowser[] = listed.map((device) => ({
+    id: device.id,
+    name: device.name,
+    current: device.id === here,
+    detail: (
+      <>
+        {t('me.push.since', { date: dayOfMoment(device.since, i18n.language, zone) })}
+        {device.last && ` · ${t('me.push.last', { date: dayOfMoment(device.last, i18n.language, zone) })}`}
+        {device.phone ? ` · ${t('me.push.phone')}` : ''}
+      </>
+    ),
+    action: (
+      <Button kind="secondary" size="sm" icon="Pencil" onClick={() => setNaming({ id: device.id, name: device.name })} testId={`push-rename-${device.id}`}>
+        {t('me.push.rename')}
+      </Button>
+    ),
+  }))
+  const note = (
+    <>
+      <span className="block">{action.problem === 'push_denied_now' ? t('me.push.deniedNow') : t(`me.push.${state}`)}</span>
+      <span className="block">{t('me.push.hintHttps')}</span>
+      <span className="block">{t('me.push.hintIphone')}</span>
+      {browserSaid && <span className="block text-[var(--nexui-danger)]">{browserSaid}</span>}
+    </>
+  )
+  return (
+    <NotifyWays
+      mail={me.email ? { address: me.email, confirmed: Boolean(me.email_confirmed), onChange: () => navigate('/settings/profile') } : undefined}
+      browser={
+        devices
+          ? {
+              on: signedUpHere,
+              onTurnOn: enable,
+              onTurnOff: () => {
+                const device = here ? byId.get(here) : undefined
+                if (device) remove(device)
+              },
+              onProbe: listed.length > 0 ? probe : undefined,
+              busy: action.busy,
+              disabled: state !== 'ready' || !key,
+              note: signedUpHere ? undefined : note,
+            }
+          : undefined
+      }
+      browsers={listed.length > 0 ? { items, onRemove: (id) => { const device = byId.get(id); if (device) remove(device) }, busy: action.busy } : undefined}
+    >
+      {naming && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            rename(naming.id, naming.name)
+          }}
+        >
+          <Field label={t('me.push.name')} value={naming.name} onChange={(event) => setNaming({ ...naming, name: event.target.value })} autoFocus />
+          <Buttons>
+            <Button kind="primary" icon="Check" type="submit" busy={action.busy} disabled={!naming.name.trim()}>
+              {t('common.save')}
+            </Button>
+            <Button kind="secondary" icon="X" onClick={() => setNaming(null)}>
+              {t('common.cancel')}
+            </Button>
+          </Buttons>
+        </form>
+      )}
+      {!signedUpHere && listed.length > 0 && (
+        // A test to every device of the person, also from a browser that is not signed up itself (as before).
+        <Buttons>
+          <Button kind="secondary" icon="Send" busy={action.busy} onClick={probe} testId="push-probe-all">
+            {kit.notifyProbe}
+          </Button>
+        </Buttons>
+      )}
+      <Outcome problem={problem} done={probed ?? action.done} values={action.values} />
+    </NotifyWays>
+  )
+}

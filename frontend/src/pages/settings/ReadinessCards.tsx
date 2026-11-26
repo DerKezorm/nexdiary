@@ -1,64 +1,19 @@
 /**
- * Server, Sign-in: "Ready for the internet?", which nexdiary checks about itself each time the page opens. Server,
- * Backups: the encryption and "Save master key". The server checks, the card says what it means.
+ * Server › Storage and backups, nexdiary's own card after the module's: "Verschlüsselung", what it protects against
+ * and what not, said plainly, and "Hauptschlüssel sichern" (the password and the second factor once more, then the
+ * file). Built from the ui kit. "Bereit fürs Internet?" is the account module's card under Sign-in now
+ * (`SignInArea.tsx`), with nexdiary's points "Einträge verschlüsselt" and "Hauptschlüssel gesichert".
  */
-import { AlertTriangle, Check, Fingerprint, KeyRound, Shield, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api, ApiError, passkeyApi, type Readiness } from '../../api/client'
-import { Dialog } from '../../components/Dialog'
+import { api, ApiError, passkeyApi } from '../../api/client'
+import { errorText } from '../../lib/errors'
 import { answerWithPasskey, passkeysAvailable } from '../../lib/webauthn'
 import { useAuth } from '../../state/auth'
-import { Button, Card, Feedback, Input, saveAsFile, useAction } from './ui'
-
-type Point = Readiness['points'][number]
-
-/** The sentence of a point: some points have a sentence of their own for a special case. */
-function sentence(point: Point): string {
-  const { key, state, values } = point
-  if (key === 'encryption' && state === 'bad') return values.missing ? 'ready.encryption.missing' : 'ready.encryption.bad'
-  if (key === 'proxy' && state === 'ok') return values.forwarded ? 'ready.proxy.ok' : 'ready.proxy.direct'
-  if (key === 'brake' && state === 'bad') return values.broken ? 'ready.brake.broken' : 'ready.brake.bad'
-  return `ready.${key}.${state}`
-}
-
-export function ReadinessCard() {
-  const { t, i18n } = useTranslation()
-  const [found, setFound] = useState<Readiness | null>(null)
-  useEffect(() => {
-    api<Readiness>('/api/settings/readiness').then(setFound, () => undefined)
-  }, [])
-  if (!found) return null
-  const open = found.open
-  return (
-    <Card icon={Shield} title={t('ready.title')} text={t('ready.text')}>
-      <div data-testid="ready-summary" className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${open ? 'bg-warn/15 text-warn' : 'bg-accent-soft text-accent'}`}>
-        {open ? <AlertTriangle size={14} aria-hidden /> : <Check size={14} aria-hidden />}
-        {open ? t('ready.open', { count: open }) : t('ready.allGood')}
-      </div>
-      <ul className="space-y-2">
-        {found.points.map((point) => {
-          const when = typeof point.values.when === 'string' ? new Date(point.values.when).toLocaleString(i18n.language, { dateStyle: 'long', timeStyle: 'short' }) : ''
-          return (
-            <li key={point.key} data-state={point.state} className="flex gap-3 rounded-xl border border-line bg-sheet-2/50 px-4 py-3 text-sm">
-              <span
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${point.state === 'ok' ? 'bg-accent text-accent-ink' : point.state === 'warn' ? 'bg-warn text-white' : 'bg-bad text-white'}`}
-                aria-label={t(`ready.state.${point.state}`)}
-              >
-                {point.state === 'ok' ? <Check size={12} strokeWidth={3} /> : point.state === 'warn' ? <AlertTriangle size={11} strokeWidth={3} /> : <X size={12} strokeWidth={3} />}
-              </span>
-              <span className="min-w-0">
-                <span className="font-semibold">{t(`ready.${point.key}.title`)}</span>
-                <span className="block text-xs break-words text-muted">{t(sentence(point), { ...point.values, when })}</span>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    </Card>
-  )
-}
+import { Badge, Button, Buttons, Card, Dialog, Field, Notice } from '../../vendor/nexui'
+import { Outcome, useAction } from './kitParts'
+import { saveAsFile } from './ui'
 
 /** "Hauptschlüssel sichern": the password and the second factor once more, then the file. */
 function SaveMasterKey({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
@@ -76,22 +31,26 @@ function SaveMasterKey({ onClose, onSaved }: { onClose: () => void; onSaved: () 
     onSaved()
   }
   return (
-    <Dialog title={t('server.masterKey.save')} onClose={onClose}>
+    <Dialog title={t('server.masterKey.save')} onClose={onClose} closeLabel={t('common.close')} testId="master-key-dialog">
       <form
-        className="space-y-4"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault()
           void action.run(() => fetchKey({ code: code.trim() }))
         }}
       >
-        <p className="text-sm text-ink-2">{factor ? t('server.masterKey.confirmText') : t('server.masterKey.factorFirst')}</p>
-        {factor && withPassword && <Input label={t('settings.ownPassword')} type="password" value={password} onChange={setPassword} autoComplete="current-password" autoFocus />}
-        {factor && me.totp && <Input label={t('auth.code.label')} value={code} onChange={setCode} autoComplete="one-time-code" />}
-        <Feedback problem={action.problem} />
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{factor ? t('server.masterKey.confirmText') : t('server.masterKey.factorFirst')}</p>
+        {factor && withPassword && <Field label={t('settings.ownPassword')} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" autoFocus />}
+        {factor && me.totp && <Field label={t('auth.code.label')} value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" mono />}
+        {action.problem && <Notice tone="danger">{errorText(action.problem, action.values)}</Notice>}
+        <Buttons end>
+          <Button kind="secondary" icon="X" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
           {factor && me.passkeys > 0 && passkeysAvailable() && (
             <Button
+              kind="secondary"
+              icon="Fingerprint"
               busy={action.busy}
               disabled={withPassword && !password}
               onClick={() =>
@@ -107,15 +66,15 @@ function SaveMasterKey({ onClose, onSaved }: { onClose: () => void; onSaved: () 
                 })
               }
             >
-              <Fingerprint size={16} /> {t('server.masterKey.withPasskey')}
+              {t('server.masterKey.withPasskey')}
             </Button>
           )}
           {factor && me.totp && (
-            <Button type="submit" primary busy={action.busy} disabled={(withPassword && !password) || code.trim().length < 6}>
+            <Button kind="primary" icon="Download" type="submit" busy={action.busy} disabled={(withPassword && !password) || code.trim().length < 6}>
               {t('server.masterKey.download')}
             </Button>
           )}
-        </div>
+        </Buttons>
       </form>
     </Dialog>
   )
@@ -127,22 +86,24 @@ export function EncryptionCard({ savedAt, onSaved }: { savedAt: string | null; o
   const [asking, setAsking] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   return (
-    <Card id="encryption" icon={KeyRound} title={t('server.encryption.title')} text={t('server.encryption.text')}>
-      <div className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent">
-        <Check size={14} aria-hidden /> {t('server.encryption.on')}
+    <Card id="encryption" icon="KeyRound" title={t('server.encryption.title')} subtitle={t('server.encryption.text')}>
+      <div>
+        <Badge tone="on">{t('server.encryption.on')}</Badge>
       </div>
-      <p className="text-sm text-ink-2">
+      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">
         {t('server.encryption.how1')} <code className="font-mono text-xs">/data/keys</code>
         {t('server.encryption.how2')}
       </p>
-      <p className="text-sm text-ink-2">{t('server.encryption.honest')}</p>
+      <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('server.encryption.honest')}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => setAsking(true)}>{t('server.masterKey.save')}</Button>
-        <span className="text-xs text-muted" data-testid="master-key-saved">
+        <Button kind="secondary" icon="Download" onClick={() => setAsking(true)} testId="master-key-save">
+          {t('server.masterKey.save')}
+        </Button>
+        <span className="text-xs text-[var(--nexui-text-muted)]" data-testid="master-key-saved">
           {savedAt ? t('server.masterKey.savedAt', { when: new Date(savedAt).toLocaleString(i18n.language, { dateStyle: 'long', timeStyle: 'short' }) }) : t('server.masterKey.never')}
         </span>
       </div>
-      <Feedback problem={null} done={done} />
+      <Outcome problem={null} done={done} />
       {asking && (
         <SaveMasterKey
           onClose={() => setAsking(false)}

@@ -11,7 +11,8 @@ import type { Me } from '../api/client'
 import '../i18n'
 import { changeLanguage } from '../i18n'
 import { storedPalette } from '../lib/theme'
-import { AccountArea } from './AccountPage'
+import { NexuiLanguage } from '../vendor/nexui'
+import { AppearanceArea } from './settings/AppearanceArea'
 import { idle } from '../test/wait'
 
 const setMe = vi.fn()
@@ -39,9 +40,10 @@ beforeEach(async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === '/api/me/preferences') {
+      // The palette with the profile, light or dark through the account module (`/api/me/theme`, konten 1.1.0).
+      if (url === '/api/me/preferences' || url === '/api/me/theme') {
         const body = JSON.parse(String(init?.body))
-        sent.push(body)
+        sent.push(url === '/api/me/theme' ? { mode: body.theme } : body)
         return new Response(JSON.stringify({ ...me.profile, ...body }), { status: 200, headers: { 'Content-Type': 'application/json' } })
       }
       return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
@@ -53,7 +55,7 @@ beforeEach(async () => {
   box = document.createElement('div')
   document.body.appendChild(box)
   root = createRoot(box)
-  await act(async () => root.render(<MemoryRouter initialEntries={['/einstellungen/darstellung']}><AccountArea part="darstellung" /></MemoryRouter>))
+  await act(async () => root.render(<MemoryRouter initialEntries={['/settings/appearance']}><AppearanceArea /></MemoryRouter>))
 })
 
 afterEach(async () => {
@@ -106,6 +108,8 @@ describe('the themes of the account', () => {
   it('speaks English as well', async () => {
     await act(async () => void changeLanguage('en', false))
     expect(box.textContent).toContain('Dusty rose')
+    // "Aussehen" is the kit's card: it speaks the language of the page (the settings wrap it in `NexuiLanguage`).
+    await act(async () => root.render(<MemoryRouter initialEntries={['/settings/appearance']}><NexuiLanguage language="en"><AppearanceArea /></NexuiLanguage></MemoryRouter>))
     expect(box.textContent).toContain('Light or dark')
   })
 })

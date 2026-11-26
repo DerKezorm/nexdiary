@@ -194,7 +194,7 @@ describe('the page of an address link', () => {
 describe('the profile', () => {
   it('saves the display name alone without a question', async () => {
     answers['PUT /api/me/profile'] = { ...me, display_name: 'Julia' }
-    await show(<AccountArea part="profil" />, '/einstellungen/profil')
+    await show(<AccountArea part="profile" />, '/settings/profile')
     await type(field('Anzeigename', box), 'Julia')
     await click(button('Speichern', box))
     expect(calls.find((call) => call.url === '/api/me/profile')!.body).toEqual({ display_name: 'Julia' })
@@ -203,7 +203,7 @@ describe('the profile', () => {
 
   it('asks once for the password when the username and the address change, and sends both with it', async () => {
     answers['PUT /api/me/profile'] = { ...me, name: 'julia', pending_email: 'julia@example.com' }
-    await show(<AccountArea part="profil" />, '/einstellungen/profil')
+    await show(<AccountArea part="profile" />, '/settings/profile')
     await type(field('Benutzername', box), 'julia')
     await type(field('E-Mail', box), 'julia@example.com')
     await click(button('Speichern', box))
@@ -219,7 +219,7 @@ describe('the profile', () => {
 
   it('takes an address away only with the password', async () => {
     answers['PUT /api/me/profile'] = { ...me, email: '' }
-    await show(<AccountArea part="profil" />, '/einstellungen/profil')
+    await show(<AccountArea part="profile" />, '/settings/profile')
     await type(field('E-Mail', box), '')
     await click(button('Speichern', box))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
@@ -234,7 +234,7 @@ describe('the profile', () => {
     answers['DELETE /api/me/email/pending'] = { ...me }
     answers['DELETE /api/oidc/me/address'] = 204
     answers['GET /api/auth/me'] = me
-    await show(<AccountArea part="profil" />, '/einstellungen/profil')
+    await show(<AccountArea part="profile" />, '/settings/profile')
     expect(box.querySelector('[data-testid="email-pending"]')!.textContent).toContain('Wartet auf Bestätigung: neu@example.com')
     expect(box.textContent).toContain('Der alte Benutzername bleibt für dich reserviert.')
     expect(box.querySelector('[data-testid="mail-offer"]')!.textContent).toContain('Adresse von Pocket ID übernehmen?')
@@ -263,7 +263,7 @@ describe("the operator's list", () => {
   })
 
   it('shows a row per account with "Manage", no table and no menu, and the open invitations, expired ones too', async () => {
-    await show(<AccountsTab />, '/einstellungen/konten')
+    await show(<AccountsTab />, '/settings/accounts')
     expect(box.querySelector('table')).toBeNull()
     expect(box.querySelector('[data-testid="account-list"]')!.textContent).toContain('2 Konten')
     expect(box.querySelector('[data-testid="account-row-kim"]')!.textContent).toContain('kim · kim@example.com')
@@ -276,11 +276,11 @@ describe("the operator's list", () => {
   it('saves "AI allowed" and "Immich allowed" at once in "Rights", on the own account too', async () => {
     answers['PUT /api/accounts/2/permissions'] = { ai_allowed: true, immich_allowed: true }
     answers['PUT /api/accounts/1/permissions'] = { ai_allowed: false, immich_allowed: true }
-    await show(<AccountsTab />, '/einstellungen/konten')
+    await show(<AccountsTab />, '/settings/accounts')
     await click(button('Kim verwalten', box))
     const rights = document.querySelector<HTMLElement>('[data-testid="manage-rights"]')!
     expect(rights.textContent).toContain('KI erlaubt')
-    const immich = document.querySelector<HTMLInputElement>('[data-testid="manage-immich_allowed"]')!
+    const immich = document.querySelector<HTMLInputElement>('[data-testid="manage-account.rightImmich"]')!
     expect(immich.checked).toBe(false)
     await click(immich)
     expect(calls.find((call) => call.url === '/api/accounts/2/permissions')!.body).toEqual({ immich_allowed: true })
@@ -291,20 +291,22 @@ describe("the operator's list", () => {
     // On the own account: the boxes, but nothing of what belongs in the profile, and neither signing out nor unlinking.
     expect(button('Konto löschen', dialog)).toBeUndefined()
     expect(button('Überall abmelden', dialog)).toBeUndefined()
-    await click(document.querySelector<HTMLInputElement>('[data-testid="manage-ai_allowed"]'))
+    await click(document.querySelector<HTMLInputElement>('[data-testid="manage-account.rightAi"]'))
     expect(calls.find((call) => call.url === '/api/accounts/1/permissions')!.body).toEqual({ ai_allowed: false })
   })
 
-  it('names how many pages and photos go with a deleted account, never what is in them, and asks for the password', async () => {
+  it('names how many pages and photos a deleted account holds, never what is in them, the 30 days to bring it back, and asks for the password', async () => {
     answers['GET /api/accounts/2/remove-counts'] = { pages: 120, photos: 1 }
     answers['DELETE /api/accounts/2'] = 204
-    await show(<AccountsTab />, '/einstellungen/konten')
+    await show(<AccountsTab />, '/settings/accounts')
     await click(button('Kim verwalten', box))
     await click(button('Konto löschen'))
     const dialog = document.querySelector<HTMLElement>('[data-testid="manage-confirm"]')!
     expect(dialog.textContent).toContain('Das Konto von Kim wird gelöscht.')
     expect(dialog.querySelector('[data-testid="remove-counts"]')!.textContent).toBe('Damit gehen 120 Tagebuchseiten und 1 Foto verloren.')
-    expect(dialog.textContent).toContain('Das lässt sich nicht rückgängig machen.')
+    // Since konten 1.1.0 a deleted account comes back within 30 days: the question says so, not "for good".
+    expect(dialog.textContent).toContain('30 Tage lang kannst du es zurückholen.')
+    expect(dialog.textContent).not.toContain('Das lässt sich nicht rückgängig machen.')
     await type(field('Aktuelles Passwort', dialog), 'the own password')
     await submit(dialog.querySelector('form'))
     expect(calls.find((call) => call.method === 'DELETE' && call.url === '/api/accounts/2')!.body).toEqual({ current_password: 'the own password' })
@@ -312,7 +314,7 @@ describe("the operator's list", () => {
 
   it('signs another account out everywhere after a question without the password', async () => {
     answers['POST /api/accounts/2/sign-out'] = 204
-    await show(<AccountsTab />, '/einstellungen/konten')
+    await show(<AccountsTab />, '/settings/accounts')
     await click(button('Kim verwalten', box))
     await click(button('Überall abmelden'))
     const dialog = document.querySelector<HTMLElement>('[data-testid="manage-confirm"]')!
@@ -323,7 +325,7 @@ describe("the operator's list", () => {
 
   it('invites with the address, the display name and how long it holds (7 days to start), and shows the link', async () => {
     answers['POST /api/invites'] = { id: 7, email: 'neu@example.com', display_name: 'Neu', by: 'jule', created_at: '2026-11-25T10:00:00Z', expires_at: '2026-12-02T10:00:00Z', expired: false, link: 'https://diary.example.com/invite/abc', sent: true }
-    await show(<AccountsTab />, '/einstellungen/konten')
+    await show(<AccountsTab />, '/settings/accounts')
     await click(button('Einladen', box))
     const dialog = document.querySelector<HTMLElement>('[data-testid="invite-dialog"]')!
     expect((field('Gültig', dialog) as unknown as HTMLSelectElement).value).toBe('7')
@@ -339,7 +341,7 @@ describe("the operator's list", () => {
 
   it('withdraws an invitation after a question without the password', async () => {
     answers['DELETE /api/invites/6'] = 204
-    await show(<AccountsTab />, '/einstellungen/konten')
+    await show(<AccountsTab />, '/settings/accounts')
     const rows = [...box.querySelectorAll<HTMLElement>('[data-testid="invite-row"]')]
     await click(button('Zurücknehmen', rows[1]))
     const dialog = document.querySelector<HTMLElement>('[data-testid="invite-withdraw"]')!

@@ -1,26 +1,27 @@
 /**
- * The operator's part of the settings: the cards under the account list (`AccountsTab.tsx`: storage per person, the
- * sentence about what the operator sees, every API token), mail (the card of the shared module `post`), backups,
- * languages and the log; sign-in is `SignInCards.tsx`. Everything here is the server's; it applies to all. The operator
- * manages accounts and never sees what is written in them.
+ * The operator's cards of nexdiary that are not a module's, from the ui kit (plan "Einstellungen"): the languages
+ * (Server › General), what the operator sees (Server › Accounts, the module's card with nexdiary's sentence) and the
+ * card "Mail" of the shared post module with nexdiary's sentence (Server › Mail). The server's settings are read once
+ * per area (`useServerSettings`).
  */
-import { Database, Download, Languages, Mail, Plug, ShieldCheck, Trash2, Upload } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { api, ApiError, apiTokensApi, type AddressQuestion, type AnyApiToken } from '../../api/client'
-import i18n, { byName, forgetAddedLanguages, templateFile } from '../../i18n'
-import { dayTime } from '../../lib/dates'
-import { errorText } from '../../lib/errors'
-import { MAIL_FIELDS, mailErrorKey, portFor, SECURITY, SECURITY_LABELS, warnUnencrypted } from '../../vendor/nexpost/post'
-import { Button, Card, Confirm, Feedback, Input, saveAsFile, Select, SubHead, Toggle, useAction } from './ui'
+import { api, ApiError, type AddressQuestion } from '../../api/client'
+import { byName, forgetAddedLanguages, templateFile } from '../../i18n'
+import { WhatYouSeeCard } from '../../vendor/nexkonten/AccountCards'
+import { MailCard } from '../../vendor/nexpost/MailCard'
+import type { PostRequest } from '../../vendor/nexpost/mailserver'
+import { Button, Buttons, Card, Chip, Field } from '../../vendor/nexui'
+import { Outcome, useAction } from './kitParts'
+import { saveAsFile } from './ui'
 
 export type ServerSettings = {
   public_url: string
   password_login: boolean
   two_factor_required: boolean
   master_key_saved_at: string | null
-  backup_schedule: 'off' | 'daily' | 'weekly'
+  backup_schedule: 'off' | 'daily' | 'weekly' | 'monthly'
   backup_keep: number
   smtp_host: string
   smtp_port: number
@@ -42,7 +43,6 @@ export type ServerSettings = {
 }
 
 type Change = Partial<ServerSettings> & { smtp_password?: string; current_password?: string; confirm_address?: boolean }
-type Server = ReturnType<typeof useServerSettings>
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useServerSettings() {
@@ -81,235 +81,26 @@ export function useServerSettings() {
   return { settings, save, saveNow, reload, saveAddress, setSettings, ...action }
 }
 
-/** The sentence of the list of 0.12.0, now a small card of its own under the module's list: the operator manages
- * accounts and never sees what is written in them. */
-export function AccountsHintCard() {
-  const { t } = useTranslation()
-  return (
-    <Card id="accounts-hint" icon={ShieldCheck} title={t('server.accountsHintTitle')}>
-      <p className="text-sm text-ink-2" data-testid="accounts-hint">
-        {t('server.accountsHint')}
-      </p>
-    </Card>
-  )
-}
 
-/** How much each person may keep in photos and drafts; 0 is no limit. */
-export function StorageCard({ server }: { server: Server }) {
-  const { t } = useTranslation()
-  const [value, setValue] = useState<string | null>(null)
-  const s = server.settings
-  if (!s) return null
-  return (
-    <Card id="storage" icon={Database} title={t('server.storage')} text={t('server.storageHint')}>
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const gb = Math.max(0, Math.min(10000, Number((value ?? String(s.storage_per_person_gb)).replace(',', '.')) || 0))
-          void server.save({ storage_per_person_gb: gb }, t('settings.saved'))
-          setValue(null)
-        }}
-      >
-        <Input label={t('server.storageGb')} type="number" min={0} max={10000} value={value ?? String(s.storage_per_person_gb)} onChange={setValue} className="w-32" />
-        <Button type="submit" busy={server.busy}>
-          {t('common.save')}
-        </Button>
-      </form>
-      <Feedback problem={server.problem} done={server.done} />
-    </Card>
-  )
-}
+/** nexdiary's client for the card "Mail" (its tab header, its errors with their codes). */
+const postRequest: PostRequest = <T,>(path: string, init: Parameters<PostRequest>[1] = {}) => api<T>(path, { method: init.method, body: init.body })
 
-/** The switch for API tokens, and every token there is: who made it, when it was used; blocked for good on request
- * (every way out needs a latch). Never the token itself. */
-export function ApiTokensCard({ server }: { server: Server }) {
+/** Server › Mail: the module's card with nexdiary's sentence, which names every mail it sends (post 1.1.0, E26). */
+export function MailArea() {
   const { t, i18n } = useTranslation()
-  const { busy, problem, run } = useAction()
-  const [tokens, setTokens] = useState<AnyApiToken[] | null>(null)
-  const [blocking, setBlocking] = useState<AnyApiToken | null>(null)
-  const load = useCallback(() => {
-    apiTokensApi.every().then(setTokens, () => setTokens(null))
-  }, [])
-  useEffect(load, [load])
-  const s = server.settings
-  if (!s) return null
-  return (
-    <Card id="api-tokens" icon={Plug} title={t('server.apiTokens.title')} text={t('server.apiTokens.text')}>
-      <Toggle label={t('server.apiTokens.allow')} hint={t('server.apiTokens.allowHint')} checked={s.api_tokens_allowed} onChange={(api_tokens_allowed) => void server.save({ api_tokens_allowed })} />
-      {tokens && tokens.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line text-sm" data-testid="admin-api-tokens">
-          {tokens.map((token) => (
-            <li key={token.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <span className="min-w-0 flex-1">
-                <code className="font-mono text-xs font-semibold">{token.prefix}…</code>
-                <span className="block text-xs text-muted">
-                  {token.account} · {token.last_used_at ? dayTime(token.last_used_at, i18n.language) : t('apiTokens.unused')}
-                </span>
-              </span>
-              {token.blocked ? (
-                <span className="text-xs font-semibold text-bad">{t('server.apiTokens.blocked')}</span>
-              ) : (
-                <Button small danger busy={busy} onClick={() => setBlocking(token)} label={t('server.apiTokens.blockNamed', { name: token.prefix, account: token.account })}>
-                  {t('server.apiTokens.block')}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-xs text-muted">{t('server.apiTokens.offHint')}</p>
-      <Feedback problem={problem ?? server.problem} done={server.done} />
-      {blocking && (
-        <Confirm
-          title={t('server.apiTokens.blockTitle', { name: blocking.prefix, account: blocking.account })}
-          text={t('server.apiTokens.blockText')}
-          confirm={t('server.apiTokens.block')}
-          danger
-          onCancel={() => setBlocking(null)}
-          onConfirm={async () => {
-            await run(async () => {
-              await apiTokensApi.block(blocking.id)
-              load()
-            })
-            setBlocking(null)
-          }}
-        />
-      )}
-    </Card>
-  )
+  return <MailCard request={postRequest} subtitle={t('server.mailHintPost')} senderPlaceholder="diary@example.com" language={i18n.language} />
 }
 
-/**
- * The mail server, as the shared module `post` lays the card out for every nex app (`MAIL_FIELDS`): server, port,
- * encryption (the port follows it unless typed), user, password (kept when left empty), sender address and sender name
- * (empty: nexdiary); a clear warning without encryption; a test mail; when mail went out last and the last failure.
- */
-export function MailCard({ server }: { server: Server }) {
-  const { t, i18n: shown } = useTranslation()
-  const s = server.settings
-  const [draft, setDraft] = useState<Change>({})
-  /** The operator typed a port: switching the encryption leaves it alone. */
-  const [portTyped, setPortTyped] = useState(false)
-  const [to, setTo] = useState('')
-  const test = useAction()
-  if (!s) return null
-  const value = { ...s, ...draft }
-  const fields: Record<(typeof MAIL_FIELDS)[number], ReactNode> = {
-    server: <Input key="server" label={t('mail.server')} value={value.smtp_host} onChange={(smtp_host) => setDraft({ ...draft, smtp_host })} placeholder="smtp.example.com" />,
-    port: (
-      <Input
-        key="port"
-        label={t('mail.port')}
-        type="number"
-        value={String(value.smtp_port)}
-        onChange={(port) => {
-          setPortTyped(true)
-          setDraft({ ...draft, smtp_port: Number(port) })
-        }}
-      />
-    ),
-    security: (
-      <Select
-        key="security"
-        label={t('mail.security')}
-        value={value.smtp_security}
-        onChange={(smtp_security) => setDraft({ ...draft, smtp_security, smtp_port: portFor(smtp_security, value.smtp_port, portTyped) })}
-        options={SECURITY.map((entry) => ({ value: entry, label: t(SECURITY_LABELS[entry]) }))}
-      />
-    ),
-    user: <Input key="user" label={t('mail.user')} value={value.smtp_user} onChange={(smtp_user) => setDraft({ ...draft, smtp_user })} />,
-    password: (
-      <Input
-        key="password"
-        label={t('mail.password')}
-        type="password"
-        autoComplete="new-password"
-        value={draft.smtp_password ?? ''}
-        onChange={(smtp_password) => setDraft({ ...draft, smtp_password })}
-        hint={s.smtp_password_set ? t('mail.passwordKept') : undefined}
-      />
-    ),
-    sender: <Input key="sender" label={t('mail.sender')} value={value.smtp_from} onChange={(smtp_from) => setDraft({ ...draft, smtp_from })} placeholder="diary@example.com" />,
-    senderName: (
-      <Input
-        key="senderName"
-        label={t('mail.senderName')}
-        value={value.smtp_sender_name ?? ''}
-        onChange={(smtp_sender_name) => setDraft({ ...draft, smtp_sender_name })}
-        hint={t('mail.senderNameHint')}
-        maxLength={120}
-      />
-    ),
-  }
-  const warn = warnUnencrypted({ security: value.smtp_security, user: value.smtp_user, password: draft.smtp_password ?? '', passwordSet: s.smtp_password_set })
-  return (
-    <Card id="mail" icon={Mail} title={t('server.mail')} text={t('server.mailHint')}>
-      {!s.smtp_host && <p className="text-sm text-muted">{t('mail.noServer')}</p>}
-      <form
-        className="grid gap-3 sm:grid-cols-2"
-        data-testid="mail-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void server.save(draft, t('settings.saved')).then(() => {
-            setDraft({})
-            setPortTyped(false)
-          })
-        }}
-      >
-        {MAIL_FIELDS.map((field) => fields[field])}
-        {warn && (
-          <p role="note" className="rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn sm:col-span-2" data-testid="mail-unencrypted">
-            {t('mail.warningUnencrypted')}
-          </p>
-        )}
-        <div className="sm:col-span-2">
-          <Button type="submit" primary busy={server.busy}>
-            {t('common.save')}
-          </Button>
-        </div>
-      </form>
-      <Feedback problem={server.problem} done={server.done} />
-      <SubHead title={t('server.mailTestTitle')} />
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void test.run(() => api('/api/settings/mail-test', { method: 'POST', body: { to } }), t('mail.testSent', { email: to.trim() }))
-        }}
-      >
-        <Input label={t('account.email')} type="email" value={to} onChange={setTo} placeholder="jule@example.com" className="min-w-60 flex-1" />
-        <Button type="submit" busy={test.busy} disabled={!to.trim()}>
-          {t('mail.test')}
-        </Button>
-      </form>
-      <Feedback problem={test.problem} done={test.done} />
-      {(s.mail_last_ok_at || s.mail_last_error) && (
-        <p className="text-xs text-muted" data-testid="mail-last">
-          {s.mail_last_ok_at && t('mail.lastOk', { when: dayTime(s.mail_last_ok_at, shown.language) })}
-          {s.mail_last_ok_at && s.mail_last_error && ' · '}
-          {s.mail_last_error && (
-            <span className="text-bad">
-              {t('mail.lastError', {
-                error: mailErrorText(s.mail_last_error),
-                when: s.mail_last_error_at ? dayTime(s.mail_last_error_at, shown.language) : '',
-              })}
-            </span>
-          )}
-        </p>
-      )}
-    </Card>
-  )
-}
-
-/** The last failure of the mail server in words: a code of `post` by its sentence, an older one as nexdiary says it. */
-function mailErrorText(code: string): string {
-  const key = mailErrorKey(code)
-  return key === 'mail.error.unknown' ? errorText(code) : i18n.t(key)
+/** Server › Accounts: what the operator sees, the account module's card with nexdiary's sentence. */
+export function WhatYouSee() {
+  const { t } = useTranslation()
+  return <WhatYouSeeCard t={(key, values) => t(key, values)} text={t('server.accountsHint')} />
 }
 
 type Locale = { code: string; name: string; keys: number }
 
+/** Server › General: "Sprachen", the built-in ones and those the operator added as files (`Chip` with removing), the
+ * template to download, the language code with "Sprache hochladen" level with the field. */
 export function LanguagesCard() {
   const { t } = useTranslation()
   const [list, setList] = useState<Locale[]>([])
@@ -320,62 +111,63 @@ export function LanguagesCard() {
     api<Locale[]>('/api/locales').then((rows) => setList(rows.sort(byName)), () => undefined)
   }, [])
   useEffect(load, [load])
-  const chip = 'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold'
   return (
-    <Card id="languages" icon={Languages} title={t('server.languages')} text={t('server.languagesHint')}>
-      <div className="flex flex-wrap gap-2">
-        <span className={chip + ' border-line text-ink-2'}>Deutsch · {t('server.builtIn')}</span>
-        <span className={chip + ' border-line text-ink-2'}>English · {t('server.builtIn')}</span>
+    <Card id="languages" icon="Globe" title={t('server.languages')} subtitle={t('server.languagesHint')}>
+      <div className="flex flex-wrap gap-2" data-testid="languages-list">
+        <Chip>Deutsch · {t('server.builtIn')}</Chip>
+        <Chip>English · {t('server.builtIn')}</Chip>
         {list.map((entry) => (
-          <span key={entry.code} className={chip + ' border-accent/40 text-ink'}>
+          <Chip
+            key={entry.code}
+            name={entry.name}
+            onRemove={() =>
+              void action.run(async () => {
+                await api(`/api/locales/${entry.code}`, { method: 'DELETE' })
+                forgetAddedLanguages()
+                load()
+              })
+            }
+          >
             {entry.name} ({entry.code}) · {t('server.texts', { count: entry.keys })}
-            <button
-              type="button"
-              aria-label={t('server.removeLanguage', { name: entry.name })}
-              className="text-muted hover:text-bad"
-              onClick={() =>
-                void action.run(async () => {
-                  await api(`/api/locales/${entry.code}`, { method: 'DELETE' })
-                  forgetAddedLanguages()
-                  load()
-                })
-              }
-            >
-              <Trash2 size={12} />
-            </button>
-          </span>
+          </Chip>
         ))}
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <Button onClick={() => saveAsFile('nexdiary-language-template.json', templateFile())}>
-          <Download size={16} />
+      <Buttons>
+        <Button kind="secondary" icon="Download" onClick={() => saveAsFile('nexdiary-language-template.json', templateFile())}>
           {t('server.template')}
         </Button>
-        <Input label={t('server.languageCode')} value={code} onChange={(value) => setCode(value.trim())} placeholder="es" className="w-28" />
-        <Button disabled={!code} busy={action.busy} onClick={() => file.current?.click()}>
-          <Upload size={16} />
-          {t('server.upload')}
-        </Button>
-        <input
-          ref={file}
-          type="file"
-          accept="application/json,.json"
-          aria-label={t('server.upload')}
-          className="hidden"
-          onChange={(e) => {
-            const chosen = e.target.files?.[0]
-            e.target.value = ''
-            if (!chosen) return
-            void action.run(async () => {
-              await api(`/api/locales/${encodeURIComponent(code)}`, { method: 'PUT', raw: chosen })
-              forgetAddedLanguages()
-              load()
-            }, t('server.languageAdded'))
-          }}
+      </Buttons>
+      <div className="max-w-sm">
+        <Field
+          label={t('server.languageCode')}
+          value={code}
+          onChange={(event) => setCode(event.target.value.trim())}
+          placeholder="es"
+          action={
+            <Button kind="secondary" icon="Upload" disabled={!code} busy={action.busy} onClick={() => file.current?.click()}>
+              {t('server.upload')}
+            </Button>
+          }
         />
       </div>
-      <Feedback problem={action.problem} done={action.done} />
+      <input
+        ref={file}
+        type="file"
+        accept="application/json,.json"
+        aria-label={t('server.upload')}
+        className="hidden"
+        onChange={(e) => {
+          const chosen = e.target.files?.[0]
+          e.target.value = ''
+          if (!chosen) return
+          void action.run(async () => {
+            await api(`/api/locales/${encodeURIComponent(code)}`, { method: 'PUT', raw: chosen })
+            forgetAddedLanguages()
+            load()
+          }, t('server.languageAdded'))
+        }}
+      />
+      <Outcome problem={action.problem} done={action.done} />
     </Card>
   )
 }
-

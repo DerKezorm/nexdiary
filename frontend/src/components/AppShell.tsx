@@ -131,7 +131,7 @@ function SettingsLink({ phone = false }: { phone?: boolean }) {
   const label = `${shown} · ${t('nav.settings')}`
   return (
     <NavLink
-      to="/einstellungen"
+      to="/settings"
       aria-label={label}
       title={label}
       data-testid="settings-link"

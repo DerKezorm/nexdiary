@@ -60,7 +60,7 @@ def language_for(db: Session, account: Account | None) -> str:
 
 
 #: The page the mail "New sign-in" leads to: Security, with the list of signed-in devices.
-SECURITY_PAGE = "/einstellungen/sicherheit"
+SECURITY_PAGE = "/settings/security"
 
 
 def letter_of(db: Session, mail: nexkonten.Mail, *, by: str = "", where: str = "", days: int = 0,

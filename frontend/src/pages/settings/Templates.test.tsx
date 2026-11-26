@@ -68,7 +68,8 @@ function button(text: string): HTMLButtonElement | undefined {
 }
 
 function input(label: string, index = 0): HTMLInputElement {
-  return [...document.body.querySelectorAll('label')].filter((item) => item.textContent?.startsWith(label)).map((item) => item.querySelector('input')!)[index]
+  // The kit's field: its label names the input by `htmlFor`.
+  return [...document.body.querySelectorAll('label')].filter((item) => item.textContent?.startsWith(label)).map((item) => document.getElementById(item.htmlFor) as HTMLInputElement)[index]
 }
 
 function type(field: HTMLInputElement, value: string): void {
@@ -87,7 +88,7 @@ async function click(target: HTMLElement | undefined): Promise<void> {
 
 const saves = () => calls.filter((call) => call.method === 'PUT')
 const dialog = () => document.body.querySelector('[role=dialog]')
-const names = () => [...box.querySelectorAll('ul > li')].map((item) => item.querySelector('.font-semibold')?.textContent)
+const names = () => [...box.querySelectorAll('[data-testid="templates-list"] > li')].map((item) => item.querySelector('span')?.textContent)
 
 function two(): Stored[] {
   return [

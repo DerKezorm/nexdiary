@@ -1,4 +1,17 @@
 {
+  "pwa": {
+    "install": {
+      "title": "Auf diesem Gerät installieren",
+      "text": "nexdiary als App auf dem Startbildschirm oder im Dock, mit dem Kürzel „Notiz“ und Teilen nach nexdiary.",
+      "button": "Installieren",
+      "installed": "nexdiary läuft hier schon als installierte App.",
+      "asked": "Der Browser hat gefragt. Hast du abgelehnt, bietet er es später wieder an.",
+      "ios": "In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.",
+      "safari": "In Safari im Menü Ablage „Zum Dock hinzufügen“ wählen.",
+      "firefox": "Firefox kann Web-Apps nicht installieren. Nimm dafür einen anderen Browser oder Safari.",
+      "other": "Im Menü des Browsers „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen."
+    }
+  },
   "lock": {
     "action": "Für immer verschließen",
     "badge": "Für immer verschlossen",
@@ -405,6 +418,7 @@
       }
     },
     "values": {
+      "editShort": "Bearbeiten",
       "title": "Meine Werte",
       "text": "Was du jeden Tag von 1 bis 10 einschätzen willst. Nur du siehst sie, außer du teilst sie mit einem Tag.",
       "ends": "1 = {{low}}, 10 = {{high}}",
@@ -764,6 +778,7 @@
       "byOperator": "Vom Betreiber eingestellt:"
     },
     "push": {
+      "phone": "Handy",
       "title": "Benachrichtigungen auf deinen Geräten",
       "text": "Erinnerungen kommen als Push direkt aufs Handy oder in den Browser, auch wenn nexdiary gerade zu ist. Jedes Gerät meldest du einzeln an.",
       "since": "seit {{date}}",
@@ -885,6 +900,11 @@
     "setUpSecondFactor": "Jetzt einrichten"
   },
   "server": {
+    "mailHintPost": "Der Mailserver, über den nexdiary Einladungen, Links für ein neues Passwort und zum Bestätigen einer Adresse, den Bescheid bei einer neuen Anmeldung und Hinweise zu den Konten verschickt.",
+    "storageLimitText": "Was das Konto in Fotos, Seiten, Notizen, Entwürfen und Anhängen behalten darf. Ist die Grenze erreicht, nimmt nexdiary nichts Neues mehr an; Kürzen geht immer.",
+    "features": "Funktionen für alle Konten",
+    "limitsHint": "Speicher je Konto setzt du unter „Konten“.",
+    "limits": "Grenzen",
     "aiAllowed": "KI erlaubt",
     "immichAllowed": "Immich erlaubt",
     "permissionsHint": "Einzelne Konten lassen sich von der KI oder von Immich ausnehmen.",
@@ -934,6 +954,7 @@
     "storageHint": "Wie viel jede Person für Fotos und Entwürfe belegen darf. 0 heißt unbegrenzt.",
     "storageGb": "GB je Person",
     "ai": {
+      "which": "Dienst",
       "title": "KI zum Ausformulieren",
       "text": "Gilt für alle in der Familie. Die KI läuft nur, wenn jemand auf „Ausformulieren mit KI“ drückt, und jede Person kann sie in ihrem Konto für sich abschalten.",
       "none": "Keine KI",

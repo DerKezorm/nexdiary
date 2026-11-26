@@ -30,6 +30,7 @@ import {
   accountName,
   accountPicture,
   confirmLine,
+  DELETE_DAYS,
   DISPLAY_NAME_MAX,
   FACTOR_RESET_DEFAULTS,
   factorResetParts,
@@ -44,15 +45,19 @@ import {
   RESET_DAYS,
   RESET_LINK_DIALOG,
   removeLines,
+  STORAGE_LIMIT_DIALOG,
+  STORAGE_LIMIT_UNIT,
+  storageFact,
   USERNAME_MAX,
   type AccountAction,
   type BadgeShown,
   type ListedAccount,
   type ListedInvite,
 } from '../../vendor/nexkonten/konten'
-import { Avatar, Badge, Button, ButtonGroup, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
-import { APP_CAPS, listedOf, manageActions, type Permission } from './accountList'
-import { Feedback, useAction } from './ui'
+import { Avatar, Badge, Button, ButtonGroup, Buttons, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
+import { formatBytes } from '../../lib/bytes'
+import { APP_CAPS, listedOf, manageActions, PERMISSIONS, type Permission } from './accountList'
+import { Outcome as Feedback, useAction } from './kitParts'
 
 /** A day as nexdiary writes it in the list ("25.11.2026"). */
 function day(value: string, lang: string): string {
@@ -230,7 +235,7 @@ function ManageDialog({ row, ownId, operatorHasPassword, mailLinks, onPermit, on
   const [naming, setNaming] = useState<'name' | 'display_name' | null>(null)
   const [resetting, setResetting] = useState(false)
 
-  const facts = accountFacts(listed).map((fact) => ({
+  const facts = accountFacts(listed, APP_CAPS.storageLimit ? [storageFact(listed, (bytes) => formatBytes(bytes, lang))] : []).map((fact) => ({
     label: t(fact.label),
     value: (
       <>
@@ -241,13 +246,15 @@ function ManageDialog({ row, ownId, operatorHasPassword, mailLinks, onPermit, on
     note: fact.note ? t(fact.note) : undefined,
     testId: `fact-${fact.fact}`,
   }))
-  const groups = manageGroups(manageActions(row, listed))
+  const groups = manageGroups(manageActions(listed))
+  const [limiting, setLimiting] = useState(false)
 
   const start = (act: Extract<AccountAction, { type: 'button' }>) => {
     const base = act.name.split(':')[0]
     if (base === 'account.changeUsername') return setNaming('name')
     if (base === 'account.changeDisplayName') return setNaming('display_name')
     if (base === 'account.resetLink') return setResetting(true)
+    if (base === 'account.storageLimit') return setLimiting(true)
     if (base === 'account.factorReset') {
       return void accountsApi.resetOverview(row.id).then(
         (overview) => setPending({ action: act, overview }),
@@ -285,7 +292,7 @@ function ManageDialog({ row, ownId, operatorHasPassword, mailLinks, onPermit, on
                     hint={act.hint ? t(act.hint) : undefined}
                     checked={act.checked}
                     testId={`manage-${act.name}`}
-                    onChange={(checked) => onPermit(act.name as Permission, checked)}
+                    onChange={(checked) => act.right && onPermit(PERMISSIONS[act.right as keyof typeof PERMISSIONS], checked)}
                   />
                 ),
               )}
@@ -310,6 +317,7 @@ function ManageDialog({ row, ownId, operatorHasPassword, mailLinks, onPermit, on
         />
       )}
       {naming && <NameDialog row={row} field={naming} operatorHasPassword={operatorHasPassword} onClose={() => setNaming(null)} onSaved={onChanged} />}
+      {limiting && <StorageLimitDialog row={listed} operatorHasPassword={operatorHasPassword} onClose={() => setLimiting(false)} onSaved={onChanged} />}
       {resetting && <ResetLinkDialog row={row} name={name} mailLinks={mailLinks} operatorHasPassword={operatorHasPassword} onClose={() => setResetting(false)} />}
     </>
   )
@@ -358,7 +366,7 @@ function ConfirmAct({ row, name, pending, operatorHasPassword, onCancel, onDone 
     for (const line of removeLines(APP_CAPS)) {
       lines.push(
         <p key={line} className="m-0 text-sm">
-          {t(line)}
+          {t(line, { count: DELETE_DAYS })}
         </p>,
       )
     }
@@ -397,7 +405,7 @@ function ConfirmAct({ row, name, pending, operatorHasPassword, onCancel, onDone 
       onCancel={onCancel}
       onConfirm={() =>
         void action.run(async () => {
-          let gone = false
+          const gone = false
           if (base === 'account.makeOperator') await accountsApi.role(row.id, 'operator', password)
           if (base === 'account.makeMember') await accountsApi.role(row.id, 'member', password)
           if (base === 'account.emailRemove') await accountsApi.removeEmail(row.id, password)
@@ -406,10 +414,9 @@ function ConfirmAct({ row, name, pending, operatorHasPassword, onCancel, onDone 
           if (base === 'account.unlinkProvider' && act.provider) await oidcAdminApi.unlinkAccount(row.id, Number(act.provider.id), password)
           if (base === 'account.block') await accountsApi.block(row.id, password)
           if (base === 'account.unblock') await accountsApi.unblock(row.id, password)
-          if (base === 'account.remove') {
-            await accountsApi.remove(row.id, password)
-            gone = true
-          }
+          // Deleted, the account stays in the list for 30 days, with "Zurückholen" (konten 1.1.0).
+          if (base === 'account.remove') await accountsApi.remove(row.id, password)
+          if (base === 'account.restore') await accountsApi.restore(row.id, password)
           onDone(gone)
         })
       }
@@ -622,6 +629,64 @@ function InviteDialog({ mailLinks, onClose, onMade }: { mailLinks: boolean; onCl
           </div>
         </form>
       )}
+    </Dialog>
+  )
+}
+
+/** "Speichergrenze" of the account module (konten 1.1.0, `STORAGE_LIMIT_DIALOG`): the limit in GB with what the account
+ * uses under it, "Grenze entfernen" while it has one, nexdiary's sentence of what the limit stops; with the operator's
+ * own password. */
+function StorageLimitDialog({ row, operatorHasPassword, onClose, onSaved }: {
+  row: ListedAccount
+  operatorHasPassword: boolean
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const [gb, setGb] = useState(row.storageLimit ? String(Math.round((row.storageLimit / STORAGE_LIMIT_UNIT) * 100) / 100) : '')
+  const [own, setOwn] = useState('')
+  const action = useAction()
+  const name = accountName(row)
+  const save = (limit: number | null) =>
+    void action.run(async () => {
+      await accountsApi.storageLimit(Number(row.id), limit, own)
+      onSaved()
+      onClose()
+    })
+  const typed = Number(gb.replace(',', '.'))
+  const valid = gb.trim() !== '' && Number.isFinite(typed) && typed >= 0
+  return (
+    <Dialog title={t(STORAGE_LIMIT_DIALOG.title, { name })} onClose={onClose} closeLabel={t('common.close')} testId="storage-limit-dialog">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (valid) save(Math.round(typed * STORAGE_LIMIT_UNIT))
+        }}
+      >
+        <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{t('server.storageLimitText')}</p>
+        <Field
+          label={t(STORAGE_LIMIT_DIALOG.field)}
+          type="number"
+          min={0}
+          step="0.1"
+          value={gb}
+          onChange={(event) => setGb(event.target.value)}
+          hints={[t(STORAGE_LIMIT_DIALOG.used, { used: formatBytes(row.storageUsed ?? 0, i18n.language) })]}
+        />
+        {operatorHasPassword && <Field label={t('account.currentPassword')} type="password" autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} />}
+        <Feedback problem={action.problem} values={action.values} />
+        <Buttons end>
+          {row.storageLimit != null && (
+            <Button kind="danger" icon="Trash2" disabled={action.busy || (operatorHasPassword && !own)} onClick={() => save(null)} testId="storage-limit-remove">
+              {t(STORAGE_LIMIT_DIALOG.remove)}
+            </Button>
+          )}
+          <Button kind="primary" icon="Check" type="submit" busy={action.busy} disabled={!valid || (operatorHasPassword && !own)} testId="storage-limit-save">
+            {t(STORAGE_LIMIT_DIALOG.save)}
+          </Button>
+        </Buttons>
+      </form>
     </Dialog>
   )
 }

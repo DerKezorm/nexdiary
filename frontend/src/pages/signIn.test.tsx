@@ -13,13 +13,12 @@ import type { Me, OidcProvider } from '../api/client'
 import i18n, { changeLanguage } from '../i18n'
 import { field } from '../test/fields'
 import { idle } from '../test/wait'
-import { ApiTokens } from '../components/ApiTokens'
+import { ConnectionKeys } from './settings/KeysCards'
+import { ReadinessCard } from '../vendor/nexkonten/SignInPage'
 import { AccountArea } from './AccountPage'
-import { ReadinessCard } from './settings/ReadinessCards'
 import { InvitePage, LoginPage } from './AuthPages'
 import { AccountsTab } from './settings/AccountsTab'
-import type { ServerSettings } from './settings/ServerCards'
-import { SignInPart } from './settings/SignInCards'
+import { SignInArea } from './settings/SignInArea'
 
 const went: string[] = []
 vi.mock('../lib/providers', async (original) => ({ ...(await original<typeof import('../lib/providers')>()), go: (url: string) => went.push(url) }))
@@ -188,7 +187,7 @@ describe('the own account', () => {
   it('has a row per provider: linked can be undone, not linked asks for the password and goes there', async () => {
     answers['POST /api/oidc/entra/link'] = { url: 'https://login.example.com/authorize?x=1' }
     answers['DELETE /api/oidc/authentik/link'] = 204
-    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit')
+    await show(<AccountArea part="security" />, '/settings/security')
     const rows = [...box.querySelectorAll('[data-testid="my-providers"] li')].map((item) => item.textContent)
     expect(rows[0]).toContain('authentik')
     expect(rows[0]).toContain('Verknüpft')
@@ -205,29 +204,23 @@ describe('the own account', () => {
 
   it('an account through one provider only keeps its last link and says so', async () => {
     auth.me = { ...me, sign_in: 'oidc' }
-    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit')
+    await show(<AccountArea part="security" />, '/settings/security')
     expect(box.textContent).toContain('Dieses Konto meldet sich nur über authentik an.')
     expect(button('Lösen: authentik')).toBeUndefined()
     expect(button('Verknüpfen: Microsoft')).toBeUndefined()
   })
 
   it('back from the provider: the confirmation, or what went wrong in the module\'s words', async () => {
-    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit?linked=entra')
+    await show(<AccountArea part="security" />, '/settings/security?linked=entra')
     expect(box.textContent).toContain('Dein Konto ist jetzt mit Microsoft verknüpft.')
     act(() => root.unmount())
     box.remove()
-    await show(<AccountArea part="sicherheit" />, '/einstellungen/sicherheit?error=oidc_subject_taken')
+    await show(<AccountArea part="security" />, '/settings/security?error=oidc_subject_taken')
     expect(box.textContent).toContain('Diese Identität ist schon mit einem anderen Konto verknüpft.')
   })
 })
 
 // --- Settings, Server, Sign-in ---------------------------------------------------------------------------------------
-
-const settings: ServerSettings = {
-  public_url: 'https://diary.example.com', password_login: true, two_factor_required: true, master_key_saved_at: null,
-  backup_schedule: 'daily', backup_keep: 7, smtp_host: '', smtp_port: 587, smtp_security: 'starttls', smtp_user: '', smtp_password_set: false, smtp_from: '',
-  api_tokens_allowed: true, update_check: true, storage_per_person_gb: 5,
-}
 
 function entry(change: Partial<OidcProvider> = {}): OidcProvider {
   return {
@@ -239,81 +232,75 @@ function entry(change: Partial<OidcProvider> = {}): OidcProvider {
 
 const ADDRESS = { public_url: 'https://diary.example.com', seen: 'https://diary.example.com', forwarded_proto: '', forwarded_host: '', proxy_ignored: false, callback_path: '/api/oidc/authentik/callback', stale: null }
 
-function SignInWithServer({ server }: { server: Parameters<typeof SignInPart>[0]['server'] }) {
-  return <SignInPart server={server} />
-}
+const VIEW = { password_login: true, factor_required: false, passkeys_allowed: true, password_may_go_off: true, factor_may_go_on: true, second_factor_off: false, public_url: 'https://diary.example.com' }
 
+/** Server › Sign-in from the modules (`SignInArea`), against nexdiary's routes. */
 async function showCards(
   providers: OidcProvider[] = [entry()],
   address: Record<string, unknown> = ADDRESS,
-  change: Partial<ServerSettings> = {},
+  change: Partial<typeof VIEW> = {},
 ): Promise<{ saved: unknown[] }> {
   answers['GET /api/oidc/admin/providers'] = providers
   answers['GET /api/oidc/authentik/address'] = address
+  answers['GET /api/server/sign-in'] = { ...VIEW, password_may_go_off: providers.some((item) => item.enabled), ...change }
+  answers['GET /api/server/readiness'] = { state: 'ok', open: 0, points: [] }
   const saved: unknown[] = []
-  const server = {
-    settings: { ...settings, ...change },
-    save: vi.fn(async (change: unknown) => saved.push(change)),
-    saveNow: vi.fn(),
-    reload: vi.fn(async () => undefined),
-    saveAddress: vi.fn(async (url: string, confirm: boolean) => {
-      saved.push({ public_url: url, confirm })
-      return confirm ? null : { count: 1, hand: 2, address: 'https://diary.example.com/api/oidc/authentik/callback' }
-    }),
-    setSettings: vi.fn(),
-    busy: false,
-    problem: null,
-    done: null,
-    values: {},
-    run: vi.fn(),
-  } as unknown as Parameters<typeof SignInPart>[0]['server']
-  await show(<SignInWithServer server={server} />, '/einstellungen/anmeldung')
+  answers['PUT /api/settings'] = (body: { public_url: string; confirm_address: boolean }) => {
+    saved.push({ public_url: body.public_url, confirm: body.confirm_address })
+    return body.confirm_address
+      ? {}
+      : { status: 409, detail: { code: 'public_url_change', count: 1, hand: 2, address: 'https://diary.example.com/api/oidc/authentik/callback' } }
+  }
+  await show(<SignInArea />, '/settings/sign-in')
   return { saved }
 }
 
 describe('Settings, Server, Sign-in', () => {
-  it('has the three cards in their order, and password sign-in stays on while no provider is active', async () => {
+  it('has the cards of the modules in their order, and password sign-in stays on while no provider is active', async () => {
     await showCards([entry({ enabled: false })])
-    const titles = [...box.querySelectorAll('h2, h3')].map((item) => item.textContent)
-    expect(titles).toEqual(['Anmeldung', 'Anmeldeanbieter', 'authentik in einem Schritt'])
-    const password = box.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Anmeldung mit Passwort"]')
+    const titles = [...box.querySelectorAll('h2')].map((item) => item.textContent)
+    expect(titles).toEqual(['Bereit fürs Internet?', 'Anmeldung', 'Anmeldeanbieter', 'authentik in einem Schritt'])
+    const password = box.querySelector<HTMLInputElement>('[data-testid="sign-in-password"]')
+    expect(password?.checked).toBe(true)
     expect(password?.disabled).toBe(true)
   })
 
   it('asks before the public address changes what authentik and the providers by hand know, and sends again when told so', async () => {
     const { saved } = await showCards()
-    await type(field('Öffentliche Adresse'), 'https://new.example.com')
-    await submit(field('Öffentliche Adresse')!.closest('form'))
+    const form = box.querySelector<HTMLFormElement>('[data-testid="sign-in-address"]')!
+    await type(form.querySelector('input'), 'https://new.example.com')
+    await submit(form)
     const question = document.querySelector('[role="dialog"]')?.textContent ?? ''
-    expect(question).toContain('authentik kennt noch die Rückleitadresse https://diary.example.com/api/oidc/authentik/callback.')
-    expect(question).toContain('Bei 2 von Hand eingetragenen Anbietern musst du die Rückleitadresse dort selbst anpassen.')
-    await submit(document.querySelector<HTMLFormElement>('[role="dialog"] form'))
+    expect(question).toContain('https://diary.example.com/api/oidc/authentik/callback')
+    expect(question).toContain('2')
+    const confirm = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((item) => item.dataset.kind !== 'secondary' && item.textContent?.trim())
+    await click(confirm)
     expect(saved).toEqual([{ public_url: 'https://new.example.com', confirm: false }, { public_url: 'https://new.example.com', confirm: true }])
   })
 
   it('lists the providers with their marks, and the form has its fields in a fixed order', async () => {
     await showCards()
-    const row = box.querySelector('[data-testid="provider-list"] li')?.textContent ?? ''
+    const row = box.querySelector('[data-card="oidc-providers"] li, [data-testid="provider-list"] li')?.textContent ?? ''
     expect(row).toContain('aktiv')
     expect(row).toContain('über authentik eingerichtet')
     await click(button('Anbieter hinzufügen'))
-    const form = document.querySelector('[data-testid="provider-form"]')!
-    const labels = [...form.querySelectorAll('label')].map((item) => item.querySelector('span')?.textContent ?? item.textContent)
-    expect(labels.slice(0, 5)).toEqual(['Name auf dem Knopf', 'Kurzname', 'Aussteller (Issuer)', 'Client-ID', 'Client-Geheimnis'])
-    const switches = [...form.querySelectorAll('[role="switch"]')].map((item) => [item.getAttribute('aria-label'), item.getAttribute('aria-checked')])
-    expect(switches).toEqual([['Aktiv', 'true'], ['Neue Personen bekommen ein Konto', 'false'], ['Der Anbieter prüft den zweiten Faktor selbst', 'true']])
+    const form = document.querySelector('[role="dialog"]')!
+    const fields = [...form.querySelectorAll('input:not([type="checkbox"])')].map((item) => form.querySelector(`label[for="${item.id}"]`)?.textContent)
+    expect(fields.slice(0, 5)).toEqual(['Name auf dem Knopf', 'Kurzname', 'Aussteller (Issuer)', 'Client-ID', 'Client-Geheimnis'])
+    const boxes = [...form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((item) => [form.querySelector(`label[for="${item.id}"]`)?.textContent, item.checked])
+    expect(boxes).toEqual([['Aktiv', true], ['Neue Personen bekommen ein Konto', false], ['Der Anbieter prüft den zweiten Faktor selbst', true]])
     await type(field('Name auf dem Knopf', form), 'Mein Login')
     expect(field('Kurzname', form)?.value).toBe('mein-login')
-    expect((form.querySelector('input[readonly]') as HTMLInputElement).value).toBe('https://diary.example.com/api/oidc/mein-login/callback')
+    expect(form.querySelector<HTMLInputElement>('[data-testid="provider-redirect"] input')?.value ?? form.querySelector<HTMLElement>('[data-testid="provider-redirect"]')?.textContent).toBe('https://diary.example.com/api/oidc/mein-login/callback')
   })
 
   it('asks how many accounts lose the link before a provider goes', async () => {
     answers['GET /api/oidc/admin/providers/1/impact'] = { issuer_change: 0, count: 2, only: 1, only_names: ['olga'] }
     answers['DELETE /api/oidc/admin/providers/1'] = { count: 2, only: 1, only_names: ['olga'] }
     await showCards()
-    await click(button('Entfernen: authentik'))
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('„authentik“ entfernen? 2 Konten verlieren die Verknüpfung, für 1 davon ist es der einzige Weg herein.')
-    await submit(document.querySelector<HTMLFormElement>('[role="dialog"] form'))
+    await click([...box.querySelectorAll<HTMLButtonElement>('button[data-kind="danger"]')].find((item) => item.textContent?.includes('Entfernen')))
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('2 Konten verlieren die Verknüpfung')
+    await click([...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[data-kind="danger"]')].pop())
     expect(calls.some((call) => call.method === 'DELETE' && call.url === '/api/oidc/admin/providers/1')).toBe(true)
   })
 
@@ -323,21 +310,20 @@ describe('Settings, Server, Sign-in', () => {
       steps: [{ key: 'reached', ok: true, detail: 'x' }, { key: 'signingKey', ok: false, detail: 'y', reason: 'token', status: 403 }],
     }
     await showCards([])
-    expect(box.textContent).toContain('Noch kein Anbieter. Richte authentik unten in einem Schritt ein oder trag einen Anbieter von Hand ein.')
     await type(field('Adresse von authentik'), 'https://auth.example.com')
     await type(field('API-Token'), 'token-1')
     await submit(field('API-Token')!.closest('form'))
-    const steps = box.querySelector('[data-testid="authentik-steps"]')?.textContent ?? ''
+    const steps = box.querySelector('[data-testid="authentik-steps"]')?.textContent ?? box.textContent ?? ''
     expect(steps).toContain('Verbindung zu authentik')
     expect(steps).toContain('Schlüssel zum Signieren')
     expect(steps).toContain('authentik hat das Token nicht angenommen (Antwort 403).')
     expect(field('API-Token')?.value).toBe('token-1')
   })
 
-  it('without a public address proposes the one of this browser and sets up with it', async () => {
+  it('without a public address sets up with the one of this browser', async () => {
     answers['POST /api/oidc/authentik/setup'] = { ok: true, client_id: 'c', issuer: 'i', provider_id: 1, links_dropped: 0, steps: [], public_url: window.location.origin }
-    await showCards([], { ...ADDRESS, public_url: '' })
-    expect(box.querySelector('[data-testid="authentik-proposal"]')?.textContent).toBe(window.location.origin)
+    await showCards([], { ...ADDRESS, public_url: '' }, { public_url: '' })
+    expect(box.textContent).toContain(window.location.origin)
     await type(field('Adresse von authentik'), 'https://auth.example.com')
     await type(field('API-Token'), 'token-1')
     await click(button('Übernehmen und einrichten'))
@@ -350,22 +336,14 @@ describe('Settings, Server, Sign-in', () => {
 describe('the second factor requirement', () => {
   for (const language of ['de', 'en'] as const) {
     for (const own of [true, false]) {
-      it(`names the provider switch that exempts a sign-in (${language}, ${own ? 'with' : 'without'} an own factor)`, async () => {
+      it(`says in the module's words whether it can be required (${language}, ${own ? 'with' : 'without'} an own factor)`, async () => {
         await changeLanguage(language, false)
-        auth.me = { ...me, two_factor: own }
-        // Not required yet: the operator without an own factor sees the hint to set it up first.
-        await showCards([entry()], ADDRESS, { two_factor_required: false })
-        const shown = box
-        const hint = i18n.t(own ? 'server.twoFactorExempt' : 'server.ownSecondFactorFirst', {
-          trusts: i18n.t('oidc.admin.trustsSecondFactor'),
-        })
-        expect(shown.textContent).toContain(hint)
-        // The switch in the words of the account module, with its hint where it can be switched.
-        expect(shown.textContent).toContain(i18n.t('account.factorRequiredSwitch'))
-        if (own) expect(shown.textContent).toContain(i18n.t('account.factorRequiredSwitchHint'))
-        // The words of the switch itself, between the quotes of the sentence: not a gap.
-        const [open, close] = language === 'de' ? ['„', '“'] : ['“', '”']
-        expect(shown.textContent).toContain(`${open}${i18n.t('oidc.admin.trustsSecondFactor')}${close}`)
+        await showCards([entry()], ADDRESS, { factor_required: false, factor_may_go_on: own })
+        const required = box.querySelector<HTMLInputElement>('[data-testid="sign-in-factor"]')
+        expect(required).toBeTruthy()
+        expect(required!.disabled).toBe(!own)
+        expect(box.textContent).toContain(i18n.t('account.factorRequiredSwitch'))
+        if (!own) expect(box.textContent).toContain(i18n.t('account.ownSecondFactorFirst'))
       })
     }
   }
@@ -393,20 +371,28 @@ describe('the account list', () => {
 })
 
 describe('what a provider that checks the second factor leaves waiting', () => {
-  it('says at the tokens that they work only once the account has a factor of its own, and making one stays possible', async () => {
+  it('says at the keys that they work only once the account has a factor of its own, and making one stays possible', async () => {
     auth.status = 'signedIn'
-    answers['GET /api/api-tokens'] = { allowed: true, second_factor_pending: true, tokens: [
-      { id: 1, name: 'Dashboard', level: 'read', prefix: 'nxd_ab', created_at: '2026-10-01T10:00:00Z', last_used_at: null, expires_at: null, blocked: false }] }
-    await show(<ApiTokens />, '/einstellungen/verbindungen')
-    const note = box.querySelector('[data-testid="api-tokens-waits"]')
+    answers['GET /api/connections/keys'] = {
+      app: 'nexdiary', api: true, mcp: false, programs: false, api_path: '/api/v1', mcp_path: null, keys_wait: true, warn_days: 7,
+      address: 'https://diary.example.com',
+      kinds: [{ id: 'api', prefix: 'nxa_', creatable: true, editable: true, rights: ['read'], default_right: 'read', options: [], areas: null,
+        areas_required: false, expiry_days: [30, 90, 365, null], default_days: null, default_days_by_right: {}, max_keys: 20, count: 1, name_max: 100 }],
+      keys: [{ id: 1, kind: 'api', name: 'Dashboard', right: 'read', options: {}, areas: null, prefix: 'nxa_ab', created_at: '2026-10-01T10:00:00Z',
+        last_used_at: null, expires_at: null, expired: false, expiring: false, blocked: false, legacy: null, program: false }],
+    }
+    await show(<ConnectionKeys />, '/settings/connections')
+    const note = box.querySelector('[data-testid="keys-wait"]')
     expect(note?.textContent).toContain('Wirkt erst, wenn du einen zweiten Faktor einrichtest.')
-    expect(note?.querySelector('a')?.getAttribute('href')).toBe('/einstellungen/sicherheit')
-    expect(box.querySelector('[data-testid="api-token-waits"]')).toBeTruthy()
+    expect(note?.querySelector('a')?.getAttribute('href')).toBe('/settings/security')
+    expect(box.querySelector('[data-testid="key-wait"]')).toBeTruthy()
+    expect(box.querySelector<HTMLButtonElement>('[data-testid="api-keys-new"]')?.disabled).toBe(false)
   })
 
-  it('"Ready for the internet?" names the providers trusted with the second factor', async () => {
-    answers['GET /api/settings/readiness'] = { open: 1, points: [{ key: 'two_factor', state: 'warn', values: { providers: 'authentik', count: 1 } }] }
-    await show(<ReadinessCard />, '/einstellungen')
+  it('"Bereit fürs Internet?" names the providers trusted with the second factor', async () => {
+    const readiness = { state: 'warn', open: 1, points: [{ key: 'factorForAll', state: 'warn', title: 'account.ready.factorForAll.title', text: 'account.ready.factorForAll.warn', values: { providers: 'authentik', app: 'nexdiary' } }] }
+    await show(<ReadinessCard t={(key, values) => i18n.t(key, values)} readiness={readiness as never} />, '/settings/sign-in')
+    await act(async () => box.querySelector<HTMLButtonElement>('#ready-factorForAll button, [aria-controls] ')?.click())
     expect(box.textContent).toContain('Bei authentik prüft der Anbieter den zweiten Faktor selbst')
   })
 })

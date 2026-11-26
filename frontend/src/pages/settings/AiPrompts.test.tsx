@@ -96,7 +96,9 @@ function button(text: string): HTMLButtonElement | undefined {
 }
 
 function field(label: string): HTMLInputElement | undefined {
-  return [...box.querySelectorAll('label')].find((item) => item.textContent?.startsWith(label))?.querySelector('input') ?? undefined
+  // The kit's field: its label names the input by `htmlFor`.
+  const found = [...box.querySelectorAll('label')].find((item) => item.textContent?.startsWith(label))
+  return found ? ((document.getElementById(found.htmlFor) as HTMLInputElement | null) ?? undefined) : undefined
 }
 
 function type(input: HTMLInputElement, value: string): void {
@@ -132,7 +134,7 @@ const saves = () => calls.filter((call) => call.method === 'PUT' && call.url ===
 describe('the AI under Server', () => {
   it('starts with none and sets up a local model with its address, without a key, and tries it', async () => {
     await show(<AiCard />)
-    expect(button('Keine KI')!.getAttribute('aria-pressed')).toBe('true')
+    expect(button('Keine KI')!.getAttribute('aria-checked')).toBe('true')
     await click(button('Lokales Modell'))
     expect(field('Adresse')!.value).toBe(LOCAL_URL)
     // Optional for a local model: only where its service asks for one.
@@ -179,7 +181,7 @@ describe('the writing prompts under General', () => {
   it('switches groups, adds and removes own questions, and switches questions off', async () => {
     await show(<PromptsCard />)
     expect(box.textContent).toContain('„Schöne Momente 1?“ und 2 weitere')
-    await click(button('Familie und Freunde'))
+    await click(field('Familie und Freunde'))
     expect([calls.at(-1)!.method, calls.at(-1)!.url, calls.at(-1)!.body]).toEqual(['PUT', '/api/prompts/sets/menschen', { on: true }])
     type(field('Neue Frage')!, 'Was hat Mia heute gesagt?')
     await act(async () => box.querySelector('form')!.requestSubmit())
@@ -192,7 +194,7 @@ describe('the writing prompts under General', () => {
     expect([calls.at(-1)!.method, calls.at(-1)!.url]).toEqual(['DELETE', '/api/prompts/own/own.bbbbbbbbbbbb'])
     expect(box.textContent).toContain('Aus dem anderen Tab?')
     expect(calls.filter((call) => call.body && ('own' in call.body || 'sets' in call.body))).toEqual([])
-    await click(box.querySelector<HTMLButtonElement>('[role=switch]')!)
+    await click(box.querySelector<HTMLInputElement>('[data-testid="prompts-show"]')!)
     expect(calls.at(-1)!.body).toEqual({ on: false })
     expect(box.textContent).not.toContain('Welche Fragen')
   })
@@ -200,10 +202,10 @@ describe('the writing prompts under General', () => {
 
 describe('the AI under My account', () => {
   it('switches the AI off for oneself and says what the operator set up', async () => {
-    await show(<AccountArea part="ki" />, '/einstellungen/ki')
+    await show(<AccountArea part="ai" />, '/settings/ai')
     expect(box.textContent).toContain('Vom Betreiber eingestellt: Lokales Modell (llama3.1:8b)')
     expect(box.textContent).toContain('Ollama oder ein anderer Dienst im eigenen Netz. Nichts verlässt das Haus.')
-    await click(box.querySelector<HTMLButtonElement>('[role=switch]')!)
+    await click(box.querySelector<HTMLInputElement>('[data-testid="ai-own"]')!)
     expect(calls.filter((call) => call.url === '/api/me/preferences').map((call) => call.body)).toEqual([{ ai: false }])
     expect(setMe).toHaveBeenCalledWith(expect.objectContaining({ profile: expect.objectContaining({ ai: false }) }))
   })

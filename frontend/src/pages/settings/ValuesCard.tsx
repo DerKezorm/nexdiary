@@ -3,13 +3,12 @@
  * pencil of a row opens a dialog to rename the value, give it other ends or a hint, move it up or down, or delete it.
  * The row itself stays quiet, and its text wraps on a phone instead of being cut off.
  */
-import { ArrowDown, ArrowUp, Pencil, Plus, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { diaryApi, type ValueDef } from '../../api/client'
-import { Dialog } from '../../components/Dialog'
-import { Button, Card, Confirm, Feedback, Input, useAction } from './ui'
+import { Button, Buttons, Card, Checkbox, Dialog, Field, IconButton, Row, Rows } from '../../vendor/nexui'
+import { Outcome, PasswordConfirm, useAction } from './kitParts'
 
 export function ValuesCard() {
   const { t } = useTranslation()
@@ -44,35 +43,29 @@ export function ValuesCard() {
 
 
   return (
-    <Card icon={SlidersHorizontal} title={t('settings.values.title')} text={t('settings.values.text')}>
-      {values && values.length === 0 && <p className="text-sm text-muted">{t('settings.values.none')}</p>}
+    <Card id="values" icon="SlidersHorizontal" title={t('settings.values.title')} subtitle={t('settings.values.text')}>
+      {values && values.length === 0 && <p className="m-0 text-sm text-muted">{t('settings.values.none')}</p>}
       {values && values.length > 0 && (
-        <ul className="space-y-2">
+        <Rows label={t('settings.values.title')} testId="values-list">
           {values.map((value) => (
-            <li key={value.id} className="flex items-center gap-3 rounded-xl border border-line bg-sheet-2/50 px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 break-words">
-                <span className="font-semibold">{value.unreadable ? t('settings.values.unreadable') : value.name}</span>
-                {!value.unreadable && <span className="block text-xs text-muted">{t('settings.values.ends', { low: value.low, high: value.high })}</span>}
-              </span>
-              <button type="button" className="shrink-0 rounded-full p-1.5 text-muted hover:bg-sheet-2 hover:text-ink" onClick={() => setEditing(value)} aria-label={t('settings.values.edit', { name: value.name })}>
-                <Pencil size={15} />
-              </button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={value.active}
-                aria-label={t('settings.values.ask', { name: value.name })}
-                onClick={() => switchValue(value)}
-                className={`relative h-7 w-12 shrink-0 rounded-full transition ${value.active ? 'bg-accent' : 'bg-line'}`}
-              >
-                <span className={`absolute top-1 h-5 w-5 rounded-full bg-sheet shadow transition-all ${value.active ? 'left-6' : 'left-1'}`} />
-              </button>
-            </li>
+            <Row
+              key={value.id}
+              name={value.unreadable ? t('settings.values.unreadable') : value.name}
+              sub={value.unreadable ? undefined : t('settings.values.ends', { low: value.low, high: value.high })}
+              action={
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Asked or not: a box to tick (plan "Einstellungen": never a switch). */}
+                  <Checkbox label={t('settings.values.ask', { name: value.name })} checked={value.active} onChange={() => switchValue(value)} testId={`value-ask-${value.id}`} />
+                  <Button kind="secondary" size="sm" icon="Pencil" onClick={() => setEditing(value)} aria-label={t('settings.values.edit', { name: value.name })}>
+                    {t('settings.values.editShort')}
+                  </Button>
+                </div>
+              }
+            />
           ))}
-        </ul>
+        </Rows>
       )}
       <form
-        className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           const clean = name.trim()
@@ -84,12 +77,20 @@ export function ValuesCard() {
           })
         }}
       >
-        <Input label={t('settings.values.own')} value={name} onChange={setName} placeholder={t('settings.values.ownPlaceholder')} maxLength={40} className="min-w-64 flex-1" />
-        <Button type="submit" disabled={!name.trim()} busy={action.busy}>
-          <Plus size={16} /> {t('settings.values.add')}
-        </Button>
+        <Field
+          label={t('settings.values.own')}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={t('settings.values.ownPlaceholder')}
+          maxLength={40}
+          action={
+            <Button kind="secondary" icon="Plus" type="submit" disabled={!name.trim()} busy={action.busy}>
+              {t('settings.values.add')}
+            </Button>
+          }
+        />
       </form>
-      <Feedback problem={action.problem} values={action.values} />
+      <Outcome problem={action.problem} values={action.values} />
       {editing && (
         <EditValue
           value={editing}
@@ -126,10 +127,11 @@ function EditValue({ value, first, last, onMove, onClose, onSaved, onDeleted }: 
   const action = useAction()
   if (deleting)
     return (
-      <Confirm
+      <PasswordConfirm
         title={t('settings.values.deleteTitle')}
         text={t('settings.values.deleteText', { name: value.name })}
         confirm={t('settings.values.delete')}
+        icon="Trash2"
         danger
         onCancel={() => setDeleting(false)}
         onConfirm={async () => {
@@ -139,39 +141,37 @@ function EditValue({ value, first, last, onMove, onClose, onSaved, onDeleted }: 
       />
     )
   return (
-    <Dialog title={t('settings.values.editTitle')} onClose={onClose}>
+    <Dialog title={t('settings.values.editTitle')} onClose={onClose} closeLabel={t('common.close')}>
       <form
-        className="space-y-3"
+        className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault()
           void action.run(async () => onSaved(await diaryApi.changeValue(value.id, form)))
         }}
       >
-        <Input label={t('settings.values.name')} value={form.name} onChange={(name) => setForm({ ...form, name })} maxLength={40} />
+        <Field label={t('settings.values.name')} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} maxLength={40} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label={t('settings.values.low')} value={form.low} onChange={(low) => setForm({ ...form, low })} maxLength={30} />
-          <Input label={t('settings.values.high')} value={form.high} onChange={(high) => setForm({ ...form, high })} maxLength={30} />
+          <Field label={t('settings.values.low')} value={form.low} onChange={(event) => setForm({ ...form, low: event.target.value })} maxLength={30} />
+          <Field label={t('settings.values.high')} value={form.high} onChange={(event) => setForm({ ...form, high: event.target.value })} maxLength={30} />
         </div>
-        <Input label={t('settings.values.hint')} value={form.hint} onChange={(hint) => setForm({ ...form, hint })} placeholder={t('settings.values.hintPlaceholder')} maxLength={80} />
+        <Field label={t('settings.values.hint')} value={form.hint} onChange={(event) => setForm({ ...form, hint: event.target.value })} placeholder={t('settings.values.hintPlaceholder')} maxLength={80} />
         <div className="flex flex-wrap gap-2">
-          <Button small disabled={first} onClick={() => onMove(-1)}>
-            <ArrowUp size={14} /> {t('settings.values.moveUp')}
-          </Button>
-          <Button small disabled={last} onClick={() => onMove(1)}>
-            <ArrowDown size={14} /> {t('settings.values.moveDown')}
-          </Button>
+          <IconButton icon="ArrowUp" disabled={first} onClick={() => onMove(-1)} aria-label={t('settings.values.moveUp')} />
+          <IconButton icon="ArrowDown" disabled={last} onClick={() => onMove(1)} aria-label={t('settings.values.moveDown')} />
         </div>
-        <Feedback problem={action.problem} values={action.values} />
+        <Outcome problem={action.problem} values={action.values} />
         <div className="flex flex-wrap justify-between gap-2 pt-1">
-          <Button danger onClick={() => setDeleting(true)}>
+          <Button kind="danger" icon="Trash2" onClick={() => setDeleting(true)}>
             {t('settings.values.delete')}
           </Button>
-          <div className="flex gap-2">
-            <Button onClick={onClose}>{t('common.cancel')}</Button>
-            <Button type="submit" primary busy={action.busy} disabled={!form.name.trim()}>
+          <Buttons>
+            <Button kind="secondary" icon="X" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button kind="primary" icon="Check" type="submit" busy={action.busy} disabled={!form.name.trim()}>
               {t('common.save')}
             </Button>
-          </div>
+          </Buttons>
         </div>
       </form>
     </Dialog>

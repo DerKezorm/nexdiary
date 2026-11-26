@@ -12,7 +12,8 @@ import { MemoryRouter } from 'react-router-dom'
 import type { Me, PushDevice } from '../../api/client'
 import '../../i18n'
 import { changeLanguage } from '../../i18n'
-import { PushServerCard, RemindersPart } from './PushCards'
+import { NotificationsArea } from './NotificationsArea'
+import { PushServerCard } from './PushCards'
 import { idle } from '../../test/wait'
 
 const setMe = vi.fn()
@@ -115,6 +116,12 @@ async function show(element: React.ReactNode): Promise<void> {
 }
 
 
+/** A box of the kit (`CheckboxRow`), found by the words of its label. */
+function checkbox(label: string): HTMLInputElement {
+  const found = [...box.querySelectorAll('label')].find((item) => item.textContent?.trim() === label)
+  return document.getElementById(found?.htmlFor ?? '') as HTMLInputElement
+}
+
 function button(text: string): HTMLButtonElement | undefined {
   return [...box.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === text || item.getAttribute('aria-label') === text)
 }
@@ -156,13 +163,13 @@ afterEach(() => {
 describe('the devices', () => {
   it('lists the own devices with since and last, and signs this browser up with the server key', async () => {
     const push = browserPush()
-    await show(<RemindersPart me={me} />)
+    await show(<NotificationsArea me={me} />)
     expect(box.textContent).toContain('Handy (nexdiary vom Startbildschirm)')
     expect(box.textContent).toContain('seit 2. Oktober · zuletzt 6. Oktober')
-    const here = box.querySelector('[data-testid="push-here"]')!
+    const here = box.querySelector('[data-testid="notify-browser"]')!
     expect(here.textContent).toContain('Noch nicht angemeldet.')
     expect(here.textContent).toContain('Push braucht eine Adresse mit https (oder localhost).')
-    await click(button('Auf diesem Gerät einschalten'))
+    await click(button('Mitteilungen einschalten'))
     expect(push.register).toHaveBeenCalledWith('/sw.js', { scope: '/' })
     const key = new Uint8Array(push.subscribe.mock.calls[0][0].applicationServerKey)
     expect(key.length).toBe(65)
@@ -170,28 +177,29 @@ describe('the devices', () => {
     const sent = calls.find((call) => call.url === '/api/push/devices' && call.method === 'POST')!
     expect(sent.body).toEqual({ endpoint: ENDPOINT, p256dh: 'BPublicKeyOfTheBrowser', auth: 'AuthSecretOfIt', installed: false })
     expect(box.textContent).toContain('Dieses Gerät bekommt jetzt Erinnerungen.')
-    expect(box.textContent).toContain('dieses Gerät')
-    expect(box.querySelector('[data-testid="push-here"]')).toBeNull()
+    expect(box.querySelector('[data-testid="notify-browsers"]')!.textContent).toContain('Dieser Browser')
+    // This browser is signed up: the kit says so, and offers to turn it off.
+    expect(box.querySelector('[data-testid="notify-browser-off"]')).toBeTruthy()
   })
 
   it('says what stands in the way and offers no button that cannot work', async () => {
     browserPush({ permission: 'denied' })
-    await show(<RemindersPart me={me} />)
+    await show(<NotificationsArea me={me} />)
     expect(box.textContent).toContain('Der Browser hat Benachrichtigungen für nexdiary gesperrt.')
-    expect(button('Auf diesem Gerät einschalten')!.disabled).toBe(true)
+    expect(button('Mitteilungen einschalten')!.disabled).toBe(true)
     act(() => root.unmount())
     box.remove()
     browserPush()
     Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true })
-    await show(<RemindersPart me={me} />)
+    await show(<NotificationsArea me={me} />)
     expect(box.textContent).toContain('Diese Adresse hat kein https')
-    expect(button('Auf diesem Gerät einschalten')!.disabled).toBe(true)
+    expect(button('Mitteilungen einschalten')!.disabled).toBe(true)
   })
 
   it('tells when the person refuses the permission and sends nothing', async () => {
     browserPush({ answer: 'denied' })
-    await show(<RemindersPart me={me} />)
-    await click(button('Auf diesem Gerät einschalten'))
+    await show(<NotificationsArea me={me} />)
+    await click(button('Mitteilungen einschalten'))
     expect(box.textContent).toContain('Benachrichtigungen sind nicht erlaubt.')
     expect(calls.some((call) => call.url === '/api/push/devices' && call.method === 'POST')).toBe(false)
   })
@@ -200,16 +208,17 @@ describe('the devices', () => {
     const push = browserPush({ permission: 'granted', subscribed: true })
     devices = [PHONE, { id: 'b'.repeat(32), name: 'Firefox unter Windows', phone: false, since: '2026-10-07T18:00:00+00:00', last: null }]
     lookupId = 'b'.repeat(32)
-    await show(<RemindersPart me={me} />)
+    await show(<NotificationsArea me={me} />)
     expect(calls.find((call) => call.url === '/api/push/devices/lookup')!.body).toEqual({ endpoint: ENDPOINT })
-    expect(box.textContent).toContain('dieses Gerät')
-    expect(box.querySelector('[data-testid="push-here"]')).toBeNull()
-    await click([...box.querySelectorAll<HTMLButtonElement>('button[aria-label="Gerät umbenennen"]')][0])
-    await type(box.querySelector<HTMLInputElement>('input')!, 'Mein Handy')
+    expect(box.querySelector('[data-testid="notify-browsers"]')!.textContent).toContain('Dieser Browser')
+    // This browser is signed up: the kit says so, and offers to turn it off.
+    expect(box.querySelector('[data-testid="notify-browser-off"]')).toBeTruthy()
+    await click(box.querySelector<HTMLButtonElement>(`[data-testid="push-rename-${PHONE.id}"]`)!)
+    await type(box.querySelector<HTMLInputElement>('form input')!, 'Mein Handy')
     await click(button('Speichern'))
     expect(calls.find((call) => call.method === 'PUT' && call.url.startsWith('/api/push/devices/'))!.body).toEqual({ name: 'Mein Handy' })
     expect(box.textContent).toContain('Mein Handy')
-    await click([...box.querySelectorAll<HTMLButtonElement>('button[aria-label="Gerät abmelden"]')][1])
+    await click(box.querySelector<HTMLButtonElement>(`[data-testid="notify-remove-${'b'.repeat(32)}"]`)!)
     expect(calls.some((call) => call.method === 'DELETE' && call.url.endsWith('b'.repeat(32)))).toBe(true)
     expect(push.subscription.unsubscribe).toHaveBeenCalled()
     expect(box.textContent).toContain('Firefox unter Windows ist abgemeldet.')
@@ -217,11 +226,11 @@ describe('the devices', () => {
 
   it('says what the probe reached', async () => {
     browserPush()
-    await show(<RemindersPart me={me} />)
-    await click(button('Probe senden'))
+    await show(<NotificationsArea me={me} />)
+    await click(button('Probemeldung schicken'))
     expect(box.textContent).toContain('Probe verschickt.')
     probe = { sent: 1, gone: 1, failed: 1 }
-    await click(button('Probe senden'))
+    await click(button('Probemeldung schicken'))
     expect(box.textContent).toContain('Probe an 1 von 3 Geräten verschickt.')
   })
 })
@@ -229,7 +238,7 @@ describe('the devices', () => {
 describe('when to remind', () => {
   it('saves only what changed and shows how the reminder looks', async () => {
     browserPush()
-    await show(<RemindersPart me={me} />)
+    await show(<NotificationsArea me={me} />)
     const preview = () => box.querySelector('[data-testid="reminder-preview"]')!.textContent
     expect(preview()).toContain('Wie war dein Tag? Heute gefragt: Was hat dich glücklich gemacht?')
     expect(preview()).toContain('20:30')
@@ -239,7 +248,7 @@ describe('when to remind', () => {
     expect(box.textContent).not.toContain('Nicht erinnern, wenn ich heute schon geschrieben habe')
     await type(box.querySelector<HTMLInputElement>('input[type="number"]')!, '1')
     expect(preview()).toContain('Seit gestern nichts geschrieben.')
-    await click(box.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="Mit einer Frage des Tages"]')!)
+    await click(checkbox('Mit einer Frage des Tages'))
     expect(calls.filter((call) => call.url === '/api/me/reminder').map((call) => call.body).at(-1)).toEqual({ with_prompt: false })
     expect(preview()).not.toContain('Heute gefragt')
     await click(button('Nie'))
@@ -248,16 +257,16 @@ describe('when to remind', () => {
 })
 
 describe('the weekly goal in danger', () => {
-  const goalSwitch = () => box.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="Erinnern, wenn mein Wochenziel in Gefahr ist"]')!
+  const goalSwitch = () => checkbox('Erinnern, wenn mein Wochenziel in Gefahr ist')
 
   it('is off from the start and saves the one choice it changes', async () => {
     browserPush()
-    await show(<RemindersPart me={me} />)
-    expect(goalSwitch().getAttribute('aria-checked')).toBe('false')
+    await show(<NotificationsArea me={me} />)
+    expect(goalSwitch().checked).toBe(false)
     expect(box.querySelector('[data-testid="reminder-preview-goal"]')).toBeNull()
     await click(goalSwitch())
     expect(calls.filter((call) => call.url === '/api/me/reminder').map((call) => call.body)).toEqual([{ goal_risk: true }])
-    expect(goalSwitch().getAttribute('aria-checked')).toBe('true')
+    expect(goalSwitch().checked).toBe(true)
     expect(box.querySelector('[data-testid="reminder-preview-goal"]')!.textContent).toContain('Noch 2 Einträge für dein Wochenziel. Heute gefragt: Was hat dich glücklich gemacht?')
     // The other reminder keeps its own preview beside it.
     expect(box.querySelector('[data-testid="reminder-preview"]')!.textContent).toContain('Wie war dein Tag?')
@@ -266,7 +275,7 @@ describe('the weekly goal in danger', () => {
   it('stands alone when the other reminder is never: the time stays, the other preview goes', async () => {
     browserPush()
     reminder = { ...reminder, mode: 'never', goal_risk: true }
-    await show(<RemindersPart me={{ ...me, profile: { ...me.profile, reminder: { mode: 'never', time: '18:00', days: 2, skip_if_written: true, with_prompt: false, goal_risk: true } } }} />)
+    await show(<NotificationsArea me={{ ...me, profile: { ...me.profile, reminder: { mode: 'never', time: '18:00', days: 2, skip_if_written: true, with_prompt: false, goal_risk: true } } }} />)
     expect(box.querySelector('[data-testid="reminder-preview"]')).toBeNull()
     const preview = box.querySelector('[data-testid="reminder-preview-goal"]')!
     expect(preview.textContent).toContain('Noch 2 Einträge für dein Wochenziel.')
@@ -278,8 +287,8 @@ describe('the weekly goal in danger', () => {
   it('says it in English, with the hint and the example', async () => {
     browserPush()
     await changeLanguage('en', false)
-    await show(<RemindersPart me={me} />)
-    const toggle = box.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="Remind me when my weekly goal is in danger"]')!
+    await show(<NotificationsArea me={me} />)
+    const toggle = checkbox('Remind me when my weekly goal is in danger')
     expect(toggle).toBeTruthy()
     expect(box.textContent).toContain('For example: goal 3, 2 still open, Friday.')
     await click(toggle)
@@ -297,14 +306,14 @@ describe("the operator's card", () => {
     await type(contact, 'mailto:diary@example.com')
     await click(button('Speichern'))
     expect(calls.find((call) => call.method === 'PUT')!.body).toEqual({ contact: 'mailto:diary@example.com' })
-    await type(box.querySelector('textarea')!, 'push.example.com\n\n  other.example.com ')
+    await type(box.querySelectorAll<HTMLInputElement>('input')[1]!, 'push.example.com,  other.example.com ')
     await click([...box.querySelectorAll<HTMLButtonElement>('button[type="submit"]')].at(-1))
     expect(calls.filter((call) => call.method === 'PUT').at(-1)!.body).toEqual({ hosts: ['push.example.com', 'other.example.com'] })
     await click(button('Neu erzeugen'))
     expect(calls.some((call) => call.url === '/api/settings/push/renew')).toBe(false)
     const dialog = document.querySelector('[role="dialog"]')!
     await type(dialog.querySelector<HTMLInputElement>('input[type="password"]')!, 'the own password')
-    await act(async () => dialog.querySelector('form')!.requestSubmit())
+    await act(async () => [...dialog.querySelectorAll<HTMLButtonElement>('button[data-kind="danger"]')].at(-1)!.click())
     await idle()
     expect(calls.find((call) => call.url === '/api/settings/push/renew')!.body).toEqual({ current_password: 'the own password' })
     expect(box.textContent).toContain('Neues Schlüsselpaar erzeugt. Alle Geräte sind abgemeldet.')

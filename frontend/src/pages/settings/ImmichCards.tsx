@@ -6,12 +6,13 @@
  * The operator's own card (Settings, Immich) holds the bolt: Immich off from the start, and the hosts it may
  * be reached on, one per line. It says how many people connected, never whose Immich it is.
  */
-import { Check, Image } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { Image } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { immichApi, type ImmichSettings, type ImmichState } from '../../api/client'
-import { Button, Card, Feedback, Input, Toggle, useAction } from './ui'
+import { Badge, Button, Buttons, Card, CheckboxRow, Field } from '../../vendor/nexui'
+import { Outcome, useAction } from './kitParts'
 
 export function ImmichCard() {
   const { t } = useTranslation()
@@ -39,7 +40,7 @@ export function ImmichCard() {
   if (!state.allowed)
     return (
       <Card id="immich" icon={Image} title={t('settings.immich.title')}>
-        <p className="text-sm text-ink-2">{state.account_blocked ? t('settings.immich.accountClosed') : t('settings.immich.closed')}</p>
+        <p className="m-0 text-sm text-[var(--nexui-text-muted)]">{state.account_blocked ? t('settings.immich.accountClosed') : t('settings.immich.closed')}</p>
       </Card>
     )
 
@@ -76,10 +77,12 @@ export function ImmichCard() {
   }
 
   return (
-    <Card id="immich" icon={Image} title={t('settings.immich.title')} text={t('settings.immich.text')}>
+    <Card id="immich" icon={Image} title={t('settings.immich.title')} subtitle={t('settings.immich.text')}>
       {state.connected && (
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent">
-          <Check size={14} aria-hidden /> {state.email ? t('settings.immich.connectedAs', { email: state.email }) : t('settings.immich.connected')}
+        <div>
+          <Badge tone="on" testId="immich-connected">
+            {state.email ? t('settings.immich.connectedAs', { email: state.email }) : t('settings.immich.connected')}
+          </Badge>
         </div>
       )}
       <form
@@ -89,48 +92,47 @@ export function ImmichCard() {
           saveAndCheck()
         }}
       >
-        <Input label={t('settings.immich.url')} value={url} onChange={setUrl} placeholder="https://photos.example.com" maxLength={255} />
-        <Input
+        <Field label={t('settings.immich.url')} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://photos.example.com" maxLength={255} />
+        <Field
           label={t('settings.immich.key')}
           type="password"
           autoComplete="new-password"
           value={key}
-          onChange={setKey}
+          onChange={(event) => setKey(event.target.value)}
           maxLength={200}
           placeholder={state.key_set ? t('settings.immich.keyKept') : ''}
-          hint={t('settings.immich.keyHint')}
+          hints={[t('settings.immich.keyHint')]}
         />
         <div className="sm:col-span-2">
-          <Toggle label={t('settings.immich.suggest')} hint={t('settings.immich.suggestHint')} checked={suggest} onChange={switchSuggest} />
+          <CheckboxRow label={t('settings.immich.suggest')} hint={t('settings.immich.suggestHint')} checked={suggest} onChange={switchSuggest} testId="immich-suggest" />
         </div>
-        <div className="flex gap-2 sm:col-span-2">
-          <Button primary type="submit" busy={action.busy} disabled={!url.trim() || (!key.trim() && !state.key_set)}>
-            {t('settings.immich.save')}
-          </Button>
-          {state.connected && (
-            <Button danger onClick={disconnect} disabled={action.busy}>
-              {t('settings.immich.disconnect')}
+        <div className="sm:col-span-2">
+          <Buttons>
+            <Button kind="primary" icon="Check" type="submit" busy={action.busy} disabled={!url.trim() || (!key.trim() && !state.key_set)}>
+              {t('settings.immich.save')}
             </Button>
-          )}
+            {state.connected && (
+              <Button kind="danger" icon="Unplug" onClick={disconnect} disabled={action.busy}>
+                {t('settings.immich.disconnect')}
+              </Button>
+            )}
+          </Buttons>
         </div>
       </form>
-      <Feedback problem={action.problem} values={action.values} done={probed ?? action.done} />
+      <Outcome problem={action.problem} values={action.values} done={probed ?? action.done} />
     </Card>
   )
 }
-
-const AREA = 'mt-1 block min-h-28 w-full rounded-xl border border-line bg-sheet px-3.5 py-2.5 font-mono text-[0.9rem] text-ink outline-none placeholder:text-muted/70 focus:border-accent'
 
 export function ImmichServerCard() {
   const { t } = useTranslation()
   const [stored, setStored] = useState<ImmichSettings | null>(null)
   const [hosts, setHosts] = useState('')
   const action = useAction()
-  const hintId = useId()
 
   const take = (found: ImmichSettings) => {
     setStored(found)
-    setHosts(found.hosts.join('\n'))
+    setHosts(found.hosts.join(', '))
   }
   useEffect(() => {
     let alive = true
@@ -141,51 +143,41 @@ export function ImmichServerCard() {
   }, [])
   if (!stored) return null
 
-  const lines = () => hosts.split('\n').map((line) => line.trim()).filter(Boolean)
+  const lines = () => hosts.split(/[\s,]+/).map((line) => line.trim()).filter(Boolean)
 
   return (
-    <Card id="immich-server" icon={Image} title={t('server.immich.title')} text={t('server.immich.text')}>
-      <Toggle
+    <Card id="immich-server" icon={Image} title={t('server.immich.title')} subtitle={t('server.immich.text')}>
+      <CheckboxRow
         label={t('server.immich.allowed')}
         hint={t('server.immich.allowedHint')}
         checked={stored.allowed}
+        testId="immich-allowed"
         onChange={(allowed) => void action.run(async () => take(await immichApi.saveSettings({ allowed })), t('server.immich.saved'))}
       />
       <form
-        className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault()
           void action.run(async () => take(await immichApi.saveSettings({ hosts: lines() })), t('server.immich.saved'))
         }}
       >
-        <div className="text-sm">
-          <label className="block">
-            <span className="font-semibold">{t('server.immich.hosts')}</span>
-            <textarea
-              value={hosts}
-              onChange={(event) => setHosts(event.target.value)}
-              rows={4}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoComplete="off"
-              maxLength={13000}
-              placeholder="photos.example.com"
-              aria-describedby={hintId}
-              className={AREA}
-            />
-          </label>
-          <span id={hintId} className="mt-1 block text-xs text-muted">
-            {t('server.immich.hostsHint')}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button primary type="submit" busy={action.busy}>
-            {t('server.immich.save')}
-          </Button>
-          <span className="text-sm text-muted">{t('server.immich.connected', { count: stored.connected })}</span>
-        </div>
+        <Field
+          label={t('server.immich.hosts')}
+          value={hosts}
+          onChange={(event) => setHosts(event.target.value)}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          maxLength={13000}
+          placeholder="photos.example.com"
+          hints={[t('server.immich.hostsHint'), t('server.immich.connected', { count: stored.connected })]}
+          action={
+            <Button kind="secondary" icon="Check" type="submit" busy={action.busy}>
+              {t('server.immich.save')}
+            </Button>
+          }
+        />
       </form>
-      <Feedback problem={action.problem} values={action.values} done={action.done} />
+      <Outcome problem={action.problem} values={action.values} done={action.done} />
     </Card>
   )
 }

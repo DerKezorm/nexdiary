@@ -1,4 +1,17 @@
 {
+  "pwa": {
+    "install": {
+      "title": "Install on this device",
+      "text": "nexdiary as an app on the home screen or in the Dock, with the shortcut “Note” and sharing to nexdiary.",
+      "button": "Install",
+      "installed": "nexdiary already runs here as an installed app.",
+      "asked": "The browser asked. If you declined, it offers it again later.",
+      "ios": "In Safari, tap Share, then “Add to Home Screen”.",
+      "safari": "In Safari, choose File › “Add to Dock”.",
+      "firefox": "Firefox cannot install web apps. Use another browser or Safari for it.",
+      "other": "In the browser’s menu, choose “Install app” or “Add to Home screen”."
+    }
+  },
   "lock": {
     "action": "Lock for good",
     "badge": "Locked for good",
@@ -405,6 +418,7 @@
       }
     },
     "values": {
+      "editShort": "Edit",
       "title": "My values",
       "text": "What you want to rate from 1 to 10 every day. Only you see them, unless you share them with a day.",
       "ends": "1 = {{low}}, 10 = {{high}}",
@@ -764,6 +778,7 @@
       "byOperator": "Set by the operator:"
     },
     "push": {
+      "phone": "phone",
       "title": "Notifications on your devices",
       "text": "Reminders come as a push straight to the phone or into the browser, even while nexdiary is closed. You sign up each device on its own.",
       "since": "since {{date}}",
@@ -885,6 +900,11 @@
     "setUpSecondFactor": "Set it up now"
   },
   "server": {
+    "mailHintPost": "The mail server nexdiary sends invitations, links for a new password and for confirming an address, the notice of a new sign-in and notes about the accounts through.",
+    "storageLimitText": "What the account may keep in photos, pages, notes, drafts and attachments. At the limit nexdiary takes nothing new; shortening always works.",
+    "features": "Features for all accounts",
+    "limitsHint": "Storage per account is set under “Accounts”.",
+    "limits": "Limits",
     "aiAllowed": "AI allowed",
     "immichAllowed": "Immich allowed",
     "permissionsHint": "Single accounts can be left out of the AI or Immich.",
@@ -934,6 +954,7 @@
     "storageHint": "How much each person may use for photos and drafts. 0 means no limit.",
     "storageGb": "GB per person",
     "ai": {
+      "which": "Service",
       "title": "AI to write the day up",
       "text": "Applies to everyone in the family. The AI runs only when someone presses \"Write it up with AI\", and everyone can switch it off for themselves in their account.",
       "none": "No AI",

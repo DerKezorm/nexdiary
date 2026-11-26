@@ -11,9 +11,10 @@ import { MemoryRouter } from 'react-router-dom'
 
 import type { Me } from '../api/client'
 import '../i18n'
-import { changeLanguage } from '../i18n'
+import i18n, { changeLanguage } from '../i18n'
 import { LoginPage } from './AuthPages'
-import { EncryptionCard, ReadinessCard } from './settings/ReadinessCards'
+import { ReadinessCard } from '../vendor/nexkonten/SignInPage'
+import { EncryptionCard } from './settings/ReadinessCards'
 import { AccountNotices, SecurityCard } from './settings/SecurityCards'
 import { field } from '../test/fields'
 import { eventually, idle } from '../test/wait'
@@ -232,7 +233,7 @@ describe('the own account, Security', () => {
   it("shows the module's parts in its order, the second factor on, and the providers after them", async () => {
     passkeysInTheBrowser(true)
     answers['GET /api/oidc/me'] = [{ slug: 'authentik', label: 'authentik', linked: false }]
-    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={me} />, '/settings/security')
     const headings = [...box.querySelectorAll('h3')].map((heading) => heading.textContent)
     expect(headings).toEqual(['Passwort', 'Zweiter Faktor', 'Wiederherstellungscodes', 'Passkeys', 'Angemeldete Geräte', 'Anmeldeanbieter'])
     expect(part('second-factor-state')!.textContent).toBe('An')
@@ -241,7 +242,7 @@ describe('the own account, Security', () => {
 
   it('says when the password was changed last, and changes it with the new one twice', async () => {
     answers['PUT /api/auth/password'] = 204
-    await show(<SecurityCard me={{ ...me, password_changed_at: new Date(NOW).toISOString() }} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={{ ...me, password_changed_at: new Date(NOW).toISOString() }} />, '/settings/security')
     expect(part('password-row')!.textContent).toContain(`Zuletzt geändert am ${new Date(NOW).toLocaleDateString('de')}`)
     await click(button('Passwort ändern', box))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
@@ -265,7 +266,7 @@ describe('the own account, Security', () => {
     answers[`DELETE /api/auth/sessions/${'b'.repeat(32)}`] = 204
     answers['POST /api/auth/logout-all'] = 204
     answers['PUT /api/me/new-sign-in-mail'] = { ...me, profile: { ...me.profile, notify_login: false } }
-    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={me} />, '/settings/security')
     const rows = [...part('sessions')!.querySelectorAll('li')]
     expect(rows[0].textContent).toContain('Dieser Browser')
     expect(rows[1].textContent).toContain('eigenes Netz 192.168.1.0/24 · zuletzt vor 2 Stunden')
@@ -286,7 +287,7 @@ describe('the own account, Security', () => {
     const id = 'c'.repeat(32)
     answers['GET /api/auth/passkeys'] = [{ uid: id, id, name: 'Windows Hello', created_at: new Date(NOW).toISOString(), last_used_at: null, credential: 'abcdefgh' }]
     answers[`POST /api/auth/passkeys/${id}/remove`] = me
-    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={me} />, '/settings/security')
     expect(part('passkeys')!.textContent).toContain('angelegt heute · zuletzt noch nie')
     await click(button('Passkey Windows Hello entfernen', box))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
@@ -301,16 +302,16 @@ describe('the own account, Security', () => {
     it('tells the operator where to enter the public address, with a link there, when the server has none', async () => {
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={me} />, '/settings/security')
       expect(hint()!.textContent).toBe('Trag zuerst die öffentliche Adresse ein (Einstellungen → Anmeldung).')
-      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/einstellungen/anmeldung')
+      expect(hint()!.querySelector('a')!.getAttribute('href')).toBe('/settings/sign-in')
       expect(button('Passkey hinzufügen', box)).toBeUndefined()
     })
 
     it('tells a member that the operator has to enter it, and links nowhere', async () => {
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/settings/security')
       expect(hint()!.textContent).toBe('Dein Betreiber muss erst die öffentliche Adresse eintragen.')
       expect(hint()!.querySelector('a')).toBeNull()
     })
@@ -319,53 +320,53 @@ describe('the own account, Security', () => {
       await changeLanguage('en', false)
       passkeysInTheBrowser(true)
       answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={me} />, '/settings/security')
       expect(hint()!.textContent).toBe('Enter the public address first (Settings → Sign-in).')
       act(() => root.unmount())
       box.remove()
-      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={{ ...me, role: 'member' }} />, '/settings/security')
       expect(hint()!.textContent).toBe('Your operator has to enter the public address first.')
     })
 
     it('keeps the old sentence for a secure page in a browser without passkeys', async () => {
       Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
       vi.stubGlobal('PublicKeyCredential', undefined)
-      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={me} />, '/settings/security')
       expect(hint()!.textContent).toBe('Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.')
     })
 
     it('shows no passkeys at all without https or where the operator does not allow them, unless the account has some', async () => {
       passkeysInTheBrowser(false)
-      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={me} />, '/settings/security')
       expect(part('passkeys')).toBeNull()
       act(() => root.unmount())
       box.remove()
       passkeysInTheBrowser(true)
-      await show(<SecurityCard me={{ ...me, passkeys_allowed: false }} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={{ ...me, passkeys_allowed: false }} />, '/settings/security')
       expect(part('passkeys')).toBeNull()
       act(() => root.unmount())
       box.remove()
       answers['GET /api/auth/passkeys'] = [{ uid: 'd'.repeat(32), id: 'd'.repeat(32), name: 'iPhone', created_at: new Date(NOW).toISOString(), last_used_at: null, credential: 'abcdefgh' }]
-      await show(<SecurityCard me={{ ...me, passkeys_allowed: false }} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={{ ...me, passkeys_allowed: false }} />, '/settings/security')
       expect(part('passkeys')!.textContent).toContain('iPhone')
       expect(button('Passkey hinzufügen', box)).toBeUndefined()
     })
 
     it('says nothing when passkeys can be made', async () => {
       passkeysInTheBrowser(true)
-      await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+      await show(<SecurityCard me={me} />, '/settings/security')
       expect(hint()).toBeNull()
       expect(button('Passkey hinzufügen', box)).toBeTruthy()
     })
   })
 
   it('cannot remove the last factor where the operator requires one', async () => {
-    await show(<SecurityCard me={me} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={me} />, '/settings/security')
     expect(box.textContent).toContain('Ausschalten geht nicht: Der Betreiber verlangt ihn für alle.')
     expect(button('Authenticator-App entfernen', box)).toBeUndefined()
     act(() => root.unmount())
     box.remove()
-    await show(<SecurityCard me={{ ...me, passkeys: 1 }} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={{ ...me, passkeys: 1 }} />, '/settings/security')
     expect(button('Authenticator-App entfernen', box)).toBeTruthy()
   })
 
@@ -373,7 +374,7 @@ describe('the own account, Security', () => {
     // Made at run time: a seed written out would look like a real one.
     const waiting = Array.from({ length: 16 }, (_, index) => String.fromCharCode(65 + index)).join('')
     answers['GET /api/auth/totp/setup'] = { secret: waiting, uri: 'otpauth://totp/x', qr_svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }
-    await show(<SecurityCard me={{ ...me, totp: false, two_factor: false, factor_state: 'none', second_factor_required: false }} />, '/einstellungen/sicherheit')
+    await show(<SecurityCard me={{ ...me, totp: false, two_factor: false, factor_state: 'none', second_factor_required: false }} />, '/settings/security')
     expect(part('second-factor-state')!.textContent).toBe('Aus')
     expect(part('totp-secret')!.textContent).toBe('ABCD EFGH IJKL MNOP')
   })
@@ -384,7 +385,7 @@ describe('the notices above the account pages', () => {
     answers['GET /api/auth/access'] = { origin: 'operator', access: [{ id: '1', kind: 'api_key', label: 'Kurzbefehle', last_used_at: null }] }
     answers['POST /api/auth/access/disconnect'] = { disconnected: 1 }
     answers['POST /api/me/password-reset-notice/seen'] = { ...me, password_reset_notice: false }
-    await show(<AccountNotices me={{ ...me, second_factor_off: true, password_reset_notice: true, new_password_origin: 'operator' }} />, '/einstellungen/profil')
+    await show(<AccountNotices me={{ ...me, second_factor_off: true, password_reset_notice: true, new_password_origin: 'operator' }} />, '/settings/profile')
     expect(part('second-factor-off')!.textContent).toContain('Zweiter Faktor ist abgeschaltet')
     expect(part('second-factor-off')!.textContent).toContain('NEXDIARY_SECOND_FACTOR_OFF')
     expect(part('reset-by-operator')!.textContent).toContain('Der Betreiber hat dir einen Link für ein neues Passwort erstellt.')
@@ -397,22 +398,32 @@ describe('the notices above the account pages', () => {
 })
 
 describe("the operator's checks", () => {
-  it('shows each point with its state and counts the open ones', async () => {
-    answers['GET /api/settings/readiness'] = {
-      open: 2,
+  it('shows each point with its state, closed, counts the open ones, and has nexdiary\'s own points in their places', async () => {
+    const readiness = {
+      state: 'bad', open: 3,
       points: [
-        { key: 'https', state: 'ok', values: { address: 'https://diary.example.com' } },
-        { key: 'two_factor', state: 'bad', values: {} },
-        { key: 'proxy', state: 'warn', values: { proxy: '172.18.0.2' } },
+        { key: 'address', state: 'ok', title: 'account.ready.address.title', text: 'account.ready.address.ok', values: { address: 'https://diary.example.com', app: 'nexdiary' } },
+        { key: 'factorForAll', state: 'bad', title: 'account.ready.factorForAll.title', text: 'account.ready.factorForAll.bad', values: {} },
+        { key: 'encryption', state: 'ok', title: 'ready.encryption.title', text: 'ready.encryption.ok', values: {} },
+        { key: 'proxy', state: 'warn', title: 'account.ready.proxy.title', text: 'account.ready.proxy.warn', values: { proxy: '172.18.0.2', variable: 'NEXDIARY_TRUSTED_PROXIES', app: 'nexdiary' } },
+        { key: 'master_key_saved', state: 'warn', title: 'ready.master_key_saved.title', text: 'ready.master_key_saved.warn', values: {} },
       ],
     }
-    await show(<ReadinessCard />, '/einstellungen')
-    expect(box.querySelector('[data-testid="ready-summary"]')!.textContent).toBe('2 Punkte offen')
-    const states = [...box.querySelectorAll('li')].map((item) => item.getAttribute('data-state'))
-    expect(states).toEqual(['ok', 'bad', 'warn'])
+    await show(<ReadinessCard t={(key, values) => i18n.t(key, values)} readiness={readiness as never} />, '/settings/sign-in')
+    expect(box.querySelector('[data-testid="ready-summary"]')!.textContent).toBe('3 Punkte offen')
+    const states = [...box.querySelectorAll('[data-state]')].map((item) => item.getAttribute('data-state'))
+    expect(states).toEqual(['ok', 'bad', 'ok', 'warn', 'warn'])
+    // The card's symbol in the colour of the worst point.
+    expect(box.querySelector('[data-ready]')!.getAttribute('data-ready')).toBe('bad')
+    expect(box.textContent).toContain('Einträge verschlüsselt')
+    expect(box.textContent).toContain('Hauptschlüssel gesichert')
+    // Closed, a point says its title; opened, what it means.
+    expect(box.textContent).not.toContain('Aus: Ein erratenes oder gestohlenes Passwort reicht')
+    for (const toggle of box.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')) await act(async () => toggle.click())
     expect(box.textContent).toContain('https://diary.example.com')
     expect(box.textContent).toContain('Aus: Ein erratenes oder gestohlenes Passwort reicht')
-    expect(box.textContent).toContain('Setze NEXDIARY_TRUSTED_PROXIES auf seine Adresse.')
+    expect(box.textContent).toContain('NEXDIARY_TRUSTED_PROXIES')
+    expect(box.textContent).toContain('Noch nie gesichert.')
   })
 
   it('saves the master key with the password and the code', async () => {

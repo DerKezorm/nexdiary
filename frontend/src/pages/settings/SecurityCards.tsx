@@ -520,7 +520,7 @@ function PasskeysBox({ me, onCodes }: { me: Me; onCodes: (codes: string[]) => vo
     why = !inBrowser ? (
       t('me.passkeys.unavailable')
     ) : me.role === 'operator' ? (
-      <Trans i18nKey="me.passkeys.noAddressOperator" components={{ settings: <Link to="/einstellungen/anmeldung" className="font-semibold text-[var(--nexui-accent-text)] underline-offset-2 hover:underline" /> }} />
+      <Trans i18nKey="me.passkeys.noAddressOperator" components={{ settings: <Link to="/settings/sign-in" className="font-semibold text-[var(--nexui-accent-text)] underline-offset-2 hover:underline" /> }} />
     ) : (
       t('me.passkeys.noAddressMember')
     )
