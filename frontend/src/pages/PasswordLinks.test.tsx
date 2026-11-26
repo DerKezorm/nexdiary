@@ -173,7 +173,7 @@ describe('the page of the link', () => {
     await show(<ResetPage />, at, '/reset/:token')
     expect(box.querySelector('h1')!.textContent).toBe('Neues Passwort setzen')
     expect(box.textContent).toContain('Wähle ein neues Passwort für Anna.')
-    await type(field('Passwort', box), 'a long enough password')
+    await type(field('Neues Passwort', box), 'a long enough password')
     await type(field('Passwort wiederholen', box), 'another long password')
     await submit(box.querySelector('form'))
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
@@ -198,7 +198,7 @@ describe('the page of the link', () => {
     answers[`GET /api/reset/${'a'.repeat(30)}`] = { name: 'anna', display_name: '', min_password: 12 }
     answers[`POST /api/reset/${'a'.repeat(30)}`] = { refused: 'reset_invalid' }
     await show(<ResetPage />, at, '/reset/:token')
-    await type(field('Passwort', box), 'a long enough password')
+    await type(field('Neues Passwort', box), 'a long enough password')
     await type(field('Passwort wiederholen', box), 'a long enough password')
     await submit(box.querySelector('form'))
     expect(box.querySelector('h1')!.textContent).toBe('Link nicht gültig')

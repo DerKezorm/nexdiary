@@ -24,7 +24,7 @@ import { go } from '../../lib/providers'
 import { createPasskey, passkeysAvailable } from '../../lib/webauthn'
 import { useAuth } from '../../state/auth'
 import { PasskeyAddition } from '../../vendor/nexkonten/AccountCards'
-import { accessKindText, confirmLine, FIELDS, PAGES, PASSWORD_MIN, passwordChanged, SECOND_FACTOR_STATE } from '../../vendor/nexkonten/konten'
+import { accessKindText, confirmLine, fieldLabel, PAGES, PASSWORD_MIN, passwordChanged, SECOND_FACTOR_STATE } from '../../vendor/nexkonten/konten'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
 
@@ -256,7 +256,7 @@ function PasswordBox({ me, onDone }: { me: Me; onDone: (text: string) => void })
           }}
         >
           <Field label={t('account.currentPassword')} value={current} onChange={(event) => setCurrent(event.target.value)} type="password" autoComplete="current-password" />
-          <Field label={t(FIELDS.newPassword.label)} value={next} onChange={(event) => setNext(event.target.value)} type="password" autoComplete="new-password" hints={[t('account.passwordRules', { minimum: min })]} />
+          <Field label={t(fieldLabel('change', 'newPassword'))} value={next} onChange={(event) => setNext(event.target.value)} type="password" autoComplete="new-password" hints={[t('account.passwordRules', { minimum: min })]} />
           <PasswordConfirmField value={again.confirm} onChange={again.setConfirm} mismatch={again.mismatch} />
         </ConfirmDialog>
       )}

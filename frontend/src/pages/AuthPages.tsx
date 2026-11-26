@@ -33,6 +33,7 @@ import {
   DISPLAY_NAME_MAX,
   EMAIL_MAX,
   FIELDS,
+  fieldLabel,
   followUsername,
   normalizeUsername,
   PASSWORD_MIN,
@@ -760,7 +761,7 @@ export function ResetPage() {
         }}
       >
         <Problem problem={problem} />
-        <AuthField label={t(FIELDS.newPassword.label)} value={password} onChange={setPassword} type="password" autoComplete="new-password" autoFocus hint={hintOf('reset', 'newPassword', min)} />
+        <AuthField label={t(fieldLabel('reset', 'newPassword'))} value={password} onChange={setPassword} type="password" autoComplete="new-password" autoFocus hint={hintOf('reset', 'newPassword', min)} />
         <PasswordConfirmField value={again.confirm} onChange={again.setConfirm} mismatch={again.mismatch} />
         <Primary name="resetSubmit" busy={busy}>
           {t('auth.reset.submit')}

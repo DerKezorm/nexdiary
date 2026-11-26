@@ -247,7 +247,10 @@ describe('the own account, Security', () => {
     await click(button('Passwort ändern', box))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     await type(field('Aktuelles Passwort', dialog), 'the old password')
-    await type(field('Passwort', dialog), 'a long enough password')
+    // konten 1.1.2: "Neues Passwort" beside "Aktuelles Passwort" and "Passwort wiederholen".
+    expect([...dialog.querySelectorAll('label')].map((label) => label.textContent?.trim())).toEqual(
+      expect.arrayContaining(['Aktuelles Passwort', 'Neues Passwort', 'Passwort wiederholen']))
+    await type(field('Neues Passwort', dialog), 'a long enough password')
     await type(field('Passwort wiederholen', dialog), 'another long password')
     await submit(dialog.querySelector('form'))
     expect(calls.some((call) => call.url === '/api/auth/password')).toBe(false)
