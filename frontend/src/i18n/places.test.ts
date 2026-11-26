@@ -6,6 +6,8 @@
  */
 import german from './de.json'
 import english from './en.json'
+import newsDe from './whatsnew/de.json'
+import newsEn from './whatsnew/en.json'
 
 type Tree = { [key: string]: string | Tree }
 
@@ -45,5 +47,33 @@ describe('the places a text names (E39)', () => {
     expect(english.errors.token_invalid).toBe('No valid API key.')
     expect(german.ready.master_key_saved.warn).toContain('Server › Speicher und Sicherung › Hauptschlüssel sichern')
     expect(english.me.passkeys.noAddressOperator).toContain('Server › Sign-in')
+  })
+})
+
+// E49: "Was ist neu" points every entry, older ones too, at today's place ("wo"); its text stays as it was written.
+type News = Record<string, { sections: { where: string }[] }>
+
+describe('the places of "Was ist neu" (E49)', () => {
+  const OLD: Record<'de' | 'en', RegExp> = {
+    de: /Einstellungen|Mein Konto,|Mein Konto › (Aussehen|Erinnerungen)|Formular eines Anbieters|Server,/,
+    en: /Settings|My account,|My account › (Look|Reminders)|the form of a provider|Server,/,
+  }
+  for (const [language, news] of [['de', newsDe], ['en', newsEn]] as const) {
+    const wheres = Object.entries(news as News).flatMap(([version, entry]) => entry.sections.map((section) => [version, section.where] as const))
+    it(`names no place of before in ${language}`, () => {
+      expect(wheres.filter(([, where]) => OLD[language].test(where))).toEqual([])
+    })
+    it(`writes each place of the settings group › area in ${language}`, () => {
+      const group = language === 'de' ? /(Mein Konto|Server)(?! ›)/ : /(My account|Server)(?! ›)/
+      expect(wheres.filter(([, where]) => group.test(where))).toEqual([])
+      expect(wheres.some(([, where]) => where.includes('›'))).toBe(true)
+    })
+  }
+
+  it('leads to the area of today', () => {
+    const where = (news: News, version: string) => news[version]!.sections.map((section) => section.where)
+    expect(where(newsDe as News, '0.8.0')).toContain('Mein Konto › Verbindungen › API-Schlüssel')
+    expect(where(newsDe as News, '0.2.0')).toContain('Mein Konto › Benachrichtigungen')
+    expect(where(newsEn as News, '0.11.2')).toContain('Server › AI provider; Writing and Review')
   })
 })

@@ -24,7 +24,7 @@
     "sections": [
       {
         "title": "Neuere Modelle von OpenAI",
-        "where": "Einstellungen, KI; Schreiben und Rückblick",
+        "where": "Server › KI-Anbieter; Schreiben und Rückblick",
         "body": "Mit einem neueren Modell von OpenAI wie GPT-5 scheiterte jede Anfrage mit dem Fehler 400, schon beim Speichern der Einstellung. Diese Modelle wollen die Grenze für die Antwort unter einem anderen Namen. nexdiary fragt jetzt so, wie das Modell es verlangt, gibt ihm Platz zum Nachdenken und bittet es, sich dabei kurz zu fassen. Ältere Modelle wie GPT-4o laufen wie bisher."
       }
     ],
@@ -36,7 +36,7 @@
     "sections": [
       {
         "title": "Lokale Modelle, die erst nachdenken",
-        "where": "Einstellungen, KI; Schreiben und Rückblick",
+        "where": "Server › KI-Anbieter; Schreiben und Rückblick",
         "body": "Ein Modell wie Qwen3 über Ollama verbrauchte den Platz für die Antwort mit Nachdenken und gab nichts zurück, beim Ausformulieren eines Tages, im Rückblick und bei den Rückfragen. nexdiary bittet ein lokales Modell jetzt, nicht nachzudenken. Ein lokaler Server, der das nicht kennt, wird einmal ohne die Bitte gefragt, und hat ein Modell seinen Platz trotzdem aufgebraucht, sagt die Meldung das."
       }
     ],
@@ -112,7 +112,7 @@
     "sections": [
       {
         "title": "X-Forwarded-Proto nur von vertrauten Proxys",
-        "where": "Einstellungen, Anmeldung, Bereit fürs Internet?",
+        "where": "Server › Anmeldung › Bereit fürs Internet?",
         "body": "Ob Cookies das Secure-Flag bekommen und ob „Bereit fürs Internet?“ https als in Ordnung zeigt, richtet sich jetzt nur noch nach einem Proxy, der in NEXDIARY_TRUSTED_PROXIES steht. Bisher zählte dafür der Kopf X-Forwarded-Proto von jedem Absender. Läuft nexdiary hinter einem Proxy, trag ihn dort ein oder setz NEXDIARY_COOKIE_SECURE auf on, sonst bleiben die Cookies im Modus auto ohne Secure."
       }
     ],
@@ -126,7 +126,7 @@
     "sections": [
       {
         "title": "Zahlen für eine Dashboard-Karte",
-        "where": "Mein Konto, Verbindungen",
+        "where": "Mein Konto › Verbindungen › API-Schlüssel",
         "body": "Mit einem API-Token kann ein Programm wie eine Dashboard-Karte abfragen, ob du heute geschrieben hast, wie lang deine Serie ist, wie viele Seiten und Notizen es in diesem Monat gibt und an welchem Tag sich deine nächste Zeitkapsel öffnet. Nur Zahlen und Tage, nie ein Text, ein Titel, ein Wert oder ein Tag. Der Betreiber schaltet API-Tokens unter Einstellungen, API ein."
       }
     ],
@@ -140,17 +140,17 @@
     "sections": [
       {
         "title": "Mehrere Anmeldeanbieter",
-        "where": "Einstellungen, Anmeldung",
+        "where": "Server › Anmeldung",
         "body": "Trag jeden Anbieter ein, der OpenID Connect spricht: authentik, Microsoft Entra ID, Keycloak, Authelia oder Pocket ID, so viele du willst. Jeder bekommt einen eigenen Knopf auf der Anmeldeseite und eine eigene Rückleitadresse. Dein bisheriger Anbieter wird der erste Eintrag der Liste und meldet weiter unter der Adresse an, die er kennt. Der authentik-Knopf richtet authentik in einem Schritt ein, jetzt mit dem Grund, wenn ein Schritt scheitert, und stattdessen gibt es einen Blueprint zum Herunterladen."
       },
       {
         "title": "Verknüpft über das Konto, nie über die Mailadresse",
-        "where": "Mein Konto, Sicherheit",
+        "where": "Mein Konto › Sicherheit",
         "body": "Verknüpfe dein Konto mit deinem Passwort mit einem Anbieter und löse die Verknüpfung wieder; je Anbieter zeigt eine Zeile, ob es verknüpft ist. Wer über einen Anbieter kommt, wird nur über diese Verknüpfung gefunden, nie über eine Mailadresse. Neue Leute kommen per Einladung oder, wo der Betreiber es je Anbieter einschaltet, als Mitglied."
       },
       {
         "title": "Der zweite Faktor je Anbieter",
-        "where": "Einstellungen, Anmeldung, Formular eines Anbieters",
+        "where": "Server › Anmeldung › Anmeldeanbieter",
         "body": "„Der Anbieter prüft den zweiten Faktor selbst“: Dann fragt eine Anmeldung über ihn keinen eigenen Code von nexdiary. Aus: Wer hier einen zweiten Faktor hat, gibt nach dem Anbieter seinen Code. Ein Konto, das sich nur über Anbieter anmeldet, muss keinen einrichten; ein Konto mit Passwort weiterhin, wenn es sich mit dem Passwort anmeldet. Dein Anbieter verhält sich wie bisher: Der Code wird gefragt, außer du hattest das abgeschaltet."
       },
       {
@@ -202,7 +202,7 @@
       },
       {
         "title": "Familienfrage",
-        "where": "Mein Konto, Schreiben",
+        "where": "Mein Konto › Schreiben",
         "body": "Jeden Tag eine Frage für alle, die mitmachen. Die Antworten der anderen siehst du, sobald du selbst geantwortet hast, und später noch einmal beim Lesen des Tages. Ab Werk aus, jede Person schaltet sie selbst ein."
       },
       {
@@ -236,7 +236,7 @@
     "sections": [
       {
         "title": "Vorlagen für deine Seiten",
-        "where": "Mein Konto, Schreiben",
+        "where": "Mein Konto › Schreiben",
         "body": "Lege Vorlagen mit Überschriften an, jede mit einer Frage als Hinweis, und wähle eine als Standard. Zwei Beispiele helfen beim Anfang."
       },
       {
@@ -260,7 +260,7 @@
     "sections": [
       {
         "title": "Dein Schreibziel",
-        "where": "Mein Konto, Schreiben",
+        "where": "Mein Konto › Schreiben",
         "body": "Wähle, wie oft du schreiben möchtest, einmal bis siebenmal pro Woche. Unter sieben zählt die Serie Wochen, in denen du dein Ziel erreicht hast. Ein Tag ohne Eintrag bricht also nichts."
       },
       {
@@ -270,7 +270,7 @@
       },
       {
         "title": "Erinnerung, wenn die Woche knapp wird",
-        "where": "Mein Konto, Erinnerungen",
+        "where": "Mein Konto › Benachrichtigungen",
         "body": "Auf Wunsch erinnert dich nexdiary, wenn dein Wochenziel knapp wird, etwa am Freitag, wenn noch zwei Einträge fehlen."
       }
     ],
@@ -294,7 +294,7 @@
       },
       {
         "title": "Werte, Tags und Fragen",
-        "where": "Heute und Mein Konto, Schreiben",
+        "where": "Heute und Mein Konto › Schreiben",
         "body": "Stimmung, Schlaf oder was du sonst verfolgen willst, von 1 bis 10. Dazu Tags und kleine Fragen des Tages, wenn dir nichts einfällt."
       },
       {
@@ -309,12 +309,12 @@
       },
       {
         "title": "Fotos und Immich",
-        "where": "Mein Konto, Verbindungen",
+        "where": "Mein Konto › Verbindungen › Immich",
         "body": "Fotos lädst du hoch oder holst sie aus deiner Immich. Ort und Aufnahmedaten werden entfernt."
       },
       {
         "title": "Erinnerung per Push",
-        "where": "Mein Konto, Erinnerungen",
+        "where": "Mein Konto › Benachrichtigungen",
         "body": "Täglich zu deiner Uhrzeit oder erst nach ein paar Tagen Pause, auf Wunsch mit einer Frage."
       },
       {
@@ -334,12 +334,12 @@
       },
       {
         "title": "Sicher und nur deins",
-        "where": "Mein Konto, Sicherheit",
+        "where": "Mein Konto › Sicherheit",
         "body": "Alles, was du schreibst, liegt verschlüsselt in der Datenbank, und der Betreiber sieht keine Einträge. Zum Passwort kommt ein zweiter Faktor, Passkeys gibt es auch. Du siehst deine angemeldeten Geräte und meldest sie einzeln ab."
       },
       {
         "title": "Dein Aussehen",
-        "where": "Mein Konto, Aussehen",
+        "where": "Mein Konto › Darstellung",
         "body": "Fünf Farben, jede hell und dunkel, dazu drei Aufbauten für Heute und das Tagebuch als Blog oder Zeitleiste. Das gilt für dein Konto auf jedem Gerät."
       }
     ],

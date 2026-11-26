@@ -24,7 +24,7 @@
     "sections": [
       {
         "title": "Newer OpenAI models",
-        "where": "Settings, AI; Writing and Review",
+        "where": "Server › AI provider; Writing and Review",
         "body": "With a newer OpenAI model such as GPT-5, every request failed with error 400, already when the setting was saved. These models want the limit for the answer under another name. nexdiary now asks the way the model wants it, gives it room to think and asks it to keep that short. Older models such as GPT-4o work as before."
       }
     ],
@@ -36,7 +36,7 @@
     "sections": [
       {
         "title": "Local models that think first",
-        "where": "Settings, AI; Writing and Review",
+        "where": "Server › AI provider; Writing and Review",
         "body": "A model such as Qwen3 through Ollama spent the room for the answer on thinking and gave back nothing, when a day was written up, in the review and when the AI asks first. nexdiary now asks a local model not to think. A local server that does not know the request is asked once more without it, and when a model used up its room all the same, the message says so."
       }
     ],
@@ -112,7 +112,7 @@
     "sections": [
       {
         "title": "X-Forwarded-Proto only from trusted proxies",
-        "where": "Settings, Sign-in, Ready for the internet?",
+        "where": "Server › Sign-in › Ready for the internet?",
         "body": "Whether cookies get the Secure flag and whether “Ready for the internet?” shows https as fine now depends only on a proxy listed in NEXDIARY_TRUSTED_PROXIES. Until now the X-Forwarded-Proto header of any sender counted for this. If nexdiary runs behind a proxy, list it there or set NEXDIARY_COOKIE_SECURE to on; otherwise cookies in auto mode stay without Secure."
       }
     ],
@@ -126,7 +126,7 @@
     "sections": [
       {
         "title": "Numbers for a dashboard card",
-        "where": "My account, Connections",
+        "where": "My account › Connections › API keys",
         "body": "With an API token, a program such as a dashboard card can ask whether you wrote today, how long your streak is, how many pages and notes this month has and the day your next time capsule opens. Only counts and days: never a text, a title, a value or a tag. The operator switches API tokens on under Settings, API."
       }
     ],
@@ -140,17 +140,17 @@
     "sections": [
       {
         "title": "Several sign-in providers",
-        "where": "Settings, Sign-in",
+        "where": "Server › Sign-in",
         "body": "Add any provider that speaks OpenID Connect: authentik, Microsoft Entra ID, Keycloak, Authelia or Pocket ID, as many as you like. Each gets its own button on the sign-in page and its own redirect address. The provider you had becomes the first entry of the list and keeps working at the address it knew. The authentik button sets authentik up in one step, now with the reason when a step fails, and a blueprint to download instead."
       },
       {
         "title": "Linked by account, never by mail address",
-        "where": "My account, Security",
+        "where": "My account › Security",
         "body": "Link your account to a provider with your password, and unlink it again; a row per provider shows whether it is linked. Somebody who comes through a provider is found only by that link, never by a mail address. New people come by invitation, or as members where the operator switches that on per provider."
       },
       {
         "title": "The second factor per provider",
-        "where": "Settings, Sign-in, the form of a provider",
+        "where": "Server › Sign-in › Sign-in providers",
         "body": "\"The provider checks the second factor itself\": then a sign-in through it asks for no code of nexdiary's own. Off, whoever has a second factor here gives its code after the provider. An account that signs in through providers only is never made to set one up; an account with a password still is when it signs in with the password. Your provider keeps what it did before: the code is asked unless you had switched that off."
       },
       {
@@ -202,7 +202,7 @@
       },
       {
         "title": "Family question",
-        "where": "My account, Writing",
+        "where": "My account › Writing",
         "body": "One question a day for everyone who joins. You see the others' answers once you have answered yourself, and again later when you read that day. Off at first; each person switches it on for themselves."
       },
       {
@@ -236,7 +236,7 @@
     "sections": [
       {
         "title": "Templates for your pages",
-        "where": "My account, Writing",
+        "where": "My account › Writing",
         "body": "Create templates with headings, each with a question as a hint, and pick one as your default. Two examples help you get started."
       },
       {
@@ -260,7 +260,7 @@
     "sections": [
       {
         "title": "Your writing goal",
-        "where": "My account, Writing",
+        "where": "My account › Writing",
         "body": "Choose how often you want to write, from once to seven times a week. Below seven the streak counts weeks in which you reached your goal, so a day without writing breaks nothing."
       },
       {
@@ -270,7 +270,7 @@
       },
       {
         "title": "A reminder when the week runs short",
-        "where": "My account, Reminders",
+        "where": "My account › Notifications",
         "body": "If you like, nexdiary reminds you when your goal for the week is getting tight, for example on Friday with two entries still open."
       }
     ],
@@ -294,7 +294,7 @@
       },
       {
         "title": "Values, tags and questions",
-        "where": "Today and My account, Writing",
+        "where": "Today and My account › Writing",
         "body": "Mood, sleep or whatever else you want to follow, from 1 to 10. Tags too, and small questions of the day for when nothing comes to mind."
       },
       {
@@ -309,12 +309,12 @@
       },
       {
         "title": "Photos and Immich",
-        "where": "My account, Connections",
+        "where": "My account › Connections › Immich",
         "body": "You upload photos or fetch them from your Immich. Place and shooting data are removed."
       },
       {
         "title": "A reminder by push",
-        "where": "My account, Reminders",
+        "where": "My account › Notifications",
         "body": "Daily at your time or only after a few days of pause, with a question if you like."
       },
       {
@@ -334,12 +334,12 @@
       },
       {
         "title": "Safe, and yours alone",
-        "where": "My account, Security",
+        "where": "My account › Security",
         "body": "Everything you write is encrypted in the database, and the operator sees no entries. Besides the password there is a second factor, and passkeys too. You see your signed-in devices and sign them out one by one."
       },
       {
         "title": "Your look",
-        "where": "My account, Look",
+        "where": "My account › Appearance",
         "body": "Five colours, each light and dark, three layouts for Today, and the journal as a blog or a timeline. It applies to your account on every device."
       }
     ],
