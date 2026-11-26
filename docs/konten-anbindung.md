@@ -92,6 +92,15 @@ und `docs/api.md` heißen wie die Navigation (Liste in `einst-fragen/nexdiary.md
 `frontend/src/i18n/places.test.ts` und `test_mails_pushes_and_answers_name_the_places_of_today`. Der Anbieter schickt
 nach dem Verknüpfen nach `/settings/security` (`oidc_store.ACCOUNT_PAGE`).
 
+**Gemeinsame Runde (86a0cce, E45 bis E48):** alle sieben Module neu kopiert, `check` grün; neue Konten beginnen mit
+„Wie das System“ (`profile.mode`); Orte als Gruppe › Bereich › Karte, auch im README (`places.test.ts` prüft die Form);
+„angleichen“ der Galerie umgesetzt bis auf „Passkey hinzufügen“ ohne öffentliche Adresse (Grund und Frage in
+`einst-fragen/nexdiary.md`, Frage 16).
+
+**Läufe (26.11.2026, nach 86a0cce):** ruff sauber; Backend `pytest` **2097 bestanden, 4 übersprungen** (Gründe wie
+unten); Frontend `npm run lint` sauber, `vitest` **1121 bestanden** (95 Dateien), `npm run build` sauber; Playwright
+kopflos `draft_on_leave.py` 5 von 5, `nexoidc_e2e.py` 9 von 9.
+
 **Läufe (26.11.2026, nach a374e3c, E39 und E44):** ruff sauber; Backend `pytest` (mit `NEXDIARY_REQUIRE_FFMPEG=1`,
 samt Vertragstests aller sieben Module) **2095 bestanden, 4 übersprungen** (Gründe wie unten); Frontend `npm run lint`
 sauber, `vitest` **1117 bestanden** (95 Dateien), `npm run build` sauber; Playwright kopflos `draft_on_leave.py` 5 von
