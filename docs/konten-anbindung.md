@@ -92,7 +92,10 @@ und `docs/api.md` heißen wie die Navigation (Liste in `einst-fragen/nexdiary.md
 `frontend/src/i18n/places.test.ts` und `test_mails_pushes_and_answers_name_the_places_of_today`. Der Anbieter schickt
 nach dem Verknüpfen nach `/settings/security` (`oidc_store.ACCOUNT_PAGE`).
 
-LAEUFE_A374E3C
+**Läufe (26.11.2026, nach a374e3c, E39 und E44):** ruff sauber; Backend `pytest` (mit `NEXDIARY_REQUIRE_FFMPEG=1`,
+samt Vertragstests aller sieben Module) **2095 bestanden, 4 übersprungen** (Gründe wie unten); Frontend `npm run lint`
+sauber, `vitest` **1117 bestanden** (95 Dateien), `npm run build` sauber; Playwright kopflos `draft_on_leave.py` 5 von
+5, `nexoidc_e2e.py` 9 von 9.
 
 **Läufe (26.11.2026, nach 7685875, `einst-werkzeug/reihe.sh nexdiary ende`):** ruff sauber; Backend `pytest` (mit
 `NEXDIARY_REQUIRE_FFMPEG=1`, samt Vertragstests aller sieben Module) **2093 bestanden, 4 übersprungen** (2 Einladung mit
