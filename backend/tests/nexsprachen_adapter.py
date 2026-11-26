@@ -29,8 +29,8 @@ class Adapter(StandardAdapter):
     public_read = True
     has_template = False
     # The names of 0.12.0 in the description of the interface, as given to the router (``routers/locales.py``).
-    # nexdiary serves it at /api/openapi.json only with NEXDIARY_API_DOCS (off by default, and in the tests); the
-    # adapter serves the app's own description there for the contract (``app.openapi()``, nothing made up).
+    # nexdiary publishes it at /api/openapi.json only with NEXDIARY_API_DOCS (off by default, and in the tests), so
+    # the contract reads the app's own (``description``), never one published for the tests.
     openapi_path = "/api/openapi.json"
     operation_ids = locales_router.OPERATION_IDS
     summaries = locales_router.SUMMARIES
@@ -45,25 +45,15 @@ class Adapter(StandardAdapter):
         folder.mkdir(parents=True, exist_ok=True)
         self._empty(folder)
         locales.forget()
-        self._described = self._describe()
 
-    def _describe(self) -> Any:
-        """The app's description at ``openapi_path`` while the contract runs, where the settings switched it off."""
-        from fastapi.responses import JSONResponse
-
+    def description(self) -> dict[str, Any]:
+        """nexdiary's own description of its interface (``app.openapi()``), as it would publish it."""
         from app.main import app
 
-        if any(getattr(route, "path", None) == self.openapi_path for route in app.router.routes):
-            return None
-        app.add_route(self.openapi_path, lambda _request: JSONResponse(app.openapi()), include_in_schema=False)
-        return app.router.routes[-1]
+        return app.openapi()
 
     def stop(self) -> None:
-        from app.main import app
         from app.services import locales
-
-        if self._described is not None:
-            app.router.routes.remove(self._described)
 
         for client in self._clients:
             client.close()
