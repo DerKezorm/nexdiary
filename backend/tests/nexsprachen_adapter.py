@@ -70,6 +70,17 @@ class Adapter(StandardAdapter):
         self._empty(locales.locales_dir())
         locales.forget()
 
+    def restart(self) -> None:
+        """nexdiary started again on the same data folder, as after a stop: its start (``main.lifespan``) with
+        ``locales.tidy_at_start()``."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from tests.conftest import TAB
+
+        with TestClient(app, base_url="http://testserver", headers=TAB):
+            pass
+
     @staticmethod
     def _empty(folder: Path) -> None:
         for entry in folder.iterdir() if folder.exists() else ():

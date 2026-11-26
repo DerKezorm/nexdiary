@@ -26,3 +26,4 @@ def _folder() -> Path:
 
 
 configure(AppConfig(app_name="nexdiary", folder=_folder, built_in=BUILT_IN))
+# ``tidy_at_start`` runs at the app's start (``main.lifespan``), once the folder is there.
