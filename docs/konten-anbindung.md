@@ -20,7 +20,66 @@ hält dabei die Namen, an denen der Test „Bestand“ hängt. Neu für nexdiary
 E-Mail, Benutzername änderbar (selbst und Betreiber), Passwort vergessen nach Regel 3, Mails über `post` in der Sprache
 des Kontos, Kontenliste aus dem Modul.
 
-## 0. Stand (26.11.2026): Backend und Oberfläche auf den Modulen 1.0.0
+## 0. Stand (26.11.2026)
+
+### Durchgang „Einstellungen“ (26.11.2026, Zweig `einst-desktop`)
+
+Nach dem Bauplan in nexlore `Development/nexapps/Baupläne/Bauplan Einstellungen.md` (E1 bis E29, dazu E31, E33,
+E34). Aus `bauplaene-stand` (Stand `bef0132`): **`ui` 1.1.0, `konten` 1.1.0, `oidc` 1.2.0, `post` 1.1.0, `log` 1.0.0,
+`sicherung` 1.0.1, `schluessel` 1.0.0**, je `tools/sync.py copy`, `check` grün; jede Vorlage im Frontend trägt in der
+ersten Zeile `// Vorlage <Paket> <Fassung>`. ruff nimmt `app/vendor` und die Vertragstests der Module aus
+(`pyproject.toml`). App-Version unverändert 0.12.0, kein Release.
+
+| Bereich | woher jetzt | was gewandert ist (alt → neu) |
+|---|---|---|
+| Gerüst | `SettingsLayout`, `SettingsNav`, `SettingsPage` (ui) in `pages/SettingsPage.tsx`, Bereiche in `pages/settings/areas.ts`, Inhalt je Bereich in `SettingsAreas.tsx` | `/einstellungen/…` → `/settings/<slug>` (englische Slugs); jede alte Adresse leitet dauerhaft weiter (`FORMER_SLUGS`, `/einstellungen/erinnerungen` → `/settings/notifications`, `/konto` und `/ueber` wie bisher); auf dem Handy Liste unter `/settings`, Bereich mit Rückweg; eigene `SettingsNav.tsx` weg |
+| Profil | `PAGES.profile` (konten), `UnconfirmedEmailBox` (Route `POST /api/me/email/prove`), `SignOutCard` | ohne Untertitel; Abmelden als Modulkarte |
+| Sicherheit | `SecurityCards.tsx` auf dem Bausatz | Fenster (Passwort ändern, Codes, Faktor aus) über `ConfirmDialog` des Bausatzes (E31) |
+| Darstellung | `AppearanceArea.tsx`: „Aussehen“ (`AppearanceCard` des Moduls) zuerst mit den Paletten, „Auf dem Handy“, „Aufbau ‚Heute‘“, „Aufbau des Tagebuchs“ | Hell/Dunkel am Konto (`accounts.theme` aus `profile.mode`, `PUT /api/me/theme`); „Meine Werte“ als Haken (`CheckboxRow`) |
+| Schreiben, KI | `AccountPage.tsx` (`writing`, `ai`), `ValuesCard`, `PromptsCard`, `TemplatesCard` | eigene Bausteine → Bausatz |
+| Benachrichtigungen | `NotificationsArea.tsx`: `NotifyWays` (Mailadresse, dieser Browser mit Probe, alle Browser mit Umbenennen und Entfernen), dann „Wann erinnern“ (`PushCards.tsx`) | Bereich „Erinnerungen“ → „Benachrichtigungen“ (alter Slug leitet weiter); Push-Geräte von früher stehen hier; Probe `POST /api/push/test`, Entfernen nur eigener Browser `DELETE /api/push/devices/{id}` (E34, beides gab es schon) |
+| Verbindungen | `ConnectionsArea.tsx`: „Auf diesem Gerät installieren“ (`InstallCard.tsx`, `lib/install.ts`), `ApiKeysCard` (schluessel, `KeysCards.tsx`), Immich (app-eigen, `ImmichCards.tsx`) | `components/ApiTokens.tsx` weg |
+| Allgemein | „Grenzen“ und „Funktionen“ (`AttachmentsCard.tsx`), `InterfacesCard` (schluessel), „Web Push“ (`PushServerCard`, E13: eine Karte statt eines Bereichs), „Sprachen“ | Bereich „Web Push“ → Karte; Schalter „API-Tokens“ → „Schnittstellen“ |
+| Anmeldung | `SignInPage` (konten) + `SignInProviders` (oidc) in `SignInArea.tsx`; „Bereit fürs Internet?“ aus dem Modul | `SignInCards.tsx` weg; `GET/PUT /api/server/sign-in` (`signin.view`/`change`, Faktor aus nur mit Passwort), `GET /api/server/readiness` (`readiness.module_check`) mit nexdiarys Punkten „Einträge verschlüsselt“ (nach der Bremse) und „Hauptschlüssel gesichert“ (am Ende) |
+| Mail | `MailCard` (post) über `/api/server/mail` (`routers/mail.py`) | eigene SMTP-Schicht weg: `services/mailer.py` ist eine dünne Hülle für den Test „Bestand“ (`_send` → `outbox.deliver_now`); „Anmeldeweg gelöst“ ist ein Brief des Moduls in der Sprache des Kontos über die Outbox (E26); Outbox mit `key` und eindeutigem Index |
+| Speicher und Sicherung | Modul sicherung (`StorageArea`, `/api/server/storage`), Haken `services/backup_hooks.py`, dann nexdiarys „Verschlüsselung“ mit „Hauptschlüssel sichern“ (`ReadinessCards.tsx`) | Archivformat unverändert (Hauptschlüssel nie in der Sicherung); neu Uhrzeit (`backup_time`, 03:00) und „Jeden Monat“; alte Wege `/api/backups/*` mit `x-nexdiary-password` über `legacy_router` in alter Form; `archives.tidy_at_start()` beim Start |
+| KI-Anbieter, Immich (Server) | `AiCard.tsx`, `ImmichServerCard` | app-eigen, auf dem Bausatz |
+| Konten | `AccountsTab.tsx` mit `capsOf`, Speichergrenze je Konto (`PUT /api/accounts/{id}/storage-limit`), Rechte „KI erlaubt“, „Immich erlaubt“, Löschen mit 30 Tagen und Zurückholen (`POST /api/accounts/{id}/restore`), `WhatYouSee`, `AllKeysCard` (schluessel) | Karte „Speicher je Person“ weg: `storage_per_person_gb` wird beim ersten Start die Grenze jedes Kontos und die Vorgabe neuer Konten (E24, `quota.default_limit`); der alte Weg `PUT /api/settings` setzt weiter alle (Frage 5); mehrere Betreiber, nie der letzte; endgültiges Löschen stündlich (`manage.purge_due`) |
+| Log | Modul log: `services/logs.py` = `configure` + `from ..vendor.nexlog import *`, `routers/logs.py` = `nexlog.api.router`, `LogCard` | Datei, Stufen und Wege unverändert; geschwärzt `nxa_` |
+| Über | `AboutPage` (ui) in `pages/AboutPage.tsx` | eigene Seite → Bausatz |
+
+**Server, konten 1.1.0:** `Account.deleted_at`, `Account.storage_limit` über `db.ADDITIONS` (ohne neue Schemanummer,
+0.12.0 startet weiter); beim Anlegen von `deleted_at` genau einmal `email_proven = 1` für jede zählende Adresse (E23).
+`Account.out` und `Account.in_use()` ersetzen jede Abfrage auf `blocked_at`: ein gelöschtes Konto meldet sich nicht an,
+fehlt in Teilen, Familie und Zeitkapseln und bekommt keine Post (`post_store.recipient`, `kontenpost.send_now`,
+`notices`); Freigaben und Kapselschlüssel bleiben für das Zurückholen und gehen mit dem endgültigen Löschen.
+`KontenStore` beantwortet `ManageStore`, `ThemeStore`, `SignInStore`; `shut_out` beendet Sitzungen, wartende
+Anmeldungen und Links.
+
+**Server, schluessel 1.0.0:** `services/schluessel_store.py` (`CONFIG`: `nxa_`, nur lesen, 20 je Konto, nie ab Werk,
+Schalter `api_tokens_allowed`, `api_off` 401), Namen weiter mit dem Schlüssel des Kontos versiegelt (die Übersicht des
+Betreibers nennt nur das Konto), `keys_wait` = `totp.factor_missing`. Neue Wege `/api/connections/…`; die alten
+`/api/api-tokens` und `/api/admin/api-tokens` rufen `keys.*` und antworten in alter Form (E33). Ein Konto, das den
+verlangten zweiten Faktor schuldet, erreicht in voller Sitzung seine Schlüsselwege (`deps.KEY_PATHS`), die Schlüssel
+ruhen bis zum Faktor; vor dem zweiten Schritt und bei den Codes bleibt alles gesperrt. Die Prüfung beim Vorlegen bleibt
+nexdiarys (`apitokens.authenticate`, Bremse je Schlüssel).
+
+**Umwege** (Fragen in `einst-fragen/nexdiary.md`): `backup_hooks.OTHER_MASTER_KEY` gibt den Sperrgrund in der Sprache
+des Betreibers (`TODO sicherung 1.0.1`, Frage 2); „zu neu“ nach Schema als `blocked = "backup_too_new"` (Frage 1);
+`mailer.py` als Hülle (Frage 3); `nexschluessel.test.tsx` mit „Schreibhelfer“ statt des Namens aus der Vorlage
+(Frage 7). Fenster, die die App auch außerhalb der Einstellungen nutzt, bleiben vorerst (E33, „Nach Stufe 1“).
+
+**Tests neu:** `backend/tests/test_einstellungen.py` (Löschen mit 30 Tagen und Zurückholen, Grenze je Konto und alter
+Weg, Rechte, mehrere Betreiber, Anmeldekarte, Faktor aus nur mit Passwort, Bereitschaft mit nexdiarys Punkten, Theme,
+Wanderung von 0.12.0, Brief „Anmeldeweg gelöst“, alte Schlüsselwege über das Modul, keine Post an Gelöschte; je eine
+Mutation rot), `frontend/src/pages/Structure.test.tsx` (Bereiche, Reihenfolge der Karten, jede alte Adresse; Mutation
+rot); Adapter `nexlog_adapter.py`, `nexsicherung_adapter.py`, `nexschluessel_adapter.py` neu, `nexkonten_adapter.py`
+um `age_deletion`, `provider_active`, `readiness`, `nexpost_adapter.py` um `account`, `client`. Angepasst ohne
+Abschwächen: `test_totp.py`, `test_hardening_auth.py` (Schlüsselwege beim geschuldeten Faktor, siehe oben).
+
+LAEUFE_EINST
+
+### Konto-Module 1.0.0 (26.11.2026, Zweig `konten`)
 
 Backend und Oberfläche laufen auf den eingefrorenen Modulen **konten 1.0.0, oidc 1.1.2, post 1.0.0 und dem Bausatz ui
 1.0.0** (Zweig `konten`, kopiert aus `bauplaene` `3c55402`, `sync.py check` ok; vorher 0.3.9, direkt nachgezogen nach
@@ -42,7 +101,7 @@ Bestandsaufnahme und der Plan vor dem Umbau (sie stimmen), gebaut ist es wie in 
 | Nothammer | `NEXDIARY_SECOND_FACTOR_OFF` | Warnung beim Start, `second_factor_off` in `/api/auth/me`, Hinweis oben auf den Kontoseiten |
 | Verschlüsselung | unverändert | weder Name noch Passwort berühren `user_keys`; Test „Bestand“ und `test_konten.py` prüfen versiegelte Seiten nach neuem Passwort, beiden Linkarten und Umbenennen |
 
-### Oberfläche (Frontend)
+#### Oberfläche (Frontend)
 
 Aussehen aus dem Bausatz `frontend/src/vendor/nexui` mit nexdiarys Farben (`--nexui-*` in `index.css` über `--accent`,
 damit folgt der Bausatz allen fünf Paletten hell und dunkel; Avatar-Werte je hell und dunkel). Jeder Knopf der
@@ -62,13 +121,13 @@ und die angepassten Seiten-Tests. Playwright (Python, `frontend/e2e/*.py`, zentr
 `nexoidc_e2e.py` auf die neuen Felder angepasst; die TS-Vorlage `nexoidc.spec.ts` ist entfernt (nexdiary hat kein
 TS-Playwright).
 
-### Läufe (26.11.2026, auf den Modulen 1.0.0)
+#### Läufe (26.11.2026, auf den Modulen 1.0.0)
 
 Backend `pytest -q -n 2` (mit `tests/nexkonten tests/nexoidc tests/nexpost` im selben Lauf): **1977 bestanden, 6
 übersprungen**; `ruff` sauber; `sync.py check` für konten 1.0.0, oidc 1.1.2, post 1.0.0, ui 1.0.0 ok. Frontend
 `vitest --maxWorkers=2`: **994 bestanden** (87 Dateien); `npm run lint` und `npm run build` sauber.
 
-### Offen
+#### Offen
 
 - Sichtprüfung im Browser, Playwright, Probe auf einer **Kopie** der Live-Datenbank samt Hauptschlüssel (Abschnitt 10).
 - Mit 1.0.0 ins Modul gewandert und hier nur noch angebunden: Bremse beim Anmelden (`login.sign_in`), `NOT_ON_SELF`
