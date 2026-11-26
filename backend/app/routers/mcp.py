@@ -33,7 +33,7 @@ def _address(request: Request) -> str:
     return public or str(request.base_url).rstrip("/")
 
 
-def _notify(event: str, request: Any) -> None:
+def notify(event: str, request: Any) -> None:
     """MCP decision 14: nexdiary has no bell; a request waiting for the person goes to the person's browsers by push."""
     if event == "waiting":
         notices.mcp_waiting(int(request.account_id), int(request.id), str(request.key_name), str(request.tool))
@@ -45,4 +45,4 @@ def _refused(refusal: McpRefused) -> Exception:
 
 router = api.router(config=CONFIG, store=_store, account=require_account, operator=require_operator,
                     address=_address, sender=client_ip, prefix="/api/connections/mcp", error=_refused,
-                    notify=_notify)
+                    notify=lambda event, request: notify(event, request))

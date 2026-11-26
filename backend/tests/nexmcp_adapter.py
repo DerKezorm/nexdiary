@@ -36,6 +36,17 @@ class Adapter(StandardAdapter):
         from app.services import diary, vault
         from tests.conftest import make_account
 
+        from app.routers import mcp as routes
+
+        # Every call of nexdiary's notify (MCP 14: a push where a request waits), as the contract reads it (1.1.1).
+        self._heard: list[tuple[str, Any]] = []
+        self._notify = routes.notify
+
+        def heard(event: str, request: Any) -> None:
+            self._heard.append((event, request.id))
+            self._notify(event, request)
+
+        routes.notify = heard
         self._clients: dict[str, Any] = {}
         self.ids: dict[str, int] = {}
         for role, name in NAMES.items():
@@ -51,8 +62,32 @@ class Adapter(StandardAdapter):
         self.start()
 
     def stop(self) -> None:
+        from app.routers import mcp as routes
+
+        routes.notify = self._notify
         for client in self._clients.values():
             client.close()
+
+    def notified(self) -> list[tuple[str, Any]]:
+        return list(self._heard)
+
+    def change_arguments(self, request_id: Any, arguments: str) -> None:
+        # The arguments are sealed with the account's data key: open the body, put other arguments in, seal it again
+        # (as someone with the key and the database would).
+        from app.db import SessionLocal
+        from app.models import McpRequest
+        from app.services import vault
+        from app.services.mcp_store import _request_bound
+
+        with SessionLocal() as db:
+            row = db.get(McpRequest, int(request_id))
+            assert row is not None and row.body_enc is not None
+            dek = vault.dek_of(row.account_id)
+            bound = _request_bound(row.account_id, row.id, "body_enc")
+            body = vault.open_json(dek, row.body_enc, bound)
+            body["arguments"] = arguments
+            row.body_enc = vault.seal_json(dek, body, bound)
+            db.commit()
 
     def client(self, role: str) -> Any:
         from app.db import SessionLocal
@@ -91,7 +126,7 @@ class Adapter(StandardAdapter):
         return "add_note", {"text": "From the program"}
 
     def foreign_call(self) -> tuple[str, dict[str, Any]]:
-        # TODO mcp 1.1.0: no tool of nexdiary names anything of another person (question 3).
+        # TODO mcp 1.1.2: no tool of nexdiary names anything of another person (question 3; 1.1.1 has no form for it).
         pytest.skip("a nexdiary key sees only its own account: no tool takes anything of another person")
 
     def legacy_keys(self) -> list[LegacyKey]:
