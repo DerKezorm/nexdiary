@@ -90,7 +90,8 @@ def clean_db(schema: None) -> Iterator[None]:
     brake.forget()
     brakes.forget()
     totp.forget()
-    updates.forget()
+    # nexdiary's own configuration of the module updates (a contract test points it at its stand-in for GitHub).
+    updates.configure_updates()
     diary.forget_searches()
     ai.forget()
     immich.forget()
