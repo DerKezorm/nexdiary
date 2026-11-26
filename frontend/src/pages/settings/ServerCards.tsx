@@ -1,6 +1,5 @@
 /**
- * The operator's cards of nexdiary that are not a module's, from the ui kit (plan "Einstellungen"): the languages
- * (Server › General), what the operator sees (Server › Accounts, the module's card with nexdiary's sentence) and the
+ * The operator's cards of nexdiary that are not a module's, from the ui kit (plan "Einstellungen"): what the operator sees (Server › Accounts, the module's card with nexdiary's sentence) and the
  * card "Mail" of the shared post module with nexdiary's sentence (Server › Mail). The server's settings are read once
  * per area (`useServerSettings`).
  */
@@ -8,13 +7,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { api, ApiError, type AddressQuestion } from '../../api/client'
-import { byName, forgetAddedLanguages, templateFile } from '../../i18n'
 import { WhatYouSeeCard } from '../../vendor/nexkonten/AccountCards'
 import { MailCard } from '../../vendor/nexpost/MailCard'
 import type { PostRequest } from '../../vendor/nexpost/mailserver'
-import { Button, Buttons, Card, Chip, Field } from '../../vendor/nexui'
-import { Outcome, useAction } from './kitParts'
-import { saveAsFile } from './ui'
+import { useAction } from './kitParts'
 
 export type ServerSettings = {
   public_url: string
@@ -99,65 +95,4 @@ export function WhatYouSee() {
   return <WhatYouSeeCard t={(key, values) => t(key, values)} text={t('server.accountsHint')} />
 }
 
-type Locale = { code: string; name: string; keys: number }
 
-/** Server › General: "Sprachen", the built-in ones and those the operator added as files (`Chip` with removing), the
- * template to download, the language code with "Sprache hochladen" level with the field. */
-export function LanguagesCard() {
-  const { t } = useTranslation()
-  const [list, setList] = useState<Locale[]>([])
-  const [code, setCode] = useState('')
-  const action = useAction()
-  const load = useCallback(() => {
-    api<Locale[]>('/api/locales').then((rows) => setList(rows.sort(byName)), () => undefined)
-  }, [])
-  useEffect(load, [load])
-  const upload = (chosen: File) =>
-    void action.run(async () => {
-      await api(`/api/locales/${encodeURIComponent(code)}`, { method: 'PUT', raw: chosen })
-      forgetAddedLanguages()
-      load()
-    }, t('server.languageAdded'))
-  return (
-    <Card id="languages" icon="Globe" title={t('server.languages')} subtitle={t('server.languagesHint')}>
-      <div className="flex flex-wrap gap-2" data-testid="languages-list">
-        <Chip>Deutsch · {t('server.builtIn')}</Chip>
-        <Chip>English · {t('server.builtIn')}</Chip>
-        {list.map((entry) => (
-          <Chip
-            key={entry.code}
-            name={entry.name}
-            onRemove={() =>
-              void action.run(async () => {
-                await api(`/api/locales/${entry.code}`, { method: 'DELETE' })
-                forgetAddedLanguages()
-                load()
-              })
-            }
-          >
-            {entry.name} ({entry.code}) · {t('server.texts', { count: entry.keys })}
-          </Chip>
-        ))}
-      </div>
-      <Buttons>
-        <Button kind="secondary" icon="Download" onClick={() => saveAsFile('nexdiary-language-template.json', templateFile())} testId="language-template">
-          {t('server.template')}
-        </Button>
-      </Buttons>
-      <Field
-        label={t('server.languageCode')}
-        value={code}
-        onChange={(event) => setCode(event.target.value.trim())}
-        placeholder="es"
-        data-testid="language-code"
-        action={
-          // As nexnotes: the button opens the choice of a file (the kit's `onFile`), the code says which language.
-          <Button kind="secondary" icon="Upload" disabled={!code} busy={action.busy} accept="application/json,.json" onFile={upload} testId="language-upload">
-            {t('server.upload')}
-          </Button>
-        }
-      />
-      <Outcome problem={action.problem} done={action.done} />
-    </Card>
-  )
-}

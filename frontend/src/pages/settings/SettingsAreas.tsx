@@ -19,7 +19,8 @@ import { LogCard } from './LogArea'
 import { NotificationsArea } from './NotificationsArea'
 import { PushServerCard } from './PushCards'
 import { EncryptionCard } from './ReadinessCards'
-import { LanguagesCard, MailArea, useServerSettings, WhatYouSee } from './ServerCards'
+import { LanguagesArea } from './LanguagesArea'
+import { MailArea, useServerSettings, WhatYouSee } from './ServerCards'
 import { SignInArea } from './SignInArea'
 import { StorageArea } from './StorageArea'
 
@@ -45,7 +46,7 @@ export function AreaContent({ area }: { area: AreaSlug }) {
           <AttachmentsCard />
           <Interfaces />
           <PushServerCard />
-          <LanguagesCard />
+          <LanguagesArea />
         </>
       )
     case 'sign-in':

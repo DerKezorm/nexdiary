@@ -25,7 +25,8 @@ vi.mock('./settings/NotificationsArea', async () => {
   return { NotificationsArea: () => createElement(Fragment, null, createElement('section', { 'data-card': 'NotifyWays' }), createElement('section', { 'data-card': 'WhenCard' })) }
 })
 vi.mock('./settings/ReadinessCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('EncryptionCard') }))
-vi.mock('./settings/ServerCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('LanguagesCard', 'MailArea', 'WhatYouSee') }))
+vi.mock('./settings/ServerCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('MailArea', 'WhatYouSee') }))
+vi.mock('./settings/LanguagesArea', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('LanguagesArea') }))
 vi.mock('./settings/StorageArea', async () => {
   const { createElement, Fragment } = await import('react')
   // The module's two cards as one stand-in, then nexdiary's own card under them.
@@ -183,7 +184,7 @@ describe('nothing got lost', () => {
       notifications: ['NotifyWays', 'WhenCard'],
       connections: ['InstallCard', 'ImmichCard', 'ConnectionKeys'],
       // "Web Push", an area of its own before, is a card under General (plan E13).
-      general: ['AttachmentsCard', 'Interfaces', 'PushServerCard', 'LanguagesCard'],
+      general: ['AttachmentsCard', 'Interfaces', 'PushServerCard', 'LanguagesArea'],
       'sign-in': ['SignInArea'],
       mail: ['MailArea'],
       storage: ['StorageArea', 'EncryptionCard'],

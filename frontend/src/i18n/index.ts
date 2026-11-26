@@ -1,6 +1,6 @@
 /**
  * Languages, as in nexlore. English and German ship with the app; the operator can add more as JSON files, which the
- * server offers under `/api/locales`.
+ * server offers under `/api/locales` (the shared module sprachen: `vendor/nexsprachen`, its list, texts and menus).
  *
  * English is always loaded and is the fallback: an added language may be incomplete, and whatever it leaves out
  * appears in English instead of as a raw key. An added file for `en` or `de` is laid over the shipped texts, so a
@@ -29,6 +29,8 @@ import postFr from '../vendor/nexpost/post.fr.json'
 import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import oidcDe from '../vendor/nexoidc/oidc.de.json'
 import oidcEn from '../vendor/nexoidc/oidc.en.json'
+import { ownLanguages, type BuiltIn, type LanguageOption } from '../vendor/nexsprachen/languages'
+import type { Texts as FileTexts } from '../vendor/nexsprachen/sprachen'
 import ownDe from './de.json'
 import ownEn from './en.json'
 
@@ -48,72 +50,31 @@ export const SHIPPED: Record<string, { name: string; texts: Texts }> = {
   de: { name: 'Deutsch', texts: de },
 }
 
-export type LanguageOption = { code: string; name: string; added: boolean }
+export type { LanguageOption }
+
+/** The languages nexdiary ships, each named in itself, as the server's `AppConfig.built_in`. */
+export const BUILT_IN: BuiltIn = [
+  { code: 'de', name: 'Deutsch' },
+  { code: 'en', name: 'English' },
+]
+
+/** The operator's own languages (the shared module sprachen), asked for once per page load. */
+export const own = ownLanguages({ base: '/api/locales' })
 
 const FALLBACK = 'en'
 const STORAGE_KEY = 'nexdiary.language'
 const CODE = /^[a-z]{2,3}(?:-(?:[A-Z]{2}|[A-Z][a-z]{3}))?$/
 
-type AddedEntry = { code: string; name: string; keys: number }
-
-let addedList: Promise<AddedEntry[]> | null = null
-
-/** The languages the operator added. An empty list when the server is not reachable: the app still works. */
-export function addedLanguages(): Promise<AddedEntry[]> {
-  addedList ??= fetch('/api/locales', { headers: { Accept: 'application/json' } })
-    .then((response) => (response.ok ? response.json() : []))
-    .then((list: unknown) =>
-      Array.isArray(list) ? list.filter((entry): entry is AddedEntry => !!entry && typeof entry.code === 'string' && CODE.test(entry.code)) : [],
-    )
-    .catch(() => [])
-  return addedList
-}
-
-/** After the operator added or removed one: ask the server again. */
-export function forgetAddedLanguages(): void {
-  addedList = null
-}
-
-async function fetchAdded(code: string): Promise<Texts | null> {
-  if (!CODE.test(code)) return null
-  try {
-    const response = await fetch(`/api/locales/${encodeURIComponent(code)}`, { headers: { Accept: 'application/json' } })
-    if (!response.ok) return null
-    const texts: unknown = await response.json()
-    return texts && typeof texts === 'object' && !Array.isArray(texts) ? (texts as Texts) : null
-  } catch {
-    return null
-  }
-}
-
 /** Shipped texts first, the operator's file on top. False when there is nothing for this code at all. */
 async function loadTexts(code: string): Promise<boolean> {
-  let found = code in SHIPPED
-  const added = await addedLanguages()
-  if (added.some((entry) => entry.code === code)) {
-    const texts = await fetchAdded(code)
-    if (texts) {
-      i18n.addResourceBundle(code, 'translation', texts, true, true)
-      found = true
-    }
-  }
-  return found
+  const texts = await own.texts(code)
+  if (texts) i18n.addResourceBundle(code, 'translation', texts, true, true)
+  return code in SHIPPED || texts !== null
 }
 
-/**
- * Languages in the order of their names, the same everywhere in the family: Deutsch, English, and every added one
- * in its place among them, never simply at the end.
- */
-export function byName(a: { name: string }, b: { name: string }): number {
-  return a.name.localeCompare(b.name)
-}
-
-export async function languageOptions(): Promise<LanguageOption[]> {
-  const options: LanguageOption[] = Object.entries(SHIPPED).map(([code, entry]) => ({ code, name: entry.name, added: false }))
-  for (const entry of await addedLanguages()) {
-    if (!(entry.code in SHIPPED)) options.push({ code: entry.code, name: entry.name || entry.code, added: true })
-  }
-  return options.sort(byName)
+/** The choices of the language menu: Deutsch, English and every added one in its place among them, by name. */
+export function languageOptions(): Promise<LanguageOption[]> {
+  return own.options(BUILT_IN)
 }
 
 function storedLanguage(): string | null {
@@ -162,10 +123,7 @@ export async function changeLanguage(code: string, remember = true): Promise<boo
   return true
 }
 
-/** The English texts as a file to translate, with the `_meta` entry the server reads the name from. */
-export function templateFile(): Blob {
-  const template = { _meta: { name: 'Name of the language in itself, for example Español' }, ...en }
-  return new Blob([JSON.stringify(template, null, 2) + '\n'], { type: 'application/json' })
-}
+/** The English texts, for the template of the card "Sprachen" (the module adds `_meta`). */
+export const ENGLISH = en as FileTexts
 
 export default i18n

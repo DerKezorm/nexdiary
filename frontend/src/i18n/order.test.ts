@@ -3,19 +3,19 @@
  * a language the operator added in its place among them, not simply at the end.
  */
 
-import { forgetAddedLanguages, languageOptions } from './index'
+import { languageOptions, own } from './index'
 
 function serve(list: unknown): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => new Response(JSON.stringify(list), { status: 200, headers: { 'Content-Type': 'application/json' } })),
   )
-  forgetAddedLanguages()
+  own.forget()
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  forgetAddedLanguages()
+  own.forget()
 })
 
 describe('the language choice', () => {
@@ -26,9 +26,9 @@ describe('the language choice', () => {
 
   it('puts an added language in its place, not at the end', async () => {
     serve([
-      { code: 'fr', name: 'Français', keys: 1 },
-      { code: 'af', name: 'Afrikaans', keys: 1 },
-      { code: 'es', name: 'Español', keys: 1 },
+      { code: 'fr', name: 'Français', keys: 1, built_in: false, own: true },
+      { code: 'af', name: 'Afrikaans', keys: 1, built_in: false, own: true },
+      { code: 'es', name: 'Español', keys: 1, built_in: false, own: true },
     ])
     const options = await languageOptions()
     expect(options.map((option) => option.name)).toEqual(['Afrikaans', 'Deutsch', 'English', 'Español', 'Français'])
