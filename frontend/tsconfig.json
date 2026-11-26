@@ -18,8 +18,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src"],
-  // TODO sicherung 1.0.1 (bauplaene-stand 7685875): the module's own test names three unused parameters, which
-  // nexdiary's strict settings refuse; vitest still runs it. Out again once the module's test is clean.
-  "exclude": ["src/vendor/nexsicherung/sicherung.test.tsx"]
+  "include": ["src"]
 }
