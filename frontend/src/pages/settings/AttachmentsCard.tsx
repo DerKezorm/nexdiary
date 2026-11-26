@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { attachmentsApi, type AttachmentSettings } from '../../api/client'
+import { api, attachmentsApi, type AttachmentSettings } from '../../api/client'
 import { clock } from '../../lib/attachments'
 import { setLimits } from '../../lib/attachmentUpload'
 import { Box, Button, Card, CheckboxRow, Field, Notice } from '../../vendor/nexui'
@@ -17,8 +17,9 @@ function took(seconds: number, t: (key: string, values?: Record<string, unknown>
 }
 
 /**
- * Server › General, cards 1 and 2 (plan "Einstellungen", Allgemein): "Grenzen" (how large a video and a recording or
- * PDF may be; the storage of each account is set under "Konten" since konten 1.1.0) and "Funktionen für alle Konten"
+ * Server › General, cards 1 and 2 (plan "Einstellungen", Allgemein): "Grenzen" ("Speicher für neue Konten", the
+ * limit a new account starts with, plan E44; how large a video and a recording or PDF may be; the limit of each account
+ * is set under Konten › Verwalten since konten 1.1.0) and "Funktionen für alle Konten"
  * (whether HEVC videos are offered to be converted, and how the queue of the converting stands). Without ffmpeg on the
  * server the first card says so: then there are no videos and no recordings, PDFs and links still work.
  */
@@ -67,6 +68,7 @@ export function AttachmentsCard() {
   return (
     <>
       <Card id="limits" icon="Gauge" title={t('server.limits')} subtitle={t('server.limitsHint')}>
+        <NewAccountsStorage />
         {!settings.ffmpeg && (
           <div role="status" data-no-ffmpeg>
             <Notice tone="warn">{t('attachments.admin.noFfmpeg')}</Notice>
@@ -113,5 +115,62 @@ export function AttachmentsCard() {
         <Outcome problem={features.problem} done={features.done} values={features.values} />
       </Card>
     </>
+  )
+}
+
+/** "Speicher für neue Konten": the limit a new account starts with, in GB; empty means no limit. Accounts there are
+ * keep theirs (their limit is set under Konten › Verwalten). Its own "Speichern", beside the field. */
+function NewAccountsStorage() {
+  const { t } = useTranslation()
+  const [value, setValue] = useState<string | null>(null)
+  const action = useAction()
+  const [invalid, setInvalid] = useState(false)
+  useEffect(() => {
+    let alive = true
+    api<{ new_account_storage_gb: number }>('/api/settings').then(
+      (found) => alive && setValue(found.new_account_storage_gb > 0 ? String(found.new_account_storage_gb) : ''),
+      () => undefined,
+    )
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (value === null) return null
+  const save = () => {
+    const text = value.trim().replace(',', '.')
+    const gb = text === '' ? 0 : Number(text)
+    const ok = Number.isFinite(gb) && gb >= 0 && gb <= 10000
+    setInvalid(!ok)
+    if (!ok) return
+    void action.run(async () => {
+      const saved = await api<{ new_account_storage_gb: number }>('/api/settings', { method: 'PUT', body: { new_account_storage_gb: gb } })
+      setValue(saved.new_account_storage_gb > 0 ? String(saved.new_account_storage_gb) : '')
+    }, t('settings.saved'))
+  }
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        save()
+      }}
+    >
+      <Field
+        label={t('server.newAccountStorage')}
+        type="text"
+        inputMode="decimal"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        hints={[t('server.newAccountStorageHint')]}
+        data-testid="new-account-storage"
+        action={
+          <Button kind="secondary" icon="Check" type="submit" busy={action.busy} testId="new-account-storage-save">
+            {t('common.save')}
+          </Button>
+        }
+      />
+      {invalid && <Notice tone="danger">{t('server.newAccountStorageInvalid')}</Notice>}
+      <Outcome problem={action.problem} done={action.done} values={action.values} />
+    </form>
   )
 }

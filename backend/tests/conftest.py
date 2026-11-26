@@ -146,7 +146,7 @@ def make_account(name: str, role: str = MEMBER, password: str = PASSWORD) -> Acc
     from app.services import quota
 
     with SessionLocal() as db:
-        # As every new account of the app: the server's "GB per person" as its own limit (konten 1.1.0, plan E24).
+        # As every new account of the app: "Speicher für neue Konten" as its own limit (konten 1.1.0, plan E24, E44).
         row = Account(name=name, role=role, password_hash=hash_password(password), storage_limit=quota.default_limit(db))
         db.add(row)
         db.commit()

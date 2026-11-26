@@ -74,6 +74,9 @@ DEFAULTS: dict[str, Any] = {
     "mail_last_error_at": None,
     #: What one person may keep in photos and drafts, in GB; 0: no limit.
     "storage_per_person_gb": 5,
+    #: What a new account may keep, in GB ("Speicher für neue Konten", plan E44); 0: no limit. Never saved: the same
+    #: as "GB per person" above, which it took over (E24); saving "GB per person" through the way of before sets it too.
+    "new_account_storage_gb": None,
     #: The AI that writes a day up from its notes (``services/ai.py``), one for everybody, set up by the operator only:
     #: none | local | openai | messages. None from the start: notes leave the server only when the operator wants it.
     "ai_provider": "none",

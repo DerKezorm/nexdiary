@@ -36,13 +36,24 @@ USED = (
 )
 
 
-def default_limit(db: Session) -> int | None:
-    """What a new account may keep, in bytes: the server's "GB per person" of before (``storage_per_person_gb``, 5
-    from the start; 0: no limit). Each account keeps its own limit from then on."""
+def default_gb(db: Session) -> float:
+    """What a new account may keep, in GB; 0: no limit. "Speicher für neue Konten" (``new_account_storage_gb``, plan
+    E44) once the operator saved it, before that the server's "GB per person" of before (``storage_per_person_gb``, 5
+    from the start)."""
+    chosen = settings_service.get(db, "new_account_storage_gb")
+    if chosen is None:
+        chosen = settings_service.get(db, "storage_per_person_gb")
     try:
-        gb = float(settings_service.get(db, "storage_per_person_gb") or 0)
+        gb = float(chosen or 0)
     except (TypeError, ValueError):
         gb = 0
+    return max(0.0, gb)
+
+
+def default_limit(db: Session) -> int | None:
+    """What a new account may keep, in bytes (``default_gb``); None: no limit. Each account keeps its own limit from
+    then on."""
+    gb = default_gb(db)
     return int(gb * GB) if gb > 0 else None
 
 

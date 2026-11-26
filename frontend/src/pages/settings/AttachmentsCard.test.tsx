@@ -1,6 +1,6 @@
 /**
- * Settings, Attachments: the real values of the server, the storage per person through the setting that exists, the
- * switch for converting, the queue in words, saving only what is in range, and the server without ffmpeg.
+ * Settings, Attachments: the real values of the server, "Speicher für neue Konten" (plan E44) with its own saving,
+ * the switch for converting, the queue in words, saving only what is in range, and the server without ffmpeg.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -12,6 +12,7 @@ import { idle } from '../../test/wait'
 import { AttachmentsCard } from './AttachmentsCard'
 
 let settings: AttachmentSettings
+let newAccounts = 5
 let calls: { method: string; url: string; body: unknown }[] = []
 let root: Root
 let box: HTMLDivElement
@@ -30,8 +31,11 @@ function serve(): void {
         return json(settings)
       }
       if (url === '/api/admin/attachments') return json(settings)
-      if (url === '/api/settings' && method === 'PUT') return json({ storage_per_person_gb: body.storage_per_person_gb })
-      if (url === '/api/settings') return json({ storage_per_person_gb: 5 })
+      if (url === '/api/settings' && method === 'PUT') {
+        newAccounts = body.new_account_storage_gb
+        return json({ storage_per_person_gb: 5, new_account_storage_gb: newAccounts })
+      }
+      if (url === '/api/settings') return json({ storage_per_person_gb: 5, new_account_storage_gb: newAccounts })
       return json({})
     }),
   )
@@ -53,13 +57,15 @@ async function type(field: HTMLInputElement, value: string): Promise<void> {
     field.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
-async function save(): Promise<void> {
-  await act(async () => box.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+/** The form of the attachment limits (the one with the number fields; "Speicher für neue Konten" has its own). */
+async function save(form: Element = fields()[0]!.closest('form')!): Promise<void> {
+  await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
   await idle()
 }
 
 beforeEach(async () => {
   await changeLanguage('de', false)
+  newAccounts = 5
   settings = { video_max_mb: 500, other_max_mb: 100, convert: true, ffmpeg: true, queue: { waiting: 0, running: null, last: { seconds_video: 84, seconds_took: 230 } } }
   serve()
 })
@@ -77,7 +83,7 @@ it('shows the values of the server and the queue in words', async () => {
   expect([...box.querySelectorAll('h2')].map((item) => item.textContent)).toEqual(['Grenzen', 'Funktionen für alle Konten'])
   expect([...box.querySelectorAll('[data-card]')].map((item) => item.getAttribute('data-card'))).toEqual(['limits', 'features'])
   expect(fields().map((field) => field.value)).toEqual(['500', '100'])
-  expect(box.textContent).toContain('Speicher je Konto setzt du unter „Konten“.')
+  expect(box.textContent).toContain('Die Grenze eines Kontos setzt du unter Konten › Verwalten.')
   expect(box.querySelector<HTMLInputElement>('[data-testid="feature-convert"]')!.checked).toBe(true)
   expect(box.querySelector('[data-testid="queue"]')!.textContent).toContain('Warteschlange')
   expect(box.querySelector('[data-queue]')!.textContent).toBe('leer. Zuletzt umgewandelt: ein Video mit 1:24 in 3 Minuten 50.')
@@ -122,4 +128,30 @@ it('says when the server has no ffmpeg, and offers no converting then', async ()
   await show()
   expect(box.querySelector('[data-no-ffmpeg]')!.textContent).toContain('Auf diesem Server fehlt ffmpeg. Videos und Sprachaufnahmen gehen deshalb nicht, PDFs und Links schon.')
   expect(box.querySelector<HTMLInputElement>('[data-testid="feature-convert"]')!.disabled).toBe(true)
+})
+
+it('has "Speicher für neue Konten" with its own saving: the value of the server, empty for no limit', async () => {
+  await show()
+  const storage = () => box.querySelector<HTMLInputElement>('[data-testid="new-account-storage"]')!
+  const card = box.querySelector('[data-card="limits"]')!
+  expect(card.contains(storage())).toBe(true)
+  expect(card.textContent).toContain('Speicher für neue Konten')
+  expect(card.textContent).toContain('Leer heißt ohne Grenze.')
+  expect(storage().value).toBe('5')
+  // Its button sits beside the field (Field action) and saves only this one.
+  const button = box.querySelector<HTMLButtonElement>('[data-testid="new-account-storage-save"]')!
+  expect(storage().closest('form')!.contains(button)).toBe(true)
+  await type(storage(), '2,5')
+  await save(storage().closest('form')!)
+  expect(calls.filter((call) => call.method === 'PUT')).toEqual([{ method: 'PUT', url: '/api/settings', body: { new_account_storage_gb: 2.5 } }])
+  expect(storage().value).toBe('2.5')
+  await type(storage(), '')
+  await save(storage().closest('form')!)
+  expect(calls.at(-1)?.body).toEqual({ new_account_storage_gb: 0 })
+  expect(storage().value).toBe('')
+  const before = calls.length
+  await type(storage(), '-3')
+  await save(storage().closest('form')!)
+  expect(calls.length).toBe(before)
+  expect(card.textContent).toContain('Gib eine Zahl von 0 bis 10000 an')
 })

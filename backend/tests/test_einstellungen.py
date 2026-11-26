@@ -85,6 +85,29 @@ def test_the_way_of_before_still_sets_one_limit_for_everybody(client: TestClient
         assert quota.default_limit(db) == 2 * quota.GB
 
 
+def test_storage_for_new_accounts_is_the_default_of_new_ones_only(client: TestClient, operator: Account) -> None:
+    anna = make_account("anna")
+    # Never saved: the "GB per person" of before (5 from the start), which it took over.
+    assert client.get("/api/settings").json()["new_account_storage_gb"] == 5
+    saved = client.put("/api/settings", json={"new_account_storage_gb": 2.5})
+    assert saved.status_code == 200 and saved.json()["new_account_storage_gb"] == 2.5
+    assert saved.json()["storage_per_person_gb"] == 5, "the field of before keeps its value"
+    ben = make_account("ben")
+    with SessionLocal() as db:
+        assert quota.limit_bytes(db, anna.id) == 5 * quota.GB, "an account there keeps its own"
+        assert quota.limit_bytes(db, ben.id) == int(2.5 * quota.GB)
+    # Empty: no limit for new accounts.
+    assert client.put("/api/settings", json={"new_account_storage_gb": 0}).json()["new_account_storage_gb"] == 0
+    carl = make_account("carl")
+    with SessionLocal() as db:
+        assert quota.limit_bytes(db, carl.id) is None and quota.limit_bytes(db, ben.id) == int(2.5 * quota.GB)
+    assert client.put("/api/settings", json={"new_account_storage_gb": -1}).status_code == 422
+    # The way of before still means everybody, new accounts too (question 5).
+    assert client.put("/api/settings", json={"storage_per_person_gb": 3}).json()["new_account_storage_gb"] == 3
+    with SessionLocal() as db:
+        assert {quota.limit_bytes(db, row.id) for row in (anna, ben, carl, operator)} == {3 * quota.GB}
+
+
 def test_the_rights_save_through_the_module_and_the_old_answer_stays(client: TestClient, operator: Account) -> None:
     anna = make_account("anna")
     answer = client.put(f"/api/accounts/{anna.id}/permissions", json={"ai_allowed": False})

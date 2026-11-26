@@ -59,6 +59,8 @@ class SettingsOut(BaseModel):
     api_tokens_allowed: bool
     update_check: bool
     storage_per_person_gb: float
+    #: "Speicher für neue Konten" (plan E44), in GB; 0: no limit.
+    new_account_storage_gb: float
 
 
 class SettingsIn(BaseModel):
@@ -88,6 +90,8 @@ class SettingsIn(BaseModel):
     update_check: bool | None = None
     #: What one person may keep in photos and drafts; 0: no limit.
     storage_per_person_gb: float | None = Field(default=None, ge=0, le=quota.MAX_GB)
+    #: What a new account may keep, in GB; 0: no limit. Accounts there are keep theirs.
+    new_account_storage_gb: float | None = Field(default=None, ge=0, le=quota.MAX_GB)
 
 
 class TestMailIn(BaseModel):
@@ -118,6 +122,7 @@ def _view(db: DbSession) -> SettingsOut:
         api_tokens_allowed=bool(values["api_tokens_allowed"]),
         update_check=bool(values["update_check"]),
         storage_per_person_gb=float(values["storage_per_person_gb"] or 0),
+        new_account_storage_gb=quota.default_gb(db),
     )
 
 
@@ -176,11 +181,15 @@ def save(payload: SettingsIn, request: Request, operator: OperatorAccount, db: D
         elif isinstance(value, str):
             value = value.strip()
         changes[key] = value
+    if "storage_per_person_gb" in changes and "new_account_storage_gb" not in changes:
+        # The way of before meant everybody, new accounts too.
+        changes["new_account_storage_gb"] = changes["storage_per_person_gb"]
     settings_service.save(db, changes)
     if "storage_per_person_gb" in changes:
         # The way of before (one limit for everybody) keeps its effect: every account gets it as its own limit, and
         # new accounts start with it. Since konten 1.1.0 the operator sets it per account (Settings, Accounts).
-        quota.apply_to_everyone(db, quota.default_limit(db))
+        gb = float(changes["storage_per_person_gb"] or 0)
+        quota.apply_to_everyone(db, int(gb * quota.GB) if gb > 0 else None)
     logger.info("Settings changed keys=%s by=%s", ",".join(sorted(changes)), operator.name)
     return _view(db)
 

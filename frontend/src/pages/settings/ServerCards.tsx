@@ -40,6 +40,8 @@ export type ServerSettings = {
   api_tokens_allowed: boolean
   update_check: boolean
   storage_per_person_gb: number
+  /** "Speicher für neue Konten" (plan E44), in GB; 0: no limit. */
+  new_account_storage_gb: number
 }
 
 type Change = Partial<ServerSettings> & { smtp_password?: string; current_password?: string; confirm_address?: boolean }
