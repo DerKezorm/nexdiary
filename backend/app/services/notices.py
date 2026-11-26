@@ -25,7 +25,7 @@ from typing import Any
 from .. import clock
 from ..models import Account
 from ..vendor.nexkonten.sessions import describe_browser
-from . import diary, mailer, push
+from . import diary, kontenpost, push
 
 logger = logging.getLogger("nexdiary.notices")
 
@@ -204,7 +204,7 @@ def _send(account_id: int, address: str, agent: str, moment: datetime) -> None:
             if account is None or account.deleted_at is not None:
                 return  # a deleted account hears nothing in its 30 days
             db.expunge(account)
-            mail_to = account.email if mailer.configured(db) and account.email_confirmed else ""
+            mail_to = account.email if kontenpost.configured(db) and account.email_confirmed else ""
 
         def for_lang(lang: str) -> push.Message:
             chosen = language_of(lang or account.language)
@@ -228,7 +228,6 @@ def _mail(account: Account, agent: str) -> None:
     moment in the person's time zone, the button to Security; never the network (``kontenpost.letter_of``). To an
     address that counts; a server that does not take it leaves it in the outbox."""
     from ..db import SessionLocal
-    from . import kontenpost
 
     with SessionLocal() as db:
         mail = kontenpost.new_sign_in(db, account)
@@ -266,7 +265,7 @@ def _send_reset(account_id: int, by: str) -> None:
             if account is None or account.deleted_at is not None:
                 return  # a deleted account hears nothing in its 30 days
             db.expunge(account)
-            mail_to = account.email if mailer.configured(db) and account.email_confirmed else ""
+            mail_to = account.email if kontenpost.configured(db) and account.email_confirmed else ""
 
         def for_lang(lang: str) -> push.Message:
             title, body = RESET_TEXTS[language_of(lang or account.language)]
@@ -277,8 +276,7 @@ def _send_reset(account_id: int, by: str) -> None:
         logger.info("Second factor reset notice pushed name=%s devices=%s", account.name, result.sent)
         if mail_to:
             from ..vendor import nexkonten
-            from . import kontenpost
-
+        
             mail = nexkonten.Mail(nexkonten.MAIL_FACTOR_RESET, mail_to, account.id, account.name,
                                   account.display_name or "")
             with SessionLocal() as db:
@@ -335,7 +333,7 @@ def _send_unlinked(account_id: int, by: str, provider: str) -> None:
             if account is None or account.deleted_at is not None:
                 return  # a deleted account hears nothing in its 30 days
             db.expunge(account)
-            mail_to = account.email if mailer.configured(db) else ""
+            mail_to = account.email if kontenpost.configured(db) else ""
 
         def for_lang(lang: str) -> push.Message:
             title, body = UNLINKED_TEXTS[language_of(lang or account.language)]
@@ -346,8 +344,7 @@ def _send_unlinked(account_id: int, by: str, provider: str) -> None:
         logger.info("Provider unlinked notice pushed name=%s devices=%s", account.name, result.sent)
         if mail_to:
             from ..vendor import nexpost
-            from . import kontenpost
-
+        
             with SessionLocal() as db:
                 lang = kontenpost.language_for(db, account)
                 subject, paragraphs = UNLINKED_MAIL[language_of(lang)]

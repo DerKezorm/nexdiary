@@ -27,7 +27,7 @@ from ..deps import (
 from ..errors import error
 from ..models import Account as AccountRow
 from ..security import encrypt_secret
-from ..services import accounts, mailer, passkeys, quota, readiness, settings_service, totp, vault
+from ..services import accounts, kontenpost, passkeys, quota, readiness, settings_service, totp, vault
 from ..services.oidc_store import SqlStore
 from ..vendor.nexoidc import authentik, providers
 
@@ -200,8 +200,8 @@ def mail_test(payload: TestMailIn, _operator: OperatorAccount, db: DbSession) ->
     if not accounts.EMAIL_PATTERN.match(to):
         raise error("invalid_email", "This is not a mail address.", 422)
     try:
-        mailer.send_test(db, to)
-    except mailer.MailError as exc:
+        kontenpost.send_test(db, to)
+    except kontenpost.MailError as exc:
         raise error(exc.code, str(exc), 502) from exc
 
 

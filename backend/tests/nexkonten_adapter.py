@@ -216,8 +216,8 @@ class Adapter(StandardAdapter):
 
     def forgot_through_route(self, typed: str, *, mail_fails: bool) -> tuple[list[str], int]:
         """Through nexdiary's own route ``POST /api/auth/forgot`` with a mail server and the public address. nexdiary
-        sends a letter of the post module at once through its own mailer (``mailer.send_letter``, then
-        ``mailer._send``), caught here; ``mail_fails`` makes the mailer refuse as an unreachable server would."""
+        sends a letter of the post module at once (``kontenpost.deliver``, ``nexpost.outbox.deliver_now``), caught by
+        the module's ``catch_mail``; ``mail_fails`` makes it refuse as an unreachable server would."""
         import pytest as _pytest
         from fastapi.testclient import TestClient
         from sqlalchemy import func, select
@@ -226,21 +226,14 @@ class Adapter(StandardAdapter):
         from app.main import app
         from app.models import MailOutbox
         from app.routers import resets as resets_router
-        from app.services import mailer, notices, settings_service
-
-        sent: list[str] = []
-
-        def send_letter(_db: Any, letter: Any) -> None:
-            if mail_fails:
-                raise mailer.MailError("mail_failed", "The mail server did not take the mail.")
-            sent.append(letter.to)
+        from app.services import notices, settings_service
+        from app.vendor.nexpost.testing import catch_mail
 
         with SessionLocal() as db:
             settings_service.save(db, {"smtp_host": "mail.example.com", "smtp_from": "diary@example.com",
                                        "public_url": "https://diary.example.com"})
             before = int(db.scalar(select(func.count()).select_from(MailOutbox)) or 0)
-        with _pytest.MonkeyPatch.context() as patch:
-            patch.setattr(mailer, "send_letter", send_letter)
+        with _pytest.MonkeyPatch.context() as patch, catch_mail(fail=mail_fails) as caught:
             patch.setattr(resets_router, "FORGOT_IN_THREAD", False)
             answer = TestClient(app, base_url="https://diary.example.com", headers=TAB).post(
                 "/api/auth/forgot", json={"name": typed})
@@ -248,7 +241,7 @@ class Adapter(StandardAdapter):
             notices.settle()
         with SessionLocal() as db:
             after = int(db.scalar(select(func.count()).select_from(MailOutbox)) or 0)
-        return sent, after - before
+        return [letter.to for letter in caught.sent], after - before
 
     def picture_status(self, owner: Any, viewer: Any | None) -> int:
         """Through nexdiary's own route ``GET /api/avatars/{id}``, signed in as ``viewer`` or as nobody."""

@@ -68,7 +68,6 @@ from ..services import (
     family,
     kontenpost,
     locales,
-    mailer,
     notices,
     quota,
     reminders,
@@ -566,7 +565,7 @@ def me(request: Request, account: Account, db: DbSession) -> dict[str, Any]:
     stage = session_of(request).stage
     return {
         **account_view(account),
-        "mail": mailer.configured(db),
+        "mail": kontenpost.configured(db),
         # A link for a new address can go out (a mail server and the public address); without, an address counts at
         # once.
         "mail_links": kontenpost.can_mail(db),
@@ -714,7 +713,7 @@ def change_address(db: DbSession, row: AccountRow, address: str, *, password: st
     if changed.mail is not None:
         try:
             kontenpost.send_now(db, changed.mail, keep=False)
-        except mailer.MailError as exc:
+        except kontenpost.MailError as exc:
             profiles.withdraw_email_change(KontenStore(db), row.id)
             raise error(exc.code, "The mail server did not take the mail.", 409 if exc.code == "mail_off" else 502) \
                 from exc
@@ -760,7 +759,7 @@ def resend_email_link(account: Account, db: DbSession) -> dict[str, Any]:
         kontenpost.send_now(db, mail, keep=False)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
-    except mailer.MailError as exc:
+    except kontenpost.MailError as exc:
         raise error(exc.code, "The mail server did not take the mail.", 409 if exc.code == "mail_off" else 502) \
             from exc
     row = db.get(AccountRow, account.id)
@@ -775,7 +774,7 @@ def prove_email_link(account: Account, db: DbSession) -> dict[str, Any]:
         kontenpost.send_now(db, mail, keep=False)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
-    except mailer.MailError as exc:
+    except kontenpost.MailError as exc:
         raise error(exc.code, "The mail server did not take the mail.", 409 if exc.code == "mail_off" else 502) \
             from exc
     row = db.get(AccountRow, account.id)

@@ -62,18 +62,17 @@ class Adapter(StandardAdapter):
     def new_sign_in_letter(self, where: str, sender: str) -> Any:
         """An account with a confirmed address signs in through nexdiary's route ``POST /api/auth/login`` from a
         browser it does not know (not its very first sign-in); the letter nexdiary sends for it at once
-        (``kontenpost.send_now``, ``mailer.send_letter``), caught there."""
-        import pytest as _pytest
+        (``kontenpost.send_now``, ``kontenpost.deliver``), caught by the module's ``catch_mail``."""
         from fastapi.testclient import TestClient
 
         from app.db import SessionLocal
         from app.main import app
         from app.models import OPERATOR, SIGN_IN_PASSWORD, Account
         from app.security import hash_password
-        from app.services import mailer, notices, settings_service
+        from app.services import notices, settings_service
+        from app.vendor.nexpost.testing import catch_mail
 
         secret = password()
-        caught: list[Any] = []
         with SessionLocal() as db:
             settings_service.save(db, {"smtp_host": "mail.example.com", "smtp_from": "diary@example.com",
                                        "public_url": "https://diary.example.com"})
@@ -81,14 +80,13 @@ class Adapter(StandardAdapter):
                            password_hash=hash_password(secret), email="kim@example.com", email_confirmed=True,
                            signed_in_before=True, profile={"timezone": "Europe/Berlin"}))
             db.commit()
-        with _pytest.MonkeyPatch.context() as patch:
-            patch.setattr(mailer, "send_letter", lambda _db, letter: caught.append(letter))
+        with catch_mail() as letters:
             client = TestClient(app, base_url="https://diary.example.com", client=(sender, 50000),
                                 headers={"X-Nexdiary-Client": "tab-contract", "User-Agent": where})
             answer = client.post("/api/auth/login", json={"name": "kim", "password": secret})
             assert answer.status_code == 200, answer.text
             notices.settle()
-        [letter] = [letter for letter in caught if letter.kind == "new_sign_in"]
+        [letter] = [letter for letter in letters.sent if letter.kind == "new_sign_in"]
         return letter
 
     def raw_text(self) -> str:

@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from ..deps import DbSession, OperatorAccount, address_failed, address_guard, client_ip, confirm_operator
 from ..errors import error
 from ..security import MIN_PASSWORD
-from ..services import kontenpost, mailer, notices, settings_service
+from ..services import kontenpost, notices, settings_service
 from ..services.konten_store import KontenStore, own_store
 from ..vendor import nexkonten
 from ..vendor.nexkonten import resets
@@ -74,7 +74,7 @@ def _later(job: Any) -> None:
 
 
 def _send(mail: nexkonten.Mail) -> None:
-    """The link at once, through ``mailer._send`` (the one place that speaks SMTP): a mail that does not go out
+    """The link at once, through the post module (``kontenpost.deliver``): a mail that does not go out
     takes its link with it (it raises, the module drops the link), so nothing waits in the outbox."""
     from ..db import SessionLocal
 
@@ -152,7 +152,7 @@ def send_link(
     if made.mail is not None:
         try:
             kontenpost.send_now(db, made.mail, by=operator.display_name or operator.name, keep=False)
-        except mailer.MailError as exc:
+        except kontenpost.MailError as exc:
             # Mail was the way: kept, the link would stand without anybody holding it.
             resets.reset_mail_failed(KontenStore(db), account_id)
             raise error(exc.code, str(exc), 502) from exc

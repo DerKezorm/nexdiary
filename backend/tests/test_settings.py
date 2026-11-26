@@ -16,7 +16,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Account, AuthSession, Setting
 from app.security import decrypt_secret
-from app.services import backups, mailer, settings_service
+from app.services import backups, kontenpost, settings_service
 from app.vendor.nexsicherung import restore
 
 from .conftest import PASSWORD, make_account, sign_in
@@ -158,9 +158,9 @@ def test_mail_carries_a_date_header(client: TestClient, operator: Account, smtp:
 
 def test_mail_off_without_a_server() -> None:
     with SessionLocal() as db:
-        assert mailer.configured(db) is False
-        with pytest.raises(mailer.MailError) as caught:
-            mailer.send_test(db, "dora@example.com")
+        assert kontenpost.configured(db) is False
+        with pytest.raises(kontenpost.MailError) as caught:
+            kontenpost.send_test(db, "dora@example.com")
     assert caught.value.code == "mail_off"
 
 

@@ -1,7 +1,9 @@
 """The mails of the shared account module, through the shared post module: the account module says what to send
 (``nexkonten.Mail``), this builds the link from the public address and the token, writes the letter
 (``nexpost.letters``) in the language of the account, else the first operator's, else English, and sends it through
-``mailer.send_letter`` (``mailer._send``, the one place that speaks SMTP).
+the post module (``deliver``: ``nexpost.outbox.deliver_now``, its connection and the result on the operator's page).
+Since the plan's E51 nexdiary has no mailer of its own any more: ``configured``, ``deliver``, ``send_test`` and
+``MailError`` with the codes of before (``mail_off``, ``invalid_email``, ``mail_failed``) live here.
 
 - ``send_now``: at once (a link somebody waits for: a new address, a forgotten password, the operator's link, an
   invitation). A server that does not take it leaves the letter in the outbox for another try
@@ -19,10 +21,53 @@ from sqlalchemy.orm import Session
 
 from ..models import OPERATOR, Account
 from ..vendor import nexkonten, nexpost
-from . import mailer, settings_service
+from . import settings_service
 from .post_store import PostStore
 
 logger = logging.getLogger("nexdiary.mail")
+
+#: The codes of before, which the routes and the pages know; every other reason of the module counts as the last.
+KEPT = ("mail_off", "invalid_email")
+
+
+class MailError(Exception):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def configured(db: Session) -> bool:
+    return PostStore(db).mail_settings().configured
+
+
+def deliver(db: Session, letter: nexpost.Letter) -> None:
+    """A letter of the post module at once (``deliver_now``). ``MailError`` with ``mail_off``, ``invalid_email`` or
+    ``mail_failed``."""
+    store = PostStore(db)
+    if not store.mail_settings().configured:
+        raise MailError("mail_off", "No mail server is set up.")
+    try:
+        nexpost.send.message(store.mail_settings(), letter)
+    except (nexpost.MailError, ValueError) as exc:
+        raise MailError("invalid_email", "This is not a mail address.") from exc
+    try:
+        nexpost.outbox.deliver_now(store, letter)
+    except nexpost.MailError as exc:
+        # The reason goes to the log by its kind only: an SMTP answer can quote the address or the credentials.
+        cause = exc.__cause__
+        logger.warning("Mail not sent reason=%s kind=%s", exc.code, type(cause).__name__ if cause else "-")
+        code = exc.code if exc.code in KEPT else "mail_failed"
+        raise MailError(code, "The mail server did not take the mail.") from exc
+    logger.info("Mail sent kind=%s", letter.kind or "-")
+
+
+def send_test(db: Session, to: str, language: str = "en") -> None:
+    """The operator's test mail of the module (with the sender's name and the logo), in the language of the page."""
+    try:
+        letter = nexpost.letters.compose("test", to, language=language, values={})
+    except (nexpost.MailError, ValueError) as exc:
+        raise MailError("invalid_email", "This is not a mail address.") from exc
+    deliver(db, letter)
 
 #: Where each link leads in the interface.
 PAGES = {
@@ -40,7 +85,7 @@ def link_for(db: Session, mail: nexkonten.Mail, base: str = "") -> str:
 
 def can_mail(db: Session) -> bool:
     """A mail server and the public address (a link in a mail never points anywhere a request made up)."""
-    return mailer.configured(db) and bool(settings_service.public_url(db))
+    return configured(db) and bool(settings_service.public_url(db))
 
 
 def language_for(db: Session, account: Account | None) -> str:
@@ -103,9 +148,9 @@ def queue(db: Session, letter: nexpost.Letter) -> None:
 def send_now(db: Session, mail: nexkonten.Mail | None, *, by: str = "", where: str = "", days: int = 0,
              keep: bool = True, base: str = "") -> bool:
     """At once through the mail server. ``keep``: a mail the server did not take waits in the outbox for another
-    try (True: it counts as on its way). ``keep=False``: ``mailer.MailError`` for the caller. False when there is
+    try (True: it counts as on its way). ``keep=False``: ``MailError`` for the caller. False when there is
     nothing to send or no server."""
-    if mail is None or not mailer.configured(db) or _deleted(db, mail.account_id):
+    if mail is None or not configured(db) or _deleted(db, mail.account_id):
         return False
     try:
         letter = letter_of(db, mail, by=by, where=where, days=days, base=base)
@@ -113,10 +158,10 @@ def send_now(db: Session, mail: nexkonten.Mail | None, *, by: str = "", where: s
         logger.warning("Mail not sent kind=%s reason=%s", mail.kind, type(exc).__name__)
         if keep:
             return False
-        raise mailer.MailError("invalid_email", "This is not a mail address.") from exc
+        raise MailError("invalid_email", "This is not a mail address.") from exc
     try:
-        mailer.send_letter(db, letter)
-    except mailer.MailError:
+        deliver(db, letter)
+    except MailError:
         if not keep:
             raise
         queue(db, letter)

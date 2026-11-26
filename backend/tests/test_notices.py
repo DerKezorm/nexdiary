@@ -17,7 +17,8 @@ from app.db import SessionLocal
 from app.main import app
 from app.models import Account
 from app.security import DEVICE_COOKIE
-from app.services import mailer, notices, settings_service
+from app.services import notices, settings_service
+from app.vendor import nexpost
 
 from .conftest import PASSWORD, make_account
 from .fake_push import FakePushService
@@ -41,8 +42,10 @@ def log_in(client: TestClient, name: str = "anna") -> None:
 @pytest.fixture
 def mails(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[EmailMessage]]:
     sent: list[EmailMessage] = []
-    # ``mailer._send`` is the one place that speaks SMTP; the notice is a letter of the shared post module.
-    monkeypatch.setattr(mailer, "_send", lambda _db, message: sent.append(message))
+    # ``nexpost.outbox.deliver_now`` is the one place a mail goes out at once (``kontenpost.deliver``); the notice is a
+    # letter of the shared post module, kept here as the message the module writes from it.
+    monkeypatch.setattr(nexpost.outbox, "deliver_now", lambda store, letter: sent.append(
+        nexpost.send.message(store.mail_settings(), letter)))
     with SessionLocal() as db:
         settings_service.save(db, {"smtp_host": "mail.example.com", "smtp_from": "diary@example.com"})
     yield sent
@@ -162,7 +165,8 @@ def test_a_forged_or_foreign_device_cookie_is_news(anna: Account, push_service: 
 def test_without_a_mail_server_or_address_only_the_push_goes(anna: Account, push_service: FakePushService,
                                                              monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[EmailMessage] = []
-    monkeypatch.setattr(mailer, "_send", lambda _db, message: sent.append(message))
+    monkeypatch.setattr(nexpost.outbox, "deliver_now", lambda store, letter: sent.append(
+        nexpost.send.message(store.mail_settings(), letter)))
     with browser("203.0.113.57") as phone:
         log_in(phone)
     notices.settle()

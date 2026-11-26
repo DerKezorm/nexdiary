@@ -23,7 +23,7 @@ from ..errors import error
 from ..models import Account as AccountRow
 from ..models import Invite, utcnow
 from ..security import MIN_PASSWORD, SESSION_COOKIE, brake, hash_token, session_account
-from ..services import kontenpost, mailer, settings_service
+from ..services import kontenpost, settings_service
 from ..services.konten_store import KontenStore
 from ..vendor import nexkonten, nexpost
 from ..vendor.nexkonten import invites as konten_invites
@@ -120,9 +120,9 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
                         "valid": nexpost.letters.validity(kontenpost.language_for(db, None), days=days)},
                 link=link,
             )
-            mailer.send_letter(db, letter)
+            kontenpost.deliver(db, letter)
             sent = True
-        except (mailer.MailError, nexpost.MailError, ValueError) as exc:
+        except (kontenpost.MailError, nexpost.MailError, ValueError) as exc:
             # The link was to go by mail only: kept, the invitation would stand without anybody holding its link.
             db.delete(row)
             db.commit()
