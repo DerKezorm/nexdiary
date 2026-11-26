@@ -39,7 +39,7 @@ from app.db import SessionLocal, engine
 from app.main import app
 from app.models import Account
 from app.security import SESSION_COOKIE, brake
-from app.services import brakes, mailer, totp, vault
+from app.services import brakes, totp, vault
 from app.vendor import nexoidc
 from app.vendor.nexoidc import attempt, protocol
 
@@ -124,18 +124,6 @@ def anbieter():
     nexoidc.use_transport(None)
     protocol.clear_caches()
     attempt.forget_used_states()
-
-
-@pytest.fixture
-def post(monkeypatch):
-    gesendet: list[dict] = []
-
-    def senden(db, message):
-        body = message.get_body(("plain",))
-        gesendet.append({"an": str(message["To"]), "text": body.get_content() if body else ""})
-
-    monkeypatch.setattr(mailer, "_send", senden)
-    return gesendet
 
 
 def browser() -> TestClient:
@@ -360,3 +348,40 @@ def test_after_the_change_a_renamed_account_keeps_its_diary_and_its_shares(besta
     leser = browser()
     anmelden(leser, erika)
     assert leser.get(f"/api/shared/{konto_id('jonas-neu')}/{GETEILT['tag']}").json()["text"] == GETEILT["text"]
+
+
+# --- AFTER_THE_CHANGE (plan E51, point 4) ------------------------------------------------------------------------------
+# The only part that may change: how the test reaches what goes out by mail. 0.12.0 caught it at its own mailer
+# (``app.services.mailer._send``); since post 1.1.0 every mail goes through the shared post module, and nexdiary has
+# no mailer of its own any more. The fixture ``post`` catches the same mails there (``nexpost.testing.catch_mail``,
+# the mails sent at once, as ``_send`` saw them), with the same fields: the address (``an``) and the plain text.
+
+
+class _Gesendet:
+    """The mails sent at once, read as the list of before (``[{"an": …, "text": …}]``) while they come in."""
+
+    def __init__(self, caught):
+        self._caught = caught
+
+    def _list(self):
+        return [{"an": letter.to, "text": letter.text} for letter in self._caught.sent]
+
+    def __iter__(self):
+        return iter(self._list())
+
+    def __len__(self):
+        return len(self._caught.sent)
+
+    def __bool__(self):
+        return bool(self._caught.sent)
+
+    def __eq__(self, other):
+        return self._list() == other
+
+
+@pytest.fixture
+def post():
+    from app.vendor.nexpost.testing import catch_mail
+
+    with catch_mail() as caught:
+        yield _Gesendet(caught)
