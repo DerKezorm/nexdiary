@@ -3,14 +3,14 @@
     "lead": "nexdiary now works together with your other nex apps and with AI tools, and its settings are laid out as in every nex app. Your diary stays as it is.",
     "sections": [
       {
-        "title": "Connected with nextasks in one click",
+        "title": "Connected with nextime and nextasks in one click",
         "where": "My account › Connections; Writing",
-        "body": "Under My account › Connections there is the card “Other nex apps”. Click “Connect with nextasks”, agree once in nextasks, done. No key to copy. nexdiary may only read your tasks there, nothing else. When you then write a day up, the card “From your other apps” beside your notes lists the tasks done that day, with their time, so it is easier to remember what the day brought. nexdiary keeps none of it. The card of the connection shows since when you are connected, with “Check now” and “Disconnect”. The operator sets nextasks up once; after that it is one click for everybody."
+        "body": "Under My account › Connections, nextime has a card of its own, and so has nextasks. Click “Connect with nextime” or “Connect with nextasks”, agree once in the other app, done. No key to copy. nexdiary may only read there: your calendars and events in nextime, your tasks in nextasks, nothing else. When you then write a day up, the card “From your other apps” below your notes lists the events of that day and the tasks done on it, with their time, so it is easier to remember what the day brought. nexdiary keeps none of it. The card of a connection shows since when you are connected, with “Renew” and “Disconnect”; while the other app cannot be reached, it shows “Check now”. The operator sets each app up once under Server › Connections › Other nex apps; after that it is one click for everybody."
       },
       {
         "title": "AI tools (MCP)",
         "where": "My account › Connections › AI tools (MCP)",
-        "body": "An AI program such as a chat assistant can work with your diary if you want it to: add notes and, when you allow “Read entries”, read and search your days. You connect it with one click or make a key for it. For every tool you decide: allow, ask first or deny. What asks waits for your yes, and your browsers get a notification about it. Days others share with you, time capsules, photos and attachments are never shown to a program. MCP is off from the start; the operator opens it."
+        "body": "An AI program such as a chat assistant can work with your diary if you want it to: add notes and, when you allow “Read entries”, read and search your days. You connect it with one click or make a key for it. For every tool you decide: allow, ask first or deny. What asks waits for your yes, and your browsers get a notification about it. Days others share with you, time capsules, photos and attachments are never shown to a program. MCP is off from the start; the operator opens it under Server › Connections › Interfaces."
       },
       {
         "title": "Your own AI service, and what went out",

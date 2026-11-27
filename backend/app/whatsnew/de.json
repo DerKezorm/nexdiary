@@ -3,14 +3,14 @@
     "lead": "nexdiary arbeitet jetzt mit deinen anderen nex-Apps und mit KI-Werkzeugen zusammen, und die Einstellungen sind aufgebaut wie in jeder nex-App. Dein Tagebuch bleibt, wie es ist.",
     "sections": [
       {
-        "title": "Mit nextasks verbunden, mit einem Klick",
+        "title": "Mit nextime und nextasks verbunden, mit einem Klick",
         "where": "Mein Konto › Verbindungen; Schreiben",
-        "body": "Unter Mein Konto › Verbindungen steht die Karte „Andere nex-Apps“. Klick auf „Mit nextasks verbinden“, stimm in nextasks einmal zu, fertig. Kein Schlüssel zum Abtippen. nexdiary darf dort nur deine Aufgaben lesen, sonst nichts. Schreibst du danach einen Tag auf, steht neben deinen Notizen die Karte „Aus deinen anderen Apps“ mit den Aufgaben, die an diesem Tag erledigt wurden, samt Uhrzeit. So fällt dir leichter ein, was der Tag gebracht hat. nexdiary speichert davon nichts. Die Karte der Verbindung zeigt, seit wann ihr verbunden seid, mit „Jetzt prüfen“ und „Trennen“. Der Betreiber richtet nextasks einmal ein, danach ist es für alle ein Klick."
+        "body": "Unter Mein Konto › Verbindungen hat nextime eine eigene Karte, nextasks ebenso. Klick auf „Mit nextime verbinden“ oder „Mit nextasks verbinden“, stimm in der anderen App einmal zu, fertig. Kein Schlüssel zum Abtippen. nexdiary darf dort nur lesen: in nextime deine Kalender und Termine, in nextasks deine Aufgaben, sonst nichts. Schreibst du danach einen Tag auf, steht unter deinen Notizen die Karte „Aus deinen anderen Apps“ mit den Terminen des Tages und den Aufgaben, die an diesem Tag erledigt wurden, samt Uhrzeit. So fällt dir leichter ein, was der Tag gebracht hat. nexdiary speichert davon nichts. Die Karte einer Verbindung zeigt, seit wann ihr verbunden seid, mit „Erneuern“ und „Trennen“; ist die andere App gerade nicht erreichbar, steht dort „Jetzt prüfen“. Der Betreiber richtet jede App einmal unter Server › Verbindungen › Andere nex-Apps ein, danach ist es für alle ein Klick."
       },
       {
         "title": "KI-Werkzeuge (MCP)",
         "where": "Mein Konto › Verbindungen › KI-Werkzeuge (MCP)",
-        "body": "Ein KI-Programm wie ein Chat-Assistent kann mit deinem Tagebuch arbeiten, wenn du es willst: Notizen dazulegen und, wenn du „Einträge lesen“ erlaubst, deine Tage lesen und durchsuchen. Du verbindest es mit einem Klick oder legst einen Schlüssel an. Für jedes Werkzeug entscheidest du: erlauben, erst fragen oder verweigern. Was fragt, wartet auf dein Ja, und deine Browser bekommen dazu eine Mitteilung. Tage, die andere mit dir teilen, Zeitkapseln, Fotos und Anhänge sieht ein Programm nie. Ab Werk ist MCP aus, der Betreiber schaltet es frei."
+        "body": "Ein KI-Programm wie ein Chat-Assistent kann mit deinem Tagebuch arbeiten, wenn du es willst: Notizen dazulegen und, wenn du „Einträge lesen“ erlaubst, deine Tage lesen und durchsuchen. Du verbindest es mit einem Klick oder legst einen Schlüssel an. Für jedes Werkzeug entscheidest du: erlauben, erst fragen oder verweigern. Was fragt, wartet auf dein Ja, und deine Browser bekommen dazu eine Mitteilung. Tage, die andere mit dir teilen, Zeitkapseln, Fotos und Anhänge sieht ein Programm nie. Ab Werk ist MCP aus, der Betreiber schaltet es unter Server › Verbindungen › Schnittstellen frei."
       },
       {
         "title": "Eigener KI-Dienst und was hinausging",

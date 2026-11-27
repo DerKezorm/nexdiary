@@ -46,6 +46,7 @@ function serve(): void {
       if (url === '/api/days/2026-10-04/shares') return json({ date: '2026-10-04', people: [], with_values: false, with_notes: false })
       if (url === '/api/shared/7/2026-10-04') return json({ from: { id: 7, name: 'tom', display_name: 'Tom', avatar: null }, date: '2026-10-04', title: 'Von Tom', text: 'Ein Tag.', tags: [], cover: `photo:${COVER}`, photos: [{ id: WIDE, width: 4000, height: 1000 }, { id: TALL, width: 1000, height: 4000 }], heart: null, values: null, notes: null })
       if (url.startsWith('/api/shared/7/')) return json({})
+      if (url.startsWith('/api/whats-new')) return json({ version: '0.1.0', seen: '0.1.0', unread: [], more: false, current: null, earlier: false })
       return json([])
     }),
   )

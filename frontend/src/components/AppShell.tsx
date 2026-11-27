@@ -3,16 +3,17 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
 
-import { photosApi } from '../api/client'
+import { photosApi, tabFetch } from '../api/client'
 import { useAuth } from '../state/auth'
 import { CapsulesProvider, useCapsules } from '../state/capsules'
 import { SharedProvider, useShared } from '../state/shared'
+import { NexuiLanguage } from '../vendor/nexui'
+import { WhatsNewAfterUpdate } from '../vendor/nexwasneu/WhatsNew'
 
 import { Avatar } from './Avatar'
 import { LightboxProvider } from './Lightbox'
 import { PhotoDeleteProvider } from './PhotoDelete'
 import { Wordmark } from './Logo'
-import { WhatsNewBanner } from './WhatsNew'
 
 const NAV = [
   { to: '/', label: 'nav.today', icon: PenLine },
@@ -153,6 +154,22 @@ function SettingsLink({ phone = false }: { phone?: boolean }) {
   )
 }
 
+/**
+ * "What's new" after an update, from the shared module wasneu: the kit's banner under the head of the page, for the
+ * signed-in account, as long as it has texts it has not read or put away; "Was ist neu?" opens them. The account
+ * keeps what it read on the server (`whats_new_seen`), so the banner does not come back on another device.
+ */
+function AfterUpdate() {
+  const { i18n } = useTranslation()
+  const { me, refresh } = useAuth()
+  if (!me) return null
+  return (
+    <NexuiLanguage language={i18n.language}>
+      <WhatsNewAfterUpdate app="nexdiary" logo="/logo.svg?v=2" fetcher={tabFetch} language={i18n.language} onSeen={() => void refresh()} />
+    </NexuiLanguage>
+  )
+}
+
 function Frame() {
   const { t } = useTranslation()
   const { unseen } = useShared()
@@ -211,7 +228,7 @@ function Frame() {
             <SettingsLink phone />
           </div>
         </div>
-        <WhatsNewBanner />
+        <AfterUpdate />
         <Outlet />
       </main>
 

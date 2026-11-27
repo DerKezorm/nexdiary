@@ -30,7 +30,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import __version__, clock
+from .. import clock
 from ..config import get_settings
 from ..models import (
     MEMBER,
@@ -58,7 +58,7 @@ from ..security import (
     hash_token,
     verify_password,
 )
-from ..vendor import nexkonten
+from ..vendor import nexkonten, nexwasneu
 from ..vendor.nexkonten import (
     Access,
     AccountId,
@@ -321,7 +321,7 @@ class KontenStore:
             password_hash=hash_password(new.password) if new.password else "",
             password_changed_at=utcnow() if new.password else None,
             language=new.language or "",
-            whats_new_seen=__version__,
+            whats_new_seen=nexwasneu.seen_for_new_account(),
             device_key=secrets.token_hex(16),
             storage_limit=quota.default_limit(self.db),
             # Light, dark or as the system lives in the profile; a new account starts with "system" (E45).

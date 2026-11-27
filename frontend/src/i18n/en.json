@@ -658,18 +658,9 @@
       "expiredText": "This link has expired. Ask for a new one, or tap “Forgot your password?” when signing in."
     }
   },
-  "whatsNew": {
-    "title": "New in nexdiary {{version}}",
-    "banner": "nexdiary {{version}} is here.",
-    "show": "What's new?",
-    "putAway": "Put away",
-    "where": "Where:",
-    "done": "Got it"
-  },
   "about": {
     "subtitle": "A diary for the family: gather during the day, write it down in the evening.",
     "version": "Version",
-    "whatsNew": "What's new",
     "newer": "Version {{version}} is out",
     "licence": "Licence",
     "source": "Source code",

@@ -1,6 +1,7 @@
 /**
- * About nexdiary, the ui kit's `AboutPage` (plan "Einstellungen", "Über"): version with "What's new", licence, where it
- * comes from, whether a newer one is out, and what it is built with (the fonts below the parts). An area of the
+ * About nexdiary, the ui kit's `AboutPage` (plan "Einstellungen", "Über"): version with "What's new" (the shared module
+ * wasneu: the newest text and the earlier versions, reading here puts nothing away), licence, where it comes from,
+ * whether a newer one is out, and what it is built with (the fonts below the parts). An area of the
  * settings (`/settings/about`, last in the navigation, for every account); the old addresses `/ueber` and
  * `/einstellungen/ueber` lead there.
  *
@@ -10,11 +11,11 @@
  */
 import { useTranslation } from 'react-i18next'
 
-import { tabId } from '../api/client'
-import { useWhatsNew } from '../lib/whatsNew'
+import { tabFetch } from '../api/client'
 import { useAuth } from '../state/auth'
 import { AboutPage, Notice, type BuiltWith } from '../vendor/nexui'
-import { useUpdates, useUpdatesTexts, whatGoesOut, type Fetcher } from '../vendor/nexupdates/updates'
+import { useUpdates, useUpdatesTexts, whatGoesOut } from '../vendor/nexupdates/updates'
+import { useAboutWhatsNew } from '../vendor/nexwasneu/useWhatsNew'
 
 const PARTS: BuiltWith[] = [
   { name: 'FastAPI', url: 'https://fastapi.tiangolo.com', licence: 'MIT' },
@@ -32,20 +33,13 @@ const PARTS: BuiltWith[] = [
 
 const FONTS = ['Fraunces', 'Lora', 'Nunito']
 
-/** nexdiary's way to the server for the module: its cookies and the name of its tab (changes are refused without). */
-const updatesFetch: Fetcher = (path, init) => {
-  const headers = new Headers(init.headers)
-  headers.set('X-Nexdiary-Client', tabId())
-  return fetch(path, { credentials: 'same-origin', ...init, headers })
-}
-
 export function AboutArea() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
-  const { entry } = useWhatsNew(me?.version, i18n.language)
+  const news = useAboutWhatsNew({ app: 'nexdiary', logo: '/logo.svg?v=2', fetcher: tabFetch, language: i18n.language })
   const texts = useUpdatesTexts(i18n.language)
   const { about, updates, showUpdates, onDaily, onCheck, checking, problem } = useUpdates({
-    fetcher: updatesFetch,
+    fetcher: tabFetch,
     base: '/api/about',
     operator: me?.role === 'operator',
     language: i18n.language,
@@ -55,32 +49,35 @@ export function AboutArea() {
 
   if (!about) return problem ? <Notice tone="danger">{problem}</Notice> : null
   return (
-    <AboutPage
-      app="nexdiary"
-      logo="/logo.svg?v=2"
-      tagline={t('about.subtitle')}
-      version={about.version}
-      licence={{ name: about.license, href: 'https://www.gnu.org/licenses/agpl-3.0.html' }}
-      source={about.repo_url}
-      releases={about.releases_url}
-      project={about.project_url || null}
-      whatsNew={entry}
-      updates={updates}
-      showUpdates={showUpdates}
-      operator={me?.role === 'operator'}
-      onDaily={onDaily}
-      onCheck={onCheck}
-      checking={checking}
-      builtWith={PARTS}
-      builtWithMore={
-        <div data-testid="about-fonts">
-          <h3 className="m-0 pt-1 text-sm leading-5 font-semibold text-[var(--nexui-text)]">{t('about.fonts')}</h3>
-          <p className="m-0 text-xs leading-relaxed text-[var(--nexui-text-muted)]">{t('about.fontsText')}</p>
-          <p className="m-0 text-sm">{FONTS.map((font) => `${font} (OFL-1.1)`).join(', ')}</p>
-        </div>
-      }
-      problem={problem}
-      texts={{ updatesWhatGoesOut: whatGoesOut(texts, 'nexdiary', undefined, others) }}
-    />
+    <>
+      <AboutPage
+        app="nexdiary"
+        logo="/logo.svg?v=2"
+        tagline={t('about.subtitle')}
+        version={about.version}
+        licence={{ name: about.license, href: 'https://www.gnu.org/licenses/agpl-3.0.html' }}
+        source={about.repo_url}
+        releases={about.releases_url}
+        project={about.project_url || null}
+        {...news.about}
+        updates={updates}
+        showUpdates={showUpdates}
+        operator={me?.role === 'operator'}
+        onDaily={onDaily}
+        onCheck={onCheck}
+        checking={checking}
+        builtWith={PARTS}
+        builtWithMore={
+          <div data-testid="about-fonts">
+            <h3 className="m-0 pt-1 text-sm leading-5 font-semibold text-[var(--nexui-text)]">{t('about.fonts')}</h3>
+            <p className="m-0 text-xs leading-relaxed text-[var(--nexui-text-muted)]">{t('about.fontsText')}</p>
+            <p className="m-0 text-sm">{FONTS.map((font) => `${font} (OFL-1.1)`).join(', ')}</p>
+          </div>
+        }
+        problem={problem}
+        texts={{ updatesWhatGoesOut: whatGoesOut(texts, 'nexdiary', undefined, others) }}
+      />
+      {news.window}
+    </>
   )
 }

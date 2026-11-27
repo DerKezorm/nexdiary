@@ -26,7 +26,6 @@ from sqlalchemy import delete, event, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import __version__
 from ..config import get_settings
 from ..db import SessionLocal
 from ..models import (
@@ -39,7 +38,7 @@ from ..models import (
 )
 from ..models import Invite as InviteRow
 from ..security import decrypt_secret, encrypt_secret
-from ..vendor import nexoidc
+from ..vendor import nexoidc, nexwasneu
 from ..vendor.nexoidc import (
     AccountState,
     Invite,
@@ -344,7 +343,7 @@ class SqlStore:
             address = invitation.email
         row = Account(
             name=name, display_name=shown, role=MEMBER, sign_in=SIGN_IN_OIDC, password_hash="",
-            whats_new_seen=__version__, email=address, email_confirmed=bool(address),
+            whats_new_seen=nexwasneu.seen_for_new_account(), email=address, email_confirmed=bool(address),
             email_proven=bool(address and invitation is not None and invitation.mailed),
             device_key=secrets.token_hex(16), storage_limit=quota.default_limit(self.db),
             # A new account starts as the system (konten 1.1.0, E45); never a value the browser holds.

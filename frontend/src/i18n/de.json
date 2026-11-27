@@ -658,18 +658,9 @@
       "expiredText": "Dieser Link ist abgelaufen. Frag nach einem neuen, oder tippe bei der Anmeldung auf „Passwort vergessen?“."
     }
   },
-  "whatsNew": {
-    "title": "Neu in nexdiary {{version}}",
-    "banner": "nexdiary {{version}} ist da.",
-    "show": "Was ist neu?",
-    "putAway": "Wegklicken",
-    "where": "Wo:",
-    "done": "Verstanden"
-  },
   "about": {
     "subtitle": "Ein Tagebuch für die Familie: tagsüber sammeln, abends aufschreiben.",
     "version": "Version",
-    "whatsNew": "Was ist neu",
     "newer": "Version {{version}} ist erschienen",
     "licence": "Lizenz",
     "source": "Quelltext",

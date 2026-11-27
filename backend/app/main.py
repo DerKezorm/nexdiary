@@ -19,6 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import __version__, private
 from .config import get_settings
 from .db import SessionLocal, init_db
+from .deps import whats_new_viewer
 from .errors import detail
 from .middleware import ForwardedProtoMiddleware, GuardMiddleware, RequestContextMiddleware, unhandled_error
 from .routers import (
@@ -81,8 +82,9 @@ from .services import apitokens as apitokens_service
 from .services import book as book_service
 from .services import capsules as capsules_service
 from .services import passkeys as passkeys_service
-from .vendor import nexoidc
+from .vendor import nexoidc, nexwasneu
 from .vendor.nexkonten import factor as konten_factor
+from .vendor.nexwasneu import api as wasneu_api
 
 logger = logging.getLogger("nexdiary")
 
@@ -307,6 +309,12 @@ app.add_exception_handler(Exception, unhandled_error)
 
 for module in ROUTERS:
     app.include_router(module.router)
+
+# "What's new" from the shared module (vendor/nexwasneu): the texts of every version in the package (whatsnew/), so the
+# image carries them; the banner after an update, the row on "About" and the history ask these routes.
+nexwasneu.configure(nexwasneu.AppConfig(app_name="nexdiary", version=lambda: __version__,
+                                        folder=Path(__file__).parent / "whatsnew", languages=("de", "en")))
+app.include_router(wasneu_api.router(viewer=whats_new_viewer))
 
 # The shared sign-in module learns who it runs in before the first request (vendor/nexoidc).
 oidc_store.configure()

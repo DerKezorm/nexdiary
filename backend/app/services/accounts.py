@@ -17,9 +17,10 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from .. import __version__, clock
+from .. import clock
 from ..models import MEMBER, ROLES, SIGN_IN_PASSWORD, Account, Invite, utcnow
 from ..security import hash_password, hash_token, verify_password
+from ..vendor import nexwasneu
 from . import quota
 
 logger = logging.getLogger("nexdiary.auth")
@@ -63,7 +64,7 @@ def create_with_password(db: Session, name: str, password: str, role: str = MEMB
         sign_in=SIGN_IN_PASSWORD,
         password_hash=hash_password(password),
         password_changed_at=utcnow(),
-        whats_new_seen=__version__,
+        whats_new_seen=nexwasneu.seen_for_new_account(),
         device_key=secrets.token_hex(16),
         storage_limit=quota.default_limit(db),
     )

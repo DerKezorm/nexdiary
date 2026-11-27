@@ -6,8 +6,10 @@
  */
 import german from './de.json'
 import english from './en.json'
-import newsDe from './whatsnew/de.json'
-import newsEn from './whatsnew/en.json'
+import { whatsNewTexts } from '../test/whatsNewTexts'
+
+const newsDe = await whatsNewTexts('de')
+const newsEn = await whatsNewTexts('en')
 
 type Tree = { [key: string]: string | Tree }
 

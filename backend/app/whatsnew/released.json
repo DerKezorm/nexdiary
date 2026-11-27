@@ -1,0 +1,62 @@
+{
+  "0.1.0": {
+    "de": "sha256-bKG5s2UJJR3d6O/iCkYahF4N+kGKVyYBPWnbzAMC9b4=",
+    "en": "sha256-cGLHmVfnXk/G++3rfPDkPcAf2dVkVRgOk6l+Io8GfBw="
+  },
+  "0.2.0": {
+    "de": "sha256-gVmLsTrdg9eRkr67rOApKicdfHrvnj1qzCxc5W3GAPs=",
+    "en": "sha256-W4cQmROxF+vmToh4ilJL8KhN1ro4/AChhSqAUw0AHjg="
+  },
+  "0.3.0": {
+    "de": "sha256-UjeTtaDIgDHTnH5K4iwh0FRexTib+7oqSYOWonws+pE=",
+    "en": "sha256-UZgjwTB7Z292e3Y7j8SEGmAxF1r+6sr4tczJE4LS/pw="
+  },
+  "0.4.0": {
+    "de": "sha256-ct9mJ05X6slzk3W1RtVcQYkJ2s9c81+vrLtVOnMBwNA=",
+    "en": "sha256-pcGVoXJJkrlcvH7ji57sZp4C4YTdd2yVHHD3hHiJSwI="
+  },
+  "0.5.0": {
+    "de": "sha256-WnXtUMySnUESnKJoug43MNkSorZ2fjQJpwr7rIaqZ8s=",
+    "en": "sha256-eswMpb78E20tcF4jXAvNoumsbxg0bp2A6FmsauDq4as="
+  },
+  "0.6.0": {
+    "de": "sha256-wN3ZB1pih3fA+SLvSOlc3bYMs+vzLvs4OGGMvVlH4yw=",
+    "en": "sha256-dnV4qVVUucZ8j6ei3SP/4BeiQfkMRlyxJ1KX6B0IGlI="
+  },
+  "0.7.0": {
+    "de": "sha256-qVKVFsO9+lf1gja5kpZz6dbM1fr8jUEeujxM8xYgiFE=",
+    "en": "sha256-/Q3iPUa/EEFWlK2lB6OXh8aY/kY7oVGPK+2ZBFTMtQY="
+  },
+  "0.8.0": {
+    "de": "sha256-inNtFMlojcL3sx5hcafW88i5GnDek0Aql0hnwXJteuw=",
+    "en": "sha256-euq/rSEpv+66SjvLgy3tDeH/pWbK2WkB+FkRHKkaALM="
+  },
+  "0.8.1": {
+    "de": "sha256-lpADt6OOq79Vw63eifdh/cvIBcYXiS0DChxp3SguoX0=",
+    "en": "sha256-t1174p6KsxsAztIYBATEWkr0qcAX9ouaj6JYcs3WaRw="
+  },
+  "0.9.0": {
+    "de": "sha256-Kw0Z/RKYbUVc4NuKhIoY/XSroDyEXzQ1cuovF+yULSg=",
+    "en": "sha256-R9cp5S0ici9ra5fTjbgGLg8FKRMLATYBsIXdOCzFmqc="
+  },
+  "0.10.0": {
+    "de": "sha256-DdIetX8LjkvQE8k2BYaPU7nb68lXITI7FjxiM5KJLXA=",
+    "en": "sha256-luzCkytQ2Sn4+6/XuNuOvOw+sKsfPthyzNlHFdGltN0="
+  },
+  "0.11.0": {
+    "de": "sha256-WvshKmptEI9SNHNqImlnE+zS/E6ikpgfGVHYU9FclIs=",
+    "en": "sha256-vxENs7JzU//beVGvRLTLCCZfVrXWebOPK+K5FHJkLqg="
+  },
+  "0.11.1": {
+    "de": "sha256-/TaXbasyHZ2vWNxM+tJ5sUikdge/Up+WF6+WtqQSO3A=",
+    "en": "sha256-NdE2n3IE9aHHgYYsqKswMnu7OyEBhtATjViqurV6lnQ="
+  },
+  "0.11.2": {
+    "de": "sha256-Z9EnmyOLzmc9SFM1ReU/fPazeyaJLzdYtP19AtTmC/o=",
+    "en": "sha256-s9367dUe9BKN+CmSUltMYMLYpws//V9laSciwoOt3Jw="
+  },
+  "0.12.0": {
+    "de": "sha256-f7StkCPf/4Bc87alzO1FlOqGVb8jySc44IXkLf5hesA=",
+    "en": "sha256-LDyEHqEPfqccmno3Mf4xmxuvN1Uymh0YG7j4lji1ICc="
+  }
+}

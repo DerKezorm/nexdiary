@@ -30,6 +30,14 @@ function randomId(): string {
 
 let clientId: string | null = null
 
+/** nexdiary's way to the server for the shared modules: its cookies and the name of its tab (changes are refused
+ * without, `GuardMiddleware`). */
+export function tabFetch(path: string, init: RequestInit): Promise<Response> {
+  const headers = new Headers(init.headers)
+  headers.set('X-Nexdiary-Client', tabId())
+  return fetch(path, { credentials: 'same-origin', ...init, headers })
+}
+
 /** One id per tab: sessionStorage survives a reload of the tab but is not shared with other tabs. */
 export function tabId(): string {
   if (clientId) return clientId
@@ -373,7 +381,6 @@ export const authApi = {
   /** A link for a new address: which address it confirms, and confirming it. */
   emailLink: (token: string) => api<{ email: string }>(`/api/email/${encodeURIComponent(token)}`),
   confirmEmail: (token: string) => api<{ email: string; confirmed: boolean }>(`/api/email/${encodeURIComponent(token)}`, { method: 'POST' }),
-  whatsNewSeen: () => api<Me>('/api/me/whats-new/seen', { method: 'POST' }),
   myProviders: () => api<MyProvider[]>('/api/oidc/me'),
   linkStart: (slug: string, password: string) =>
     api<{ url: string }>(`/api/oidc/${encodeURIComponent(slug)}/link`, { method: 'POST', body: { password } }),
