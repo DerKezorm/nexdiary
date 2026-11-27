@@ -7,14 +7,15 @@
  *
  * The card "Aktualisierungen" comes from the shared module updates (`vendor/nexupdates`, plan "Update-Prüfung"): only
  * an operator sees it, switches the daily check and asks now; a member sees the own version and nothing of the check
- * (U15). The card says what goes out: the question to GitHub, and what else nexdiary calls by itself.
+ * (U15). The card says what goes out: the question to GitHub, and what else nexdiary calls by itself. The hint under
+ * the daily switch says when it asks: only when an operator opens this page (no bell, no paired devices; U19, U24).
  */
 import { useTranslation } from 'react-i18next'
 
 import { tabFetch } from '../api/client'
 import { useAuth } from '../state/auth'
 import { AboutPage, Notice, type BuiltWith } from '../vendor/nexui'
-import { useUpdates, useUpdatesTexts, whatGoesOut } from '../vendor/nexupdates/updates'
+import { dailyHint, useUpdates, useUpdatesTexts, whatGoesOut } from '../vendor/nexupdates/updates'
 import { useAboutWhatsNew } from '../vendor/nexwasneu/useWhatsNew'
 
 const PARTS: BuiltWith[] = [
@@ -75,7 +76,10 @@ export function AboutArea() {
           </div>
         }
         problem={problem}
-        texts={{ updatesWhatGoesOut: whatGoesOut(texts, 'nexdiary', undefined, others) }}
+        texts={{
+          updatesWhatGoesOut: whatGoesOut(texts, 'nexdiary', undefined, others),
+          updatesDailyHint: dailyHint(texts, { bell: false, devices: false }),
+        }}
       />
       {news.window}
     </>

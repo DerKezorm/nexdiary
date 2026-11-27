@@ -8,7 +8,7 @@ every test); accounts are made when a test asks for a client, so the setup route
 
 nexdiary has no bell (U19): nothing looks in the background, and nobody is ever told in a bell (``has_bell = False``,
 updates 0.1.2: the contract then holds that the background asks nothing and that an operator's visit of "Über"
-asks once).
+asks once). Nor does it pair devices (``has_devices = False``, updates 0.1.3, U24: no module geraete yet).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ class Adapter(StandardAdapter):
     prefix = "/api/about"
     also: tuple[str, ...] = ()
     has_bell = False
+    has_devices = False
 
     def start(self) -> None:
         self._clients: list[Any] = []

@@ -4,7 +4,8 @@ At most once a day the public GitHub API is asked for the newest release, and on
 ``update_check`` is on (stored as before; nothing stored means on, as every installation from before had it). Nothing
 goes out but the question itself: no names, no entries, no settings, not even the version of this server.
 
-nexdiary has no bell, so nothing looks in the background (U19): the question goes out only when an operator opens
+nexdiary has no bell and pairs no devices (no module geraete yet, so no device of an operator can want new versions,
+U24 since updates 0.1.3), so nothing looks in the background (U19): the question goes out only when an operator opens
 "Über" (or presses "Jetzt nachsehen"). A member sees only the own version (U15). The project page row stays out while
 the project pages are switched off (U18).
 
@@ -61,6 +62,9 @@ def configure_updates() -> AppConfig:
         write_switch=_write_switch,
         # No bell in nexdiary: no background look (U19); an operator's visit of "Über" asks at most once a day.
         on_newer=None,
+        # No paired devices (no module geraete yet): no device ever wants new versions (U24), U19 stays as it is.
+        devices_want=None,
+        on_devices=None,
     ))
 
 
