@@ -34,7 +34,7 @@ export function OtherAppsOperator() {
  * other side comes here too). */
 export function ConnectRoute() {
   const { i18n } = useTranslation()
-  return <ConsentPage request={verbindenRequest} language={i18n.language} />
+  return <ConsentPage app="nexdiary" request={verbindenRequest} language={i18n.language} />
 }
 
 /** `/connect/return`: back from the other app, the connection is made. */

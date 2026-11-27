@@ -218,6 +218,9 @@ class VerbindenStore:
         """nexdiary had no connection typed in by hand with another nex app."""
         return []
 
+    def forget_legacy(self, account_id: Any, partner: str) -> None:
+        """verbinden 0.2.0 (B9, V56): nexdiary had no connection typed in by hand, so there is nothing to end."""
+
     def retire_key(self, token: str) -> bool:
         """An API token of nexdiary a partner had typed in ends itself after a new connection."""
         row = self.db.scalar(select(ApiToken).where(ApiToken.token_hash == apitokens.digest(token)))
