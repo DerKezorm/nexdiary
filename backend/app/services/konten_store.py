@@ -974,8 +974,13 @@ class KontenStore:
         """Gone for good after its 30 days, as deleting was before 1.1.0 (``accounts.delete_account``: the days,
         notes, photos and the data key go; time capsules stay with the people they are for; the name stays
         reserved)."""
+        from ..vendor import nexverbinden
         from . import accounts
+        from .verbinden_store import CONFIG, VerbindenStore
 
+        # Its connections with other nex apps rested while it was deleted; now the partners hear the end (module
+        # verbinden, revoked later where a partner cannot be reached), before the rows go with the account.
+        nexverbinden.end_all(VerbindenStore(self.db), CONFIG, int(account_id), datetime.now(UTC))
         name = accounts.delete_account(self.db, int(account_id))
         logger.warning("Deleted account removed for good name=%s", name)
 

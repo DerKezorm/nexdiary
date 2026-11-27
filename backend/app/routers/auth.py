@@ -17,6 +17,7 @@ Invitations are in ``routers/invites.py``, links for a new password in ``routers
 from __future__ import annotations
 
 import logging
+import secrets
 import unicodedata
 from typing import Annotated, Any
 
@@ -491,16 +492,22 @@ def login(payload: LoginIn, request: Request, response: Response, db: DbSession)
     store = KontenStore(db)
     meant = konten_login.resolve_login(store, payload.name)
     mark = browser_mark(db, request, int(meant.id)) if meant is not None else ""
+    password = payload.password
+    if not settings_service.get(db, "password_login") and (meant is None or not meant.operator):
+        # Password sign-in off: only the operator keeps the password as the way in when the provider is down. Anybody
+        # else's password is not checked at all, the attempt goes the way of a wrong one (the same answer, brake, count
+        # and time): an answer of its own after the right password would tell whether a guess was right.
+        password = "off:" + secrets.token_urlsafe(32)
     try:
         # The module's brake and check in one (``login.sign_in``): a waiting count of the account answers like a wrong
         # password, only a full count of the sender with 429.
-        konto = konten_login.sign_in(store, payload.name, payload.password, sender=ip, browser=mark)
+        konto = konten_login.sign_in(store, payload.name, password, sender=ip, browser=mark)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
     account = db.get(AccountRow, int(konto.id))
     assert account is not None
     if not settings_service.get(db, "password_login") and account.role != OPERATOR:
-        # The operator keeps the password as the way in when the provider is down.
+        # Never reached (a random password above), kept as the last word should the operator's role change meanwhile.
         raise error("password_login_off", "Sign-in with a password is turned off.", 403)
     step = nexkonten.common.next_step(store, konto)
     if step in (nexkonten.NEXT_SECOND_FACTOR, nexkonten.NEXT_PASSKEY):

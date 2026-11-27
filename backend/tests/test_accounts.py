@@ -145,8 +145,18 @@ def test_password_sign_in_off_keeps_the_operator_in(client: TestClient) -> None:
     make_account("boss", OPERATOR)
     with SessionLocal() as db:
         settings_service.save(db, {"password_login": False})
-    refused = client.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
-    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "password_login_off"
+    # The right password of a member is not even checked: the same answer as a wrong one, so nobody learns from it
+    # whether a guess was right.
+    right = client.post("/api/auth/login", json={"name": "anna", "password": PASSWORD})
+    wrong = client.post("/api/auth/login", json={"name": "anna", "password": "not the password"})
+    nobody = client.post("/api/auth/login", json={"name": "nobody", "password": PASSWORD})
+    for refused in (right, wrong, nobody):
+        assert refused.status_code == 401 and refused.json() == wrong.json()
+    assert wrong.json()["detail"]["code"] == "wrong_credentials"
+    with SessionLocal() as db:
+        anna = db.scalar(select(Account).where(Account.name == "anna"))
+        assert anna is not None and anna.failed_logins == 2, "counted at the account like any wrong password"
+    assert client.post("/api/auth/login", json={"name": "boss", "password": "not the password"}).status_code == 401
     assert client.post("/api/auth/login", json={"name": "boss", "password": PASSWORD}).status_code == 200
     # No passkeys offered: no public address is set, and the test server is not called "localhost".
     assert client.get("/api/auth/methods").json() == {"password": False, "providers": [], "passkeys": False, "forgot": False}

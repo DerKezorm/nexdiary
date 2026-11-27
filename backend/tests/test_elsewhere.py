@@ -81,6 +81,32 @@ def test_the_day_brings_its_events_and_the_tasks_done_on_it(client: TestClient, 
     assert {account_id for account_id, *_ in partners.asked} == {account.id}
 
 
+def test_the_tasks_of_a_day_long_ago_are_found_behind_the_first_page(client: TestClient, account: Account,
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """nextasks gives what was done since the day by list place, a page at a time: the day's tasks can stand behind
+    hundreds done later."""
+    later = [{"title": f"Später {n}", "completed": True, "completed_at": "2026-11-20T10:00:00Z"} for n in range(600)]
+    every = [*later, {"title": "Fahrrad flicken", "completed": True, "completed_at": "2026-10-06T16:30:00Z"}]
+    asked: list[dict[str, str]] = []
+
+    def call(store: Any, config: Any, account_id: Any, partner: str, method: str, path: str, now: Any, *,
+             body: Any = None, params: dict[str, str] | None = None) -> reach.Answer:
+        if partner != "nextasks":
+            raise nexverbinden.Refused("not_connected")
+        wanted = dict(params or {})
+        asked.append(wanted)
+        start, size = int(wanted.get("cursor") or 0), int(wanted["limit"])
+        more = start + size < len(every)
+        return reach.Answer(200, {"tasks": every[start:start + size], "as_of": "x",
+                                  "next_cursor": str(start + size) if more else None}, "")
+
+    monkeypatch.setattr(elsewhere.nexverbinden, "call", call)
+    client.put("/api/me/preferences", json={"timezone": "Europe/Berlin"})
+    answer = client.get("/api/elsewhere/day", params={"date": DAY}).json()
+    assert answer["nextasks"] == {"problem": None, "items": [{"title": "Fahrrad flicken", "at": "18:30"}]}
+    assert [wanted.get("cursor") for wanted in asked] == [None, "500"]
+
+
 def test_a_partner_not_connected_is_left_out_and_one_that_fails_says_so(client: TestClient, account: Account,
                                                                        partners: Partners) -> None:
     partners.connected = {"nextasks"}

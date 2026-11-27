@@ -139,17 +139,19 @@ function NewAccountsStorage() {
   const [value, setValue] = useState<string | null>(null)
   const action = useAction()
   const [invalid, setInvalid] = useState(false)
+  const [loadProblem, setLoadProblem] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
     api<{ new_account_storage_gb: number }>('/api/settings').then(
       (found) => alive && setValue(found.new_account_storage_gb > 0 ? String(found.new_account_storage_gb) : ''),
-      () => undefined,
+      // Not loaded: said, as the card above says it, instead of a field that is simply not there.
+      () => alive && setLoadProblem('internal_error'),
     )
     return () => {
       alive = false
     }
   }, [])
-  if (value === null) return null
+  if (value === null) return <Outcome problem={loadProblem} />
   const save = () => {
     const text = value.trim().replace(',', '.')
     const gb = text === '' ? 0 : Number(text)

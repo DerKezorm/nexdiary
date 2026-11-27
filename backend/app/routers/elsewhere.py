@@ -34,6 +34,10 @@ router = APIRouter(prefix="/api/elsewhere", tags=["elsewhere"])
 EVENTS_MAX = 50
 TASKS_MAX = 50
 PEOPLE_MAX = 10
+#: nextasks gives the tasks done since the day sorted by their place in the lists, not by when they were done: the
+#: look back reads page after page (nextasks' most per page), up to this many, before it picks the day's.
+TASKS_PAGE = 500
+TASKS_PAGES = 5
 
 
 def _ask(account_id: int, partner: str, path: str, params: dict[str, Any]) -> tuple[Any, str | None]:
@@ -47,6 +51,25 @@ def _ask(account_id: int, partner: str, path: str, params: dict[str, Any]) -> tu
     if answer.status >= 300:
         return None, "refused"
     return answer.data, None
+
+
+def _ask_pages(account_id: int, partner: str, path: str, params: dict[str, Any], key: str,
+               pages: int) -> tuple[Any, str | None]:
+    """As ``_ask``, following ``next_cursor`` up to ``pages`` pages; the rows under ``key`` of all of them. A page that
+    fails fails the whole (the look back never shows a part as if it were all)."""
+    rows: list[Any] = []
+    cursor: str | None = None
+    for _ in range(pages):
+        data, problem = _ask(account_id, partner, path, {**params, "cursor": cursor} if cursor else params)
+        if problem is not None:
+            return None, problem
+        found = data.get(key) if isinstance(data, dict) else None
+        rows.extend(found if isinstance(found, list) else [])
+        following = data.get("next_cursor") if isinstance(data, dict) else None
+        if not isinstance(following, str) or not following:
+            break
+        cursor = following
+    return {key: rows}, None
 
 
 def _part(found: Any, problem: str | None, items: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -92,9 +115,9 @@ def day(account: Account, date: Annotated[str, Query(max_length=10)]) -> dict[st
     # range, 422 ``invalid_range``, and the card said "unreachable" every time).
     following = (datetime.fromisoformat(key) + timedelta(days=1)).date().isoformat()
     events, problem = _ask(account.id, "nextime", "/api/v1/events", {"start": key, "end": following})
-    tasks, trouble = _ask(account.id, "nextasks", "/api/v1/tasks",
-                          {"state": "completed", "updated_since": (start - timedelta(hours=1)).isoformat(),
-                           "limit": "200"})
+    tasks, trouble = _ask_pages(account.id, "nextasks", "/api/v1/tasks",
+                                {"state": "completed", "updated_since": (start - timedelta(hours=1)).isoformat(),
+                                 "limit": str(TASKS_PAGE)}, "tasks", TASKS_PAGES)
     with SessionLocal() as db:
         people = VerbindenStore(db).connection(account.id, "nexfolk") is not None
     return {

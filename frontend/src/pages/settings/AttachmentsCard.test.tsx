@@ -166,3 +166,17 @@ it('gives each limit its own secondary "Speichern" beside the field, as nexnotes
   expect(box.querySelector('[data-card="limits"] [data-kind="primary"]')).toBeNull()
   expect(box.querySelector('[data-card="features"]')!.textContent).toContain('Was jedes Konto auf diesem Server nutzen darf.')
 })
+
+it('says so when "Speicher für neue Konten" cannot be loaded, instead of leaving the field out', async () => {
+  const served = globalThis.fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) =>
+      url === '/api/settings' ? new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } }) : served(url, init),
+    ),
+  )
+  await show()
+  expect(box.querySelector('[data-testid="new-account-storage"]')).toBeNull()
+  expect(fields()).toHaveLength(2)
+  expect(box.querySelector('[aria-live="polite"]')?.textContent).toBe('Auf dem Server ist etwas schiefgegangen.')
+})
