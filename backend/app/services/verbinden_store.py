@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import quote
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -191,8 +192,23 @@ class VerbindenStore:
         return account is not None and not account.out
 
     def account_name(self, account_id: Any) -> str:
+        """The account's user name, as the other app names it ("verbunden als kim"); the shown name with the picture
+        goes to the consent page through ``account_card`` (verbinden 0.1.8, V43). Up to 0.1.7 the shown name stood
+        here: the contract now reads this as the user name of the card."""
         account = self.db.get(Account, int(account_id))
-        return (account.display_name or account.name) if account is not None else ""
+        return account.name if account is not None else ""
+
+    def account_card(self, account_id: Any) -> dict[str, Any] | None:
+        """Who is signed in, for the consent page (verbinden 0.1.8, B1, V43): the shown name and the user name as the
+        profile shows them, and the own picture at the address the pages load it from (``avatarUrl`` in
+        ``api/client.ts``: ``/api/avatars/<id>?v=<when it was set>``). nexdiary keeps no colour of a person (the
+        letter's hue comes from the name, as the module draws it too)."""
+        account = self.db.get(Account, int(account_id))
+        if account is None:
+            return None
+        picture = (f"/api/avatars/{account.id}?v={quote(account.avatar_at.isoformat(), safe='')}"
+                   if account.avatar_at is not None else None)
+        return {"name": account.display_name, "username": account.name, "picture": picture, "color": None}
 
     def areas(self, account_id: Any) -> list[dict[str, Any]]:
         """nexdiary grants no purpose, so it has no areas to give."""

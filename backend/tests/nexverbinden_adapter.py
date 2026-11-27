@@ -17,8 +17,10 @@ from verbinden_contract import StandardAdapter
 from tests.conftest import TAB
 
 NAMES = ("owner", "other", "operator")
-#: The names the contract tests know the accounts by (as its partner names them).
-SHOWN = {"owner": "kim", "other": "sam", "operator": "op"}
+#: The user names the contract tests know the accounts by (as its partner names them).
+USERNAMES = {"owner": "kim", "other": "sam", "operator": "op"}
+#: Their shown names (since verbinden 0.1.8 on the consent page beside the user name, ``account_card``).
+SHOWN = {"owner": "Kim Example", "other": "Sam Example", "operator": "Op Example"}
 
 
 class Adapter(StandardAdapter):
@@ -26,6 +28,7 @@ class Adapter(StandardAdapter):
     partner = "nextime"
     base = "https://diary.example.com"
     older_link = False
+    shown_names = {"owner": SHOWN["owner"], "other": SHOWN["other"]}  # noqa: RUF012 (read only)
 
     def start(self, folder: Path, *, older: bool = False) -> None:
         """Three accounts; with ``older`` an API token of ``owner`` as nexdiary 0.12.0 made it."""
@@ -49,7 +52,7 @@ class Adapter(StandardAdapter):
 
         routes.disconnected = ended  # type: ignore[assignment]
         self.clients: dict[str, TestClient] = {}
-        self.ids = {name: make_account(f"connect-{name}", OPERATOR if name == "operator" else MEMBER).id
+        self.ids = {name: make_account(USERNAMES[name], OPERATOR if name == "operator" else MEMBER).id
                     for name in NAMES}
         with SessionLocal() as db:
             for name, number in self.ids.items():
