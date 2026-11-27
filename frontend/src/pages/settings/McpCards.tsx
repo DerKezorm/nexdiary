@@ -4,7 +4,7 @@
  * - My account › Connections, place 6: "KI-Werkzeuge (MCP)" (`ToolsCard` of schluessel) with "Rechte je Werkzeug" per
  *   key or program (`ToolRights`), the requests that wait (`PendingRequests`) and nexdiary's sentence on what a program
  *   gets to see (plan, section nexdiary);
- * - Server › General, "Schnittstellen" after "MCP-Zugang": programs, highest level, blocked tools
+ * - Server › Connections, "Schnittstellen" after "MCP-Zugang": programs, highest level, blocked tools
  *   (`McpOperatorSettings`);
  * - the page "Programm verbinden" at `/oauth/authorize` (`ConsentPage`) and the page of one request at
  *   `/mcp/requests/<id>` (`RequestPage`). nexdiary has no bell: a request waits in the card and on its page.
@@ -53,7 +53,7 @@ export function ConnectionTools() {
   )
 }
 
-/** Server › General, "Schnittstellen" after the switch "MCP-Zugang". */
+/** Server › Connections, "Schnittstellen" after the switch "MCP-Zugang". */
 export function McpOperator() {
   const { i18n } = useTranslation()
   return <McpOperatorSettings request={mcpRequest} words={useMcpWords()} language={i18n.language} />

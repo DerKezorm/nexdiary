@@ -125,7 +125,7 @@ describe('the navigation', () => {
     expect(box.textContent).toContain('Server')
     expect(entries()).toEqual([
       'Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'KI', 'Benachrichtigungen', 'Verbindungen',
-      'Allgemein', 'Anmeldung', 'Mail', 'Speicher und Sicherung', 'KI-Anbieter', 'Immich', 'Konten', 'Log',
+      'Allgemein', 'Verbindungen', 'Anmeldung', 'Mail', 'Speicher und Sicherung', 'KI-Anbieter', 'Immich', 'Konten', 'Log',
       'Über nexdiary',
     ])
     expect(box.textContent).toContain('Jule')
@@ -158,7 +158,7 @@ describe('the navigation', () => {
   it('says under Server › General exactly the cards nexdiary has there, in their order (ui 1.1.3, U-3)', async () => {
     await show('/settings/general')
     expect(heading()).toBe('Allgemein')
-    expect(box.textContent).toContain('Grenzen, Funktionen für alle Konten, Schnittstellen, andere nex-Apps, Web Push und eigene Sprachen.')
+    expect(box.textContent).toContain('Grenzen, Funktionen für alle Konten, Web Push und eigene Sprachen.')
     await hide()
   })
 
@@ -193,7 +193,9 @@ describe('nothing got lost', () => {
       notifications: ['NotifyWays', 'WhenCard'],
       connections: ['InstallCard', 'OtherApps', 'ImmichCard', 'ConnectionKeys', 'ConnectionTools'],
       // "Web Push", an area of its own before, is a card under General (plan E13).
-      general: ['AttachmentsCard', 'Interfaces', 'OtherAppsOperator', 'PushServerCard', 'LanguagesArea'],
+      general: ['AttachmentsCard', 'PushServerCard', 'LanguagesArea'],
+      // "Andere nex-Apps" and "Schnittstellen" stood under General before (E67).
+      'server-connections': ['OtherAppsOperator', 'Interfaces'],
       'sign-in': ['SignInArea'],
       mail: ['MailArea'],
       storage: ['StorageArea', 'EncryptionCard'],

@@ -1,6 +1,6 @@
 /**
  * The cards of the shared key module (schluessel 1.0.0, plan "Einstellungen") with nexdiary's words: "API-Schlüssel" in
- * My account › Connections (reading only, the names sealed with the owner's key), "Schnittstellen" in Server › General
+ * My account › Connections (reading only, the names sealed with the owner's key), "Schnittstellen" in Server › Connections
  * (the switch "Programmschnittstelle (API) für Mitglieder"), "API-Schlüssel aller Konten" in Server › Accounts (the
  * account and the first characters, never what a person called a token). The switch "MCP-Zugang" carries the
  * operator's settings of the module mcp below it (`McpOperator`); the card "KI-Werkzeuge (MCP)" is in `McpCards.tsx`. The
@@ -35,7 +35,7 @@ export function ConnectionKeys() {
   )
 }
 
-/** Server › General, place 3: "Schnittstellen". */
+/** Server › Connections, after "Andere nex-Apps" (E67): "Schnittstellen". */
 export function Interfaces() {
   const { i18n } = useTranslation()
   return <InterfacesCard request={keyRequest} docsHref={DOCS} language={i18n.language} after={{ mcp: <McpOperator /> }} />

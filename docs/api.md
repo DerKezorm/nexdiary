@@ -5,7 +5,7 @@ anything. What is under `/api/v1` stays as it is: new fields may come, nothing i
 
 ## Switching it on
 
-API keys are off until the operator switches them on, under **Server › General › Interfaces**. Then every account
+API keys are off until the operator switches them on, under **Server › Connections › Interfaces**. Then every account
 makes its own keys under **My account › Connections › API keys**:
 
 - A key reads as its account, never more.
@@ -76,7 +76,7 @@ Reading makes no change: asking never creates a data key for an account that has
 ## AI tools (MCP)
 
 AI programs (any MCP client) work with the own diary over `POST /api/mcp` (MCP, JSON-RPC
-without streams). It is off until the operator switches **MCP access** on under **Server › General › Interfaces**;
+without streams). It is off until the operator switches **MCP access** on under **Server › Connections › Interfaces**;
 while it is off the address answers 404. An account connects a program in one of two ways, under
 **My account › Connections › AI tools (MCP)**:
 

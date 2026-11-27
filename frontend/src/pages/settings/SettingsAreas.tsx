@@ -45,10 +45,16 @@ export function AreaContent({ area }: { area: AreaSlug }) {
       return (
         <>
           <AttachmentsCard />
-          <Interfaces />
-          <OtherAppsOperator />
           <PushServerCard />
           <LanguagesArea />
+        </>
+      )
+    case 'server-connections':
+      // E67: the operator's mirror of My account › Connections: the other nex apps, then the interfaces.
+      return (
+        <>
+          <OtherAppsOperator />
+          <Interfaces />
         </>
       )
     case 'sign-in':

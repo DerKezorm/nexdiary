@@ -17,16 +17,17 @@ import { AreaContent } from './settings/SettingsAreas'
 
 const APP = 'nexdiary'
 
-/** The cards of Server › General in their order (ui 1.1.3, U-3): the line under the title names exactly these. */
-const GENERAL_PARTS: readonly GeneralPart[] = ['limits', 'features', 'interfaces', 'nexApps', 'webPush', 'languages']
+/** The cards of Server › General in their order (ui 1.1.3, U-3): the line under the title names exactly these.
+ * "Andere nex-Apps" and "Schnittstellen" stand under Server › Connections (E67). */
+const GENERAL_PARTS: readonly GeneralPart[] = ['limits', 'features', 'webPush', 'languages']
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const { area: asked } = useParams()
-  const { search } = useLocation()
+  const { search, hash } = useLocation()
   if (!me) return null
-  const where = resolveArea(asked, me.role, search)
+  const where = resolveArea(asked, me.role, search, hash)
   if ('redirect' in where) return <Navigate to={where.redirect} replace />
   const area = findArea(where.area)
   if (!area) return null

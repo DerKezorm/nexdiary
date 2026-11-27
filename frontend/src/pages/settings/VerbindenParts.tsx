@@ -1,7 +1,7 @@
 /**
  * The other nex apps (the shared module verbinden, since 0.1.2, plan "Entwurf Apps verbinden"): My account ›
  * Connections, place 3, a card per partner nexdiary uses (nextime, nextasks, nexfolk; V20: only these, the module knows
- * them by `in_use`), Server › General the operator's card "Andere nex-Apps" (V22: after "Schnittstellen"), and the pages
+ * them by `in_use`), Server › Connections the operator's card "Andere nex-Apps" (E67: before "Schnittstellen"), and the pages
  * of the consent (`/connect/app`) and of the way back (`/connect/return`), which bring their own frame (since 0.1.8,
  * nexdiary puts only its sign-in around them). The marks of the partners come from the module.
  * Every request goes through nexdiary's client (its tab header, its errors with their codes).
@@ -24,7 +24,7 @@ export function OtherApps() {
   return <ConnectionsArea app="nexdiary" request={verbindenRequest} language={i18n.language} operator={me?.role === 'operator'} />
 }
 
-/** Server › General, after "Schnittstellen": the switch and the addresses of the other nex apps. */
+/** Server › Connections, first (E67): the switch and the addresses of the other nex apps. */
 export function OtherAppsOperator() {
   const { i18n } = useTranslation()
   return <ConnectionsOperatorCard app="nexdiary" request={verbindenRequest} language={i18n.language} />

@@ -328,13 +328,13 @@ and further push services. A push never carries anything written in the diary.
 ## For programs
 
 Dashboards and scripts can read the version and the name of a key's account with an API key. Off until the
-operator switches it on (Server › General › Interfaces); every account then makes its own keys under My account ›
+operator switches it on (Server › Connections › Interfaces); every account then makes its own keys under My account ›
 Connections › API keys. Reading only. The routes are in
 [docs/api.md](docs/api.md).
 
 ## AI tools (MCP)
 
-AI programs reach nexdiary at `/api/mcp`, once the operator switches MCP access on (Server › General › Interfaces; off
+AI programs reach nexdiary at `/api/mcp`, once the operator switches MCP access on (Server › Connections › Interfaces; off
 from the start). Each person connects a program under My account › Connections › AI tools (MCP): in one click (the
 program registers itself and the person agrees on nexdiary's page), or with a key made by hand. The tools see the
 person's own diary and nothing else: numbers of the diary, notes to add, and with "Read entries" the days, the search
@@ -345,8 +345,8 @@ program and the tool, never what it sends. Entries are opened only for the one c
 
 ## Other nex apps
 
-nexdiary connects with nextasks in one click. The operator enters its address once under Server › General › Other nex
-apps (and allows "Connections into the local network" there when nextasks runs at a local address); then every
+nexdiary connects with nextasks in one click. The operator enters its address once under Server › Connections › Other
+nex apps (and allows "Connections into the local network" there when nextasks runs at a local address); then every
 account clicks "Connect with nextasks" under My account › Connections, agrees once in nextasks, and is back. nexdiary
 may only read that person's tasks there. While writing a day up, the card "From your other apps" beside the notes
 lists the tasks done that day, with their time. Nothing of it is stored in nexdiary or written to the log, and

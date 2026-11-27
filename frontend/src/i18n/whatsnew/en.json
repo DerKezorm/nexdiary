@@ -20,7 +20,7 @@
       {
         "title": "Settings as in every nex app",
         "where": "Sidebar, bottom left",
-        "body": "At the bottom left are your picture, your name and the gear, on the phone your picture at the top. The settings are one page with a navigation: My account with Profile, Security, Appearance, Writing, AI, Notifications and Connections, Server for the operator, and About nexdiary. Old bookmarks lead to the new place."
+        "body": "At the bottom left are your picture, your name and the gear, on the phone your picture at the top. The settings are one page with a navigation: My account with Profile, Security, Appearance, Writing, AI, Notifications and Connections, Server for the operator, and About nexdiary. Server › Connections holds “Other nex apps” and “Interfaces” for the operator. Old bookmarks lead to the new place."
       },
       {
         "title": "Sign in with your email address too",

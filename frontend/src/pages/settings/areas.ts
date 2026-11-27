@@ -1,13 +1,16 @@
 /**
  * The areas of the settings, each with its own address (`/settings/<slug>`, plan "Einstellungen"): "Mein Konto" for
  * every account (Profile, Security, Appearance, then nexdiary's own Writing and AI, Notifications, Connections),
- * "Server" for the operator only (General, Sign-in, Mail, Storage and backups, then nexdiary's own AI provider and
- * Immich, Accounts, Log), and "Über nexdiary" (`/settings/about`) for everyone, set apart at the end. Titles and lines
+ * "Server" for the operator only (General, Connections, Sign-in, Mail, Storage and backups, then nexdiary's own AI
+ * provider and Immich, Accounts, Log), and "Über nexdiary" (`/settings/about`) for everyone, set apart at the end. Titles and lines
  * of the shared areas come from the ui kit (`areaText`); nexdiary's own keep theirs (`settings.areas.<key>`).
  *
  * The addresses of before lead on, for good: `/einstellungen/<deutscher slug>` (every area of 0.12.0, "Web Push" now a
  * card under General, "Erinnerungen" now Notifications), `/einstellungen?tab=…` and `?tab=server&sub=…` of the tabs
  * before, `/konto?tab=…`, `/ueber`.
+ *
+ * Server › Connections (`server-connections`, plan E67, ui 1.2.1) holds "Andere nex-Apps" and "Schnittstellen", which
+ * stood under General before: `/settings/general#nex-apps` and `#interfaces` lead there with their anchor.
  */
 import { Image, PenLine } from 'lucide-react'
 
@@ -17,7 +20,7 @@ import type { Me } from '../../api/client'
 type Role = Me['role']
 
 export type AccountSlug = 'profile' | 'security' | 'appearance' | 'writing' | 'ai' | 'notifications' | 'connections'
-export type ServerSlug = 'general' | 'sign-in' | 'mail' | 'storage' | 'ai-provider' | 'immich' | 'accounts' | 'log'
+export type ServerSlug = 'general' | 'server-connections' | 'sign-in' | 'mail' | 'storage' | 'ai-provider' | 'immich' | 'accounts' | 'log'
 export type AreaSlug = AccountSlug | ServerSlug | 'about'
 export type AreaGroup = 'account' | 'server'
 
@@ -35,6 +38,7 @@ export const AREAS: Area[] = [
   { slug: 'notifications', group: 'account', icon: 'Bell' },
   { slug: 'connections', group: 'account', icon: 'Plug' },
   { slug: 'general', group: 'server', icon: 'SlidersHorizontal' },
+  { slug: 'server-connections', group: 'server', icon: 'Plug' },
   { slug: 'sign-in', group: 'server', icon: 'KeyRound' },
   { slug: 'mail', group: 'server', icon: 'Mail' },
   { slug: 'storage', group: 'server', icon: 'HardDrive' },
@@ -52,6 +56,9 @@ export const ABOUT_AREA: Area = { slug: 'about', group: 'account', icon: 'Info' 
 export function findArea(slug: AreaSlug): Area | undefined {
   return slug === ABOUT_AREA.slug ? ABOUT_AREA : AREAS.find((area) => area.slug === slug)
 }
+
+/** The cards that left Server › General for Server › Connections (E67), by their anchor. */
+const MOVED_FROM_GENERAL = new Set(['#nex-apps', '#interfaces'])
 
 /** The areas an account may open: the operator all, a member those of its own account. */
 export function areasFor(role: Role | undefined): Area[] {
@@ -150,10 +157,15 @@ export function formerSettingsAddress(slug: string | undefined, search: string):
 /**
  * Where an address of the settings leads: the area itself, or the address to go to instead (an area the account may
  * not open, which goes to the settings' start). `/settings` alone shows the profile (and on a phone the list). The
- * answer of a provider after linking (`?linked=`, `?error=`) belongs to Security, where the providers are.
+ * answer of a provider after linking (`?linked=`, `?error=`) belongs to Security, where the providers are. A link to a
+ * card that moved to Server › Connections (E67) lands at its new place, its anchor kept.
  */
-export function resolveArea(asked: string | undefined, role: Role | undefined, search: string): { area: AreaSlug } | { redirect: string } {
+export function resolveArea(asked: string | undefined, role: Role | undefined, search: string, hash = ''): { area: AreaSlug } | { redirect: string } {
   const allowed = areasFor(role)
+  // E67: the cards' "Einrichten" of before, a partner's link and saved links to General with the anchor of a moved card.
+  if (asked === 'general' && MOVED_FROM_GENERAL.has(hash) && allowed.some((area) => area.slug === 'server-connections')) {
+    return { redirect: areaPath('server-connections') + search + hash }
+  }
   if (asked === undefined) {
     const answer = providerAnswer(new URLSearchParams(search))
     if (answer) return { redirect: areaPath('security') + answer }

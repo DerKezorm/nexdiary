@@ -1,6 +1,6 @@
 /**
  * nexdiary's part around the cards of the other nex apps (My account › Connections, place 3, the shared module verbinden
- * 0.1.8): only the operator gets "Einrichten" (to Server › General) and "Von Hand verbinden" for a partner not set up on
+ * 0.1.8): only the operator gets "Einrichten" (to Server › Connections) and "Von Hand verbinden" for a partner not set up on
  * this server (V42, V46); a member reads that the operator sets it up. Which of the two comes from nexdiary's account.
  */
 import { act } from 'react'

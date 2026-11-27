@@ -1,7 +1,7 @@
 /**
  * nexdiary's card "KI-Werkzeuge (MCP)" (My account › Connections, place 6): the module's card with nexdiary's sentence on
  * what a program gets to see, "Rechte je Werkzeug" per key with nexdiary's words, the requests that wait with a link to
- * their page; and the operator's settings under the switch "MCP-Zugang" (Server › General › Schnittstellen). Every
+ * their page; and the operator's settings under the switch "MCP-Zugang" (Server › Connections › Schnittstellen). Every
  * request names its tab.
  */
 import { act } from 'react'

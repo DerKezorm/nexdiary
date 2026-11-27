@@ -1247,7 +1247,7 @@
     "immich_not_allowed": "Dein Betreiber hat Immich für dein Konto nicht freigegeben.",
     "note_unreadable": "Diese Notiz ist in der Datenbank beschädigt und lässt sich nur noch löschen.",
     "account_locked": "Zu viele falsche Versuche. Das Konto wartet eine Viertelstunde.",
-    "api_off": "Der Betreiber hat API-Schlüssel nicht eingeschaltet (Server › Allgemein › Schnittstellen).",
+    "api_off": "Der Betreiber hat API-Schlüssel nicht eingeschaltet (Server › Verbindungen › Schnittstellen).",
     "avatar_not_a_picture": "Das ist kein Bild, das nexdiary annimmt (JPEG, PNG, WebP, GIF, HEIC oder AVIF).",
     "avatar_too_large": "Das Bild ist zu groß, höchstens {{max_mb}} MB.",
     "backup_damaged": "Die Sicherung ist beschädigt. Nichts wurde geändert.",
