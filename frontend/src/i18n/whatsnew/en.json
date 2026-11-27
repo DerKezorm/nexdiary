@@ -1,4 +1,44 @@
 {
+  "0.13.0": {
+    "lead": "nexdiary now works together with your other nex apps and with AI tools, and its settings are laid out as in every nex app. Your diary stays as it is.",
+    "sections": [
+      {
+        "title": "Connected with nextasks in one click",
+        "where": "My account › Connections; Writing",
+        "body": "Under My account › Connections there is the card “Other nex apps”. Click “Connect with nextasks”, agree once in nextasks, done. No key to copy. nexdiary may only read your tasks there, nothing else. When you then write a day up, the card “From your other apps” beside your notes lists the tasks done that day, with their time, so it is easier to remember what the day brought. nexdiary keeps none of it. The card of the connection shows since when you are connected, with “Check now” and “Disconnect”. The operator sets nextasks up once; after that it is one click for everybody."
+      },
+      {
+        "title": "AI tools (MCP)",
+        "where": "My account › Connections › AI tools (MCP)",
+        "body": "An AI program such as a chat assistant can work with your diary if you want it to: add notes and, when you allow “Read entries”, read and search your days. You connect it with one click or make a key for it. For every tool you decide: allow, ask first or deny. What asks waits for your yes, and your browsers get a notification about it. Days others share with you, time capsules, photos and attachments are never shown to a program. MCP is off from the start; the operator opens it."
+      },
+      {
+        "title": "Your own AI service, and what went out",
+        "where": "My account › AI; Server › AI provider",
+        "body": "The operator sets up one AI service for everybody, or lets each person enter their own. Under My account › AI you see what nexdiary sent to the AI in the last 14 days. Only you see this list, and it is encrypted with your key. Writing up, Ask me first and Sum it up work as before."
+      },
+      {
+        "title": "Settings as in every nex app",
+        "where": "Sidebar, bottom left",
+        "body": "At the bottom left are your picture, your name and the gear, on the phone your picture at the top. The settings are one page with a navigation: My account with Profile, Security, Appearance, Writing, AI, Notifications and Connections, Server for the operator, and About nexdiary. Old bookmarks lead to the new place."
+      },
+      {
+        "title": "Sign in with your email address too",
+        "where": "Sign-in page; My account › Profile",
+        "body": "You sign in with your username or your email address. A new address is confirmed by a link, and you can change your username yourself in your profile. A browser you signed in with before is no longer locked out when somebody else tries to guess your password. The notification of a new sign-in names the browser, the system and the time, but no longer your network."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "My account › Notifications lists every browser of yours that gets notifications, each with “Remove”.",
+      "For the operator under Server › Accounts › Manage: several operators, blocking accounts, deleting with 30 days to bring an account back, a storage limit per account, and AI and Immich allowed per account.",
+      "Backups run at a time of day you choose, now also every month. “Back up now” takes a note along.",
+      "The operator uploads own languages under Server › General › Languages, with a template to download.",
+      "Only the operator sees whether a newer version is out. nexdiary asks only when an operator opens “About nexdiary”.",
+      "Dates and times read the same way everywhere in the settings.",
+      "Nothing to do for the update. nexdiary makes a backup first, every API key keeps working, and every diary stays encrypted with its person's key. An existing installation keeps its choice for “Require a second factor of everybody”; a new one starts without."
+    ]
+  },
   "0.12.0": {
     "lead": "nexdiary has a new mark: the quill with its line of ink, on a white tile in light mode and a dark one in dark mode.",
     "sections": [

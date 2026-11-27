@@ -92,9 +92,16 @@ More, in light and dark and on the phone, are in [docs/screenshots](docs/screens
 - **Safe by default.** A second factor for everybody at the operator's switch, passkeys, a list of signed-in devices, a
   notice when somebody signs in from a new device, a brake against guessing, and everything you write is encrypted in
   the database.
-- **Around it, as in the other nex apps.** Accounts by invitation, sign-in through OpenID Connect providers (several at
-  once, a button each; a one-step setup for authentik), a log in four levels, German and English plus languages the operator adds as JSON
-  files, backups with a check before going back, a page "About" that says when a new version is out.
+- **Your other nex apps.** Connect nextasks in one click, and while you write a day up nexdiary shows the tasks done
+  that day beside your notes. Nothing of it is kept (see below).
+- **AI tools (MCP).** An AI program such as a chat assistant can add notes and, if you allow it, read and search your
+  own days; for every tool you decide whether it may, asks first, or may not. Off until the operator opens it.
+- **Around it, as in the other nex apps.** Accounts by invitation, several operators, blocking, deleting with 30 days to
+  bring an account back, a storage limit per account; sign-in with username or email and through OpenID Connect
+  providers (several at once, a button each; a one-step setup for authentik); system mail in each account's language;
+  a log in four levels; German and English plus languages the operator adds as JSON files (a template to download);
+  backups at a time of day, with a check before going back; a page "About" that tells the operator when a new
+  version is out.
 
 ## Start
 
@@ -264,7 +271,7 @@ it is; it is not sealed with your password.
 | `NEXDIARY_UPDATE_URL` | GitHub | Where the update check asks for the newest release |
 | `NEXDIARY_ARGON2_TIME`, `NEXDIARY_ARGON2_MEMORY_KIB`, `NEXDIARY_ARGON2_PARALLELISM` | `3`, `65536`, `2` | Cost of the password hash; only the tests lower it |
 | `NEXDIARY_FRONTEND_DIST` | `/app/static` | Where the built interface lies (set by the image) |
-| `NEXDIARY_DISABLE_BACKGROUND` | `false` | Switches off the background jobs (reminders, backups, update check); for tests |
+| `NEXDIARY_DISABLE_BACKGROUND` | `false` | Switches off the background jobs (reminders, backups, mail); for tests |
 | `NEXDIARY_PORT` | `8000` | The port inside the container; only for host networking |
 | `PUID`, `PGID` | `1000` | Owner of the files in the data directory |
 | `TZ` | | The time zone of the container's log. People's own time zones come from their browsers |
@@ -274,6 +281,11 @@ it is; it is not sealed with your password.
 The AI is off until the operator chooses a service, for everybody (Server › AI provider): none, a **local model** in
 your own network (Ollama or anything that speaks `/v1/chat/completions`), a service on the internet that speaks the same,
 or one that speaks the Messages API. Every person can switch it off for their account.
+
+- The operator sets up one service for everybody, or lets every account enter its own (Server › AI provider, "Who sets
+  the service up"); the AI can be allowed or not per account (Server › Accounts › Manage). A main switch turns all
+  of it off without losing what is set up.
+- My account › AI lists what nexdiary sent to the AI in the last 14 days, for the person alone, sealed with their key.
 
 - Nothing is sent without a press of a button ("Write it up with AI", "Ask me first", "Sum it up"), and nothing on a
   schedule.
@@ -320,10 +332,32 @@ operator switches it on (Server › General › Interfaces); every account then 
 Connections › API keys. Reading only. The routes are in
 [docs/api.md](docs/api.md).
 
+## AI tools (MCP)
+
+AI programs reach nexdiary at `/api/mcp`, once the operator switches MCP access on (Server › General › Interfaces; off
+from the start). Each person connects a program under My account › Connections › AI tools (MCP): in one click (the
+program registers itself and the person agrees on nexdiary's page), or with a key made by hand. The tools see the
+person's own diary and nothing else: numbers of the diary, notes to add, and with "Read entries" the days, the search
+and the values. Days shared by others, the others' family answers, time capsules, photos and attachments are never
+handed out, and no tool changes or deletes a page. For every key and program each tool is allowed, asks first or is
+denied; a request that asks waits for the person's yes, and their browsers get a notification naming the key or
+program and the tool, never what it sends. Entries are opened only for the one call, with the key of that person.
+
+## Other nex apps
+
+nexdiary connects with nextasks in one click. The operator enters its address once under Server › General › Other nex
+apps (and allows "Connections into the local network" there when nextasks runs at a local address); then every
+account clicks "Connect with nextasks" under My account › Connections, agrees once in nextasks, and is back. nexdiary
+may only read that person's tasks there. While writing a day up, the card "From your other apps" beside the notes
+lists the tasks done that day, with their time. Nothing of it is stored in nexdiary or written to the log, and
+nexdiary gives the other app nothing of the diary. "Disconnect" ends the connection on both sides.
+
 ## Security in short
 
-- Passwords are hashed with Argon2id. Five failed sign-ins lock an account and an address for 15 minutes; with a second
-  factor, the password alone opens nothing. A session ends after 30 days without use, or after 12 hours when "stay signed
+- Passwords are hashed with Argon2id. Failed sign-ins are slowed down: after five for one account, or thirty from
+  one sender, every further try waits, from five seconds up to 15 minutes. Ten wrong passwords lock an account for 15
+  minutes, though never in a browser that signed in as it before. With a second factor, the password alone opens
+  nothing. A session ends after 30 days without use, or after 12 hours when "stay signed
   in" was not ticked, and every device can be signed out on its own.
 - Rights are checked on the server for every request: a person's days, notes, values and photos are theirs alone, and a
   day of somebody else opens only when it was shared with you. The operator manages accounts and never gets to entries.
@@ -332,7 +366,7 @@ Connections › API keys. Reading only. The routes are in
   refused before they are decoded; the storage per person is limited.
 - Every changing request needs a header a page on another site cannot send. Cookies are `HttpOnly` and `SameSite`; the
   Content Security Policy only allows the app's own files.
-- Addresses the server reaches out to (the AI, Immich, push services) are checked against the internet and the home
+- Addresses the server reaches out to (the AI, Immich, push services, other nex apps) are checked against the internet and the home
   network: resolved once, connected to exactly as checked, no redirect followed, never a metadata address.
 - The log never contains a word of a page or a note, passwords, keys or tokens.
 

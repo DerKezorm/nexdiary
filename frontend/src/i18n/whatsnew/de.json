@@ -1,4 +1,44 @@
 {
+  "0.13.0": {
+    "lead": "nexdiary arbeitet jetzt mit deinen anderen nex-Apps und mit KI-Werkzeugen zusammen, und die Einstellungen sind aufgebaut wie in jeder nex-App. Dein Tagebuch bleibt, wie es ist.",
+    "sections": [
+      {
+        "title": "Mit nextasks verbunden, mit einem Klick",
+        "where": "Mein Konto › Verbindungen; Schreiben",
+        "body": "Unter Mein Konto › Verbindungen steht die Karte „Andere nex-Apps“. Klick auf „Mit nextasks verbinden“, stimm in nextasks einmal zu, fertig. Kein Schlüssel zum Abtippen. nexdiary darf dort nur deine Aufgaben lesen, sonst nichts. Schreibst du danach einen Tag auf, steht neben deinen Notizen die Karte „Aus deinen anderen Apps“ mit den Aufgaben, die an diesem Tag erledigt wurden, samt Uhrzeit. So fällt dir leichter ein, was der Tag gebracht hat. nexdiary speichert davon nichts. Die Karte der Verbindung zeigt, seit wann ihr verbunden seid, mit „Jetzt prüfen“ und „Trennen“. Der Betreiber richtet nextasks einmal ein, danach ist es für alle ein Klick."
+      },
+      {
+        "title": "KI-Werkzeuge (MCP)",
+        "where": "Mein Konto › Verbindungen › KI-Werkzeuge (MCP)",
+        "body": "Ein KI-Programm wie ein Chat-Assistent kann mit deinem Tagebuch arbeiten, wenn du es willst: Notizen dazulegen und, wenn du „Einträge lesen“ erlaubst, deine Tage lesen und durchsuchen. Du verbindest es mit einem Klick oder legst einen Schlüssel an. Für jedes Werkzeug entscheidest du: erlauben, erst fragen oder verweigern. Was fragt, wartet auf dein Ja, und deine Browser bekommen dazu eine Mitteilung. Tage, die andere mit dir teilen, Zeitkapseln, Fotos und Anhänge sieht ein Programm nie. Ab Werk ist MCP aus, der Betreiber schaltet es frei."
+      },
+      {
+        "title": "Eigener KI-Dienst und was hinausging",
+        "where": "Mein Konto › KI; Server › KI-Anbieter",
+        "body": "Der Betreiber richtet einen KI-Dienst für alle ein oder lässt jede Person ihren eigenen eintragen. Unter Mein Konto › KI siehst du, was nexdiary in den letzten 14 Tagen an die KI geschickt hat. Nur du siehst diese Liste, und sie ist mit deinem Schlüssel verschlüsselt. Ausformulieren, Rückfragen und Zusammenfassen laufen wie bisher."
+      },
+      {
+        "title": "Einstellungen wie in jeder nex-App",
+        "where": "Seitenleiste unten links",
+        "body": "Unten links stehen dein Bild, dein Name und das Zahnrad, auf dem Handy dein Bild oben. Die Einstellungen sind eine Seite mit Navigation: Mein Konto mit Profil, Sicherheit, Darstellung, Schreiben, KI, Benachrichtigungen und Verbindungen, für den Betreiber Server, dazu Über nexdiary. Alte Lesezeichen führen an den neuen Ort."
+      },
+      {
+        "title": "Anmelden auch mit der Mailadresse",
+        "where": "Anmeldeseite; Mein Konto › Profil",
+        "body": "Du meldest dich mit deinem Benutzernamen oder deiner Mailadresse an. Eine neue Adresse bestätigst du über einen Link, und deinen Benutzernamen kannst du im Profil selbst ändern. Ein Browser, in dem du dich schon angemeldet hast, wird nicht mehr ausgesperrt, wenn jemand anders dein Passwort zu raten versucht. Die Mitteilung bei einer neuen Anmeldung nennt Browser, System und Uhrzeit, aber nicht mehr dein Netz."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Unter Mein Konto › Benachrichtigungen stehen alle deine Browser, die Mitteilungen bekommen, jeder mit „Entfernen“.",
+      "Für den Betreiber unter Server › Konten › Verwalten: mehrere Betreiber, Konten sperren, Löschen mit 30 Tagen zum Zurückholen, eine Speichergrenze je Konto, KI und Immich je Konto erlauben.",
+      "Sicherungen laufen zu einer Uhrzeit deiner Wahl, jetzt auch jeden Monat. „Jetzt sichern“ nimmt eine Notiz mit.",
+      "Eigene Sprachen lädt der Betreiber unter Server › Allgemein › Sprachen hoch, eine Vorlage gibt es zum Herunterladen.",
+      "Ob es eine neuere Version gibt, sieht nur der Betreiber. nexdiary fragt erst, wenn er „Über nexdiary“ öffnet.",
+      "Tage und Uhrzeiten sehen in den Einstellungen überall gleich aus.",
+      "Beim Update ist nichts zu tun. nexdiary legt vorher eine Sicherung an, jeder API-Schlüssel wirkt weiter, und jedes Tagebuch bleibt mit dem Schlüssel seiner Person verschlüsselt. Eine bestehende Installation behält ihre Wahl bei „Zweiten Faktor für alle verlangen“, eine neue beginnt ohne."
+    ]
+  },
   "0.12.0": {
     "lead": "nexdiary hat ein neues Zeichen: die Feder mit ihrer Tintenlinie, im hellen Modus auf weißer Kachel, im dunklen auf dunkler.",
     "sections": [
