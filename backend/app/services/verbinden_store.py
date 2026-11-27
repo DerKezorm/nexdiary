@@ -29,7 +29,7 @@ from ..models_verbinden import (
 )
 from ..security import decrypt_secret, encrypt_secret
 from ..vendor import nexverbinden
-from . import apitokens
+from . import apitokens, totp
 
 logger = logging.getLogger("nexdiary.connect")
 
@@ -188,8 +188,15 @@ class VerbindenStore:
     # --- the account and the app 
 
     def account_may(self, account_id: Any) -> bool:
+        """Signed in now it could (verbinden 0.2.1, E41): not blocked or deleted, not locked after wrong passwords, no
+        second factor owed; meanwhile the connection rests and comes back after (the same rule as ``McpStore``)."""
         account = self.db.get(Account, int(account_id))
-        return account is not None and not account.out
+        if account is None or account.out:
+            return False
+        locked = _aware(account.locked_until)
+        if locked is not None and locked > datetime.now(UTC):
+            return False
+        return not totp.factor_missing(self.db, account)
 
     def account_name(self, account_id: Any) -> str:
         """The account's user name, as the other app names it ("verbunden als kim"); the shown name with the picture

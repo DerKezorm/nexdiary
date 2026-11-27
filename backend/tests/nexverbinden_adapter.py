@@ -123,6 +123,28 @@ class Adapter(StandardAdapter):
             db.commit()
         self._session.expire_all()
 
+    def lock(self, role: str, locked: bool = True) -> None:
+        """Locked after wrong passwords, as the sign-in does it (verbinden 0.2.1: the connection rests meanwhile)."""
+        from datetime import timedelta
+
+        from app.db import SessionLocal
+        from app.models import Account, utcnow
+
+        with SessionLocal() as db:
+            row = db.get(Account, self.ids[role])
+            assert row is not None
+            row.locked_until = utcnow() + timedelta(minutes=15) if locked else None
+            db.commit()
+        self._session.expire_all()
+
+    def require_second_factor(self, role: str, required: bool = True) -> None:
+        """The operator requires a second factor and the account has none yet (verbinden 0.2.1: it rests meanwhile).
+        The switch is the server's; the accounts of the contract set up none."""
+        from tests.conftest import require_second_factor
+
+        require_second_factor(required)
+        self._session.expire_all()
+
     def probe(self, purpose: str) -> str | None:
         # nexdiary grants no purpose.
         return None
