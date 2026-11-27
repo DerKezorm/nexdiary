@@ -96,13 +96,12 @@ def test_an_account_made_after_the_update_has_no_banner() -> None:
 
 
 @pytest.mark.parametrize("language", ["de", "en"])
-def test_the_text_of_0_13_0_names_nextime_and_nextasks_and_nothing_unreleased(language: str) -> None:
+def test_the_text_of_0_13_0_names_nextime_nextasks_and_nexfolk(language: str) -> None:
     entry = json.loads((TEXTS / f"{language}.json").read_text(encoding="utf-8"))["0.13.0"]
     first = entry["sections"][0]
-    for app in ("nextime", "nextasks"):
+    # nexfolk comes out at the same time (0.1.0), so the people from nexfolk are named with the other two.
+    for app in ("nextime", "nextasks", "nexfolk"):
         assert app in first["title"] and app in first["body"]
-    everything = json.dumps(entry, ensure_ascii=False)
-    assert "nexfolk" not in everything
     assert ("Kalender und Termine" if language == "de" else "calendars and events") in first["body"]
     # Each partner has its own card; "Check now" only while the other app cannot be reached.
     assert ("Andere nex-Apps“. Klick" if language == "de" else "Other nex apps”. Click") not in first["body"]

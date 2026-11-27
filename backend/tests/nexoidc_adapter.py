@@ -44,8 +44,6 @@ class Adapter(StandardAdapter):
     single_account = False
     has_invitations = True
     only_authentik = False
-    #: nexdiary is never coupled to an outside identity provider of a suite.
-    supports_coupling = False
     has_second_factor = True
     legacy_model = "single"
     #: 0.6 asked nexdiary's code after the provider unless its operator switched that off (off from the start).
