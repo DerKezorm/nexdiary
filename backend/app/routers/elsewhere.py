@@ -88,7 +88,10 @@ def day(account: Account, date: Annotated[str, Query(max_length=10)]) -> dict[st
     key = diary.check_date(account, date)
     zone = diary.zone_of(account)
     start = datetime.fromisoformat(key).replace(tzinfo=zone)
-    events, problem = _ask(account.id, "nextime", "/api/v1/events", {"start": key, "end": key})
+    # nextime reads [start, end) with days as midnight: the day is up to the next one (the same day twice is an empty
+    # range, 422 ``invalid_range``, and the card said "unreachable" every time).
+    following = (datetime.fromisoformat(key) + timedelta(days=1)).date().isoformat()
+    events, problem = _ask(account.id, "nextime", "/api/v1/events", {"start": key, "end": following})
     tasks, trouble = _ask(account.id, "nextasks", "/api/v1/tasks",
                           {"state": "completed", "updated_since": (start - timedelta(hours=1)).isoformat(),
                            "limit": "200"})

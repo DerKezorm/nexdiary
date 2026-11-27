@@ -39,6 +39,9 @@ class Partners:
         if partner in self.down:
             raise nexverbinden.Refused("unreachable")
         if partner == "nextime":
+            # As nextime: [start, end) with days as midnight; an empty range is refused.
+            if path == "/api/v1/events" and (params or {}).get("end", "") <= (params or {}).get("start", ""):
+                return reach.Answer(422, {"detail": {"code": "invalid_range"}}, "")
             return reach.Answer(200, {"events": [
                 {"title": "Zahnarzt", "start": "2026-10-06T08:00:00Z", "end": "2026-10-06T09:00:00Z",
                  "all_day": False, "location": "Praxis Qx", "calendar_id": 1}]}, "")
@@ -73,7 +76,7 @@ def test_the_day_brings_its_events_and_the_tasks_done_on_it(client: TestClient, 
     assert answer["nextasks"] == {"problem": None, "items": [{"title": "Fahrrad flicken", "at": "18:30"}]}
     assert answer["nexfolk"] is False, "no connection with nexfolk made here (the stand-in only answers calls)"
     asked = {partner: (path, params) for _, partner, path, params in partners.asked}
-    assert asked["nextime"] == ("/api/v1/events", {"start": DAY, "end": DAY})
+    assert asked["nextime"] == ("/api/v1/events", {"start": DAY, "end": "2026-10-07"})
     assert asked["nextasks"][0] == "/api/v1/tasks" and asked["nextasks"][1]["state"] == "completed"
     assert {account_id for account_id, *_ in partners.asked} == {account.id}
 
