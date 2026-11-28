@@ -242,8 +242,9 @@ describe('the own account, Security', () => {
 
   it('says when the password was changed last, and changes it with the new one twice', async () => {
     answers['PUT /api/auth/password'] = 204
-    await show(<SecurityCard me={{ ...me, password_changed_at: new Date(NOW).toISOString() }} />, '/settings/security')
-    expect(part('password-row')!.textContent).toContain(`Zuletzt geändert am ${new Date(NOW).toLocaleDateString('de')}`)
+    // A day with one digit in day and month: the row writes both with two ("05.03.2026"), on every day the test runs.
+    await show(<SecurityCard me={{ ...me, password_changed_at: '2026-03-05T12:00:00Z' }} />, '/settings/security')
+    expect(part('password-row')!.textContent).toContain('Zuletzt geändert am 05.03.2026')
     await click(button('Passwort ändern', box))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     await type(field('Aktuelles Passwort', dialog), 'the old password')
