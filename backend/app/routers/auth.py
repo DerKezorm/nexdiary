@@ -367,6 +367,10 @@ def start(
     notice to the other devices and the address that counts (``services/notices.py``). ``provider_checked``: the
     sign-in came through a provider whose entry checks the second factor itself; the session is not sent to set one up
     (``totp.setup_required``)."""
+    # The browser's language at the account (konten 1.2.0; every way in passes here: password, second factor, passkey,
+    # provider, setup, invitation, the confirmed second factor): a mail to an account without a language of its own
+    # speaks it. The module commits; whatever the way in wrote before is written for good here anyway.
+    profiles.note_browser_language(KontenStore(db), account.id, request.headers.get("accept-language", ""))
     agent = request.headers.get("user-agent", "")
     account.provider_checked = provider_checked
     if totp.setup_required(db, account):
@@ -423,7 +427,7 @@ def setup(payload: SetupIn, request: Request, response: Response, db: DbSession)
     try:
         done = konten_setup.setup(
             KontenStore(db), code=payload.code, display_name=shown, username=username, email=payload.email,
-            password=payload.password, language=language,
+            password=payload.password, language=language, browser=request.headers.get("accept-language", ""),
         )
     except nexkonten.AccountError as exc:
         if exc.code == "setup_code_wrong":

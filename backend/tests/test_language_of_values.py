@@ -1,5 +1,6 @@
 """The values a person starts with speak the language of the page, also when the account has no language of its own;
-an account made by invitation takes the language its page was shown in."""
+an account made by invitation chooses none (konten 1.2.0): it follows its browser, whose language it keeps for its
+mails."""
 
 from __future__ import annotations
 
@@ -31,12 +32,18 @@ def test_the_starting_values_speak_the_language_of_the_page(headers: dict[str, s
         assert browser.get("/api/values").json()[0]["name"] == first
 
 
-def test_an_account_from_an_invitation_takes_the_language_of_its_page(client: TestClient, operator: Account) -> None:
+def test_an_account_from_an_invitation_chooses_no_language_and_keeps_its_browsers(
+    client: TestClient, operator: Account
+) -> None:
     link = client.post("/api/invites", json={"email": "", "days": 7}).json()
     token = link["link"].rsplit("/", 1)[-1]
-    with TestClient(client.app, base_url="http://testserver", headers={**TAB, "X-Nexdiary-Language": "de"}) as fresh:
+    headers = {**TAB, "X-Nexdiary-Language": "de", "Accept-Language": "de-DE,de;q=0.9"}
+    with TestClient(client.app, base_url="http://testserver", headers=headers) as fresh:
         made = fresh.post(f"/api/invite/{token}", json={"name": "mira", "password": "correct horse battery"})
         assert made.status_code == 200, made.text
-        assert made.json()["language"] == "de"
+        # Until konten 1.2.0 the page's language became the account's; now it stays "As the browser" (decided
+        # 29.11.2026, the same in every app), and the browser's language is kept beside it for the mails.
+        assert made.json()["language"] == ""
     with SessionLocal() as db:
-        assert db.query(Account).filter_by(name="mira").one().language == "de"
+        mira = db.query(Account).filter_by(name="mira").one()
+        assert (mira.language, mira.browser_language) == ("", "de")

@@ -500,3 +500,49 @@ class Adapter(StandardAdapter):
         with self.store() as store:
             account = package.login.resolve_login(store, typed)
         return account.id if account is not None else None
+
+    def sign_in_speaking(self, typed: str, password: str, accept_language: str) -> Any:
+        """Since 1.2.0: ``POST /api/auth/login`` from a browser that sends this ``Accept-Language``; the route's way in
+        (``routers/auth.start``) hands it to ``nexkonten.profiles.note_browser_language``. The account id, None when
+        refused."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.security import brake
+
+        brake.forget()
+        browser = TestClient(app, base_url="https://diary.example.com",
+                             headers={**TAB, "Accept-Language": accept_language})
+        answer = browser.post("/api/auth/login", json={"name": typed, "password": password})
+        if answer.status_code != 200:
+            return None
+        package = __import__(self.package, fromlist=["login"])
+        with self.store() as store:
+            account = package.login.resolve_login(store, typed)
+        return account.id if account is not None else None
+
+    def accept_invite_speaking(self, token: str, username: str, password: str, accept_language: str) -> Any:
+        """Since 1.2.0: ``POST /api/invite/{token}`` (display name and username ``username``, no address) from a
+        browser that sends this ``Accept-Language``; the new account's id."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+        from app.security import brake
+
+        brake.forget()
+        browser = TestClient(app, base_url="https://diary.example.com",
+                             headers={**TAB, "Accept-Language": accept_language})
+        answer = browser.post(f"/api/invite/{token}", json={"display_name": username, "name": username, "email": "",
+                                                            "password": password, "password_confirm": password})
+        assert answer.status_code == 200, answer.text
+        return answer.json()["id"]
+
+    def mail_language(self, account_id: Any) -> str:
+        """Since 1.2.0: the language nexdiary writes a mail of the module to this account in: the same function
+        ``services/kontenpost`` takes for ``from_account_mail`` (and the post store for ``Recipient``)."""
+        from app.db import SessionLocal
+        from app.models import Account
+        from app.services import kontenpost
+
+        with SessionLocal() as db:
+            return kontenpost.language_for(db, db.get(Account, int(account_id)))

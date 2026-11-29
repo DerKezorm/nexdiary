@@ -165,6 +165,10 @@ class Account(Base):
     #: What this account may keep, in bytes (``services/quota.py``); None: no limit. Accounts of 0.12.0 and new
     #: accounts get the server's "GB per person" of before (``storage_per_person_gb``) as their own (plan E24).
     storage_limit: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    #: The language of the browser the account was last seen with (konten 1.2.0: setup, invitation, every sign-in,
+    #: ``nexkonten.profiles.note_browser_language``), "" while none is known. A mail to an account that chose no
+    #: language of its own speaks it (``services/kontenpost.language_for``). Accounts of before start with "".
+    browser_language: Mapped[str] = mapped_column(String(16), default="", server_default=text("''"))
 
     @classmethod
     def in_use(cls) -> Any:

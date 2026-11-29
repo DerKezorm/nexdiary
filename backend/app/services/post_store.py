@@ -202,8 +202,9 @@ class PostStore:
             self._pending = []
 
     def recipient(self, account: object) -> Recipient | None:
-        """Where nexdiary writes to an account: its address when it counts, in its language (else the first
-        operator's), with its name and time zone."""
+        """Where nexdiary writes to an account: its address when it counts, in the language of every mail to it
+        (konten 1.2.0, ``kontenpost.language_for``: its own, its browser's, the operator's), with its name and time
+        zone."""
         from ..models import Account
         from . import diary, kontenpost
 

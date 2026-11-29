@@ -1,6 +1,7 @@
 """The mails of the shared account module, through the shared post module: the account module says what to send
 (``nexkonten.Mail``), this builds the link from the public address and the token, writes the letter
-(``nexpost.letters``) in the language of the account, else the first operator's, else English, and sends it through
+(``nexpost.letters``) in the language of the account module's chain (konten 1.2.0, ``language_for``: the account's
+own, its browser's, the operator's own, the operator's browser's, else English), and sends it through
 the post module (``deliver``: ``nexpost.outbox.deliver_now``, its connection and the result on the operator's page).
 Since the plan's E51 nexdiary has no mailer of its own any more: ``configured``, ``deliver``, ``send_test`` and
 ``MailError`` with the codes of before (``mail_off``, ``invalid_email``, ``mail_failed``) live here.
@@ -16,10 +17,9 @@ from __future__ import annotations
 
 import logging
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import OPERATOR, Account
+from ..models import Account
 from ..vendor import nexkonten, nexpost
 from . import settings_service
 from .post_store import PostStore
@@ -62,7 +62,7 @@ def deliver(db: Session, letter: nexpost.Letter) -> None:
 
 
 def send_test(db: Session, to: str, language: str = "en") -> None:
-    """The operator's test mail of the module (with the sender's name and the logo), in the language of the page."""
+    """The operator's test mail of the module (with the sender's name and the logo), in ``language``."""
     try:
         letter = nexpost.letters.compose("test", to, language=language, values={})
     except (nexpost.MailError, ValueError) as exc:
@@ -88,20 +88,19 @@ def can_mail(db: Session) -> bool:
     return configured(db) and bool(settings_service.public_url(db))
 
 
-def language_for(db: Session, account: Account | None) -> str:
-    """The language of a mail to ``account``: its own, else the first operator's, else English (the post module has
-    German, English and French)."""
-    choices: list[str] = []
-    if account is not None:
-        choices.append(account.language)
-    first = db.scalar(select(Account).where(Account.role == OPERATOR).order_by(Account.id).limit(1))
-    if first is not None:
-        choices.append(first.language)
-    for choice in choices:
-        short = (choice or "").strip().lower()[:2]
-        if short in nexpost.letters.LANGUAGES:
-            return short
-    return "en"
+def language_for(db: Session, account: Account | int | None, page: str = "") -> str:
+    """The language of a mail to ``account`` (a row or its id), the same in every app (konten 1.2.0, post 1.2.0):
+    its own, its browser's at the last sign-in, the operator's own, the operator's browser's (the oldest operator
+    still active), the first the post module has texts for (German, English, French); else English. An invitation to
+    somebody without an account passes the inviting person and ``page``, the language of the page it was sent from,
+    which comes right after the inviter's own."""
+    from .konten_store import KontenStore
+
+    store = KontenStore(db)
+    account_id = account.id if isinstance(account, Account) else account
+    konto = store.get_account(account_id) if account_id is not None else None
+    own = konto.language if konto is not None else ""
+    return nexpost.letters.language_for(own, page, *nexkonten.profiles.mail_languages(store, konto))
 
 
 #: The page the mail "New sign-in" leads to: Security, with the list of signed-in devices.
