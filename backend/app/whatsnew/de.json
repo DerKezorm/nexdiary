@@ -1,4 +1,28 @@
 {
+  "0.15.0": {
+    "lead": "Fotos aus Immich holst du jetzt so wie in allen nex-Apps: Der Betreiber trägt einmal die Adresse ein, und jede Person verbindet ihr eigenes Immich mit einem eigenen Schlüssel. Deine bisherige Verbindung zieht beim Update mit, deine Fotos bleiben, wie sie sind.",
+    "sections": [
+      {
+        "title": "Aus Immich, mehrere auf einmal",
+        "where": "Heute; Schnellnotiz; Schreiben",
+        "body": "„Alle Fotos“ unter Heute, „Fotos aus Immich“ im Menü „Anhängen“, der Kamera-Knopf einer Notiz, das Titelbild und der Bild-Knopf beim Schreiben öffnen denselben Dialog: Zeitleiste, Neu in Immich, Alben und Suche. Für einen Tag wählst du mehrere Fotos auf einmal und tippst auf „Übernehmen“; „Zu diesem Tag“ springt in der Zeitleiste zu dem Tag, den du gerade schreibst. Ein Foto, das größer ist als ein Upload sein darf, kommt als große Vorschau von Immich und trägt im Dialog „Als Vorschau“. Kopiert wird wie bisher erst beim Übernehmen, ohne Ort und Kameradaten."
+      },
+      {
+        "title": "Verbinden mit eigenem Schlüssel",
+        "where": "Mein Konto › Verbindungen › Immich",
+        "body": "Die Karte zeigt, ob dein Immich verbunden ist, als welches Konto und seit wann, ob es gerade erreichbar ist und welche Rechte deinem Schlüssel fehlen. Eine Adresse trägst du nicht mehr selbst ein. Darunter schaltest du die Vorschläge aus Immich unter Heute und beim Titelbild ab oder an."
+      },
+      {
+        "title": "Eine Adresse für alle",
+        "where": "Server › Verbindungen › Immich",
+        "body": "Statt einer Liste erlaubter Hosts trägt der Betreiber die eine Adresse eures Immich ein, mit Prüfung, ob dort ein Immich antwortet. Die Karte steht unter Server › Verbindungen; den eigenen Bereich „Immich“ gibt es nicht mehr."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Nichts zu tun für das Update. nexdiary macht vorher eine Sicherung, nimmt die Adresse eurer bisherigen Verbindungen und fragt beim ersten Öffnen der Karte einmal, welche Rechte dein Schlüssel hat. Fehlt ihm „album.read“ oder „user.read“, sagt die Karte das, und du verbindest dich mit einem neuen Schlüssel."
+    ]
+  },
   "0.14.0": {
     "lead": "Teilen sieht jetzt in allen nex-Apps gleich aus. Du tippst die Personen auf deinem Server an und entscheidest für jede einzeln, ob sie die Werte und Notizen des Tages sieht.",
     "sections": [

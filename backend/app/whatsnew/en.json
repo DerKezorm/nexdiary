@@ -1,4 +1,28 @@
 {
+  "0.15.0": {
+    "lead": "You now take photos from Immich the way every nex app does: the operator enters the address once, and each person connects their own Immich with a key of their own. Your connection moves along with the update, your photos stay as they are.",
+    "sections": [
+      {
+        "title": "From Immich, several at once",
+        "where": "Today; Quick note; Writing",
+        "body": "\"All photos\" on Today, \"Photos from Immich\" in the menu \"Attach\", the camera button of a note, the cover and the picture button while writing open the same dialog: timeline, new in Immich, albums and search. For a day you choose several photos at once and tap \"Add\"; \"To this day\" jumps in the timeline to the day you are writing. A photo larger than an upload may be comes as Immich's large preview and says \"As preview\" in the dialog. As before, a photo is copied only when you take it, without place and camera data."
+      },
+      {
+        "title": "Connect with a key of your own",
+        "where": "My account › Connections › Immich",
+        "body": "The card shows whether your Immich is connected, as which account and since when, whether it can be reached right now and which rights your key lacks. You no longer type an address yourself. Below it you switch the suggestions from Immich on Today and for the cover on or off."
+      },
+      {
+        "title": "One address for everybody",
+        "where": "Server › Connections › Immich",
+        "body": "Instead of a list of allowed hosts the operator enters the one address of your Immich, checked for an Immich answering there. The card stands under Server › Connections; the area \"Immich\" of its own is gone."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Nothing to do for the update. nexdiary makes a backup first, takes the address of your connections so far and asks once, when you first open the card, which rights your key has. If it lacks \"album.read\" or \"user.read\", the card says so, and you connect with a new key."
+    ]
+  },
   "0.14.0": {
     "lead": "Sharing now looks the same in every nex app. You tap the people on your server and decide for each of them whether they see the day's values and notes.",
     "sections": [
