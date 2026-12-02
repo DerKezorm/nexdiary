@@ -16,7 +16,9 @@
     "smallTitle": "Außerdem",
     "small": [
       "Die Suche im Tagebuch und die Suche beim Titelbild haben ein X, das sie leert. Escape leert sie ebenso; beim Titelbild schließt erst das nächste Escape das Fenster.",
-      "Auf der Seite „Geteilt“ heißt der zweite Reiter jetzt „Was du teilst“, wie in den anderen nex-Apps.",
+      "Auf der Seite „Geteilt“ heißen die Reiter wie in den anderen nex-Apps „Mit mir geteilt“ und „Was du teilst“ (bisher „Von mir geteilt“).",
+      "Mails von nexdiary kommen in der Sprache deines Kontos, etwa der Hinweis auf eine neue Anmeldung und die Mail beim Teilen. Steht dein Profil auf „Wie der Browser“, nimmt nexdiary die Sprache deines Browsers bei der letzten Anmeldung; eine Einladung kommt in der Sprache dessen, der einlädt.",
+      "Eine Sprache, die der Betreiber ergänzt, erreicht jetzt auch die gemeinsamen Karten wie KI, Log, Sicherung und Teilen: Die Vorlage unter Einstellungen › Server › Allgemein › Sprachen enthält ihre Wörter.",
       "Nichts zu tun für das Update. Was du schon geteilt hast, bleibt geteilt, mit Werten und Notizen wie vorher."
     ]
   },
