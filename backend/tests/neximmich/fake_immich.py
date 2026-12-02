@@ -58,12 +58,14 @@ class Asset:
     #: What the smart search and the metadata search find it by.
     about: str = ""
     people: tuple[str, ...] = ()
+    #: Since 0.1.3: False for an Immich that names no size (``exifInfo`` without ``fileSizeInByte``).
+    sized: bool = True
 
     def json(self) -> dict[str, Any]:
         return {"id": self.id, "type": self.type, "fileCreatedAt": self.taken, "localDateTime": self.taken,
                 "createdAt": self.uploaded or self.taken, "isTrashed": self.trashed, "visibility": self.visibility,
                 "originalFileName": self.name, "originalMimeType": self.mime, "duration": self.duration,
-                "exifInfo": {"fileSizeInByte": self.size or len(self.original)}}
+                "exifInfo": {"fileSizeInByte": self.size or len(self.original)} if self.sized else {}}
 
 
 @dataclass

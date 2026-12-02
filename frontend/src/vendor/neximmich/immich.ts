@@ -22,7 +22,16 @@ export type ImmichStateName = 'none' | 'connected' | 'unreachable' | 'refused' |
 
 /** What the dialog offers in this app: what it takes, its limit per file (bytes, null for none), the forms (the first
  * chosen at the start), whether the key may read albums, and whether the app has the tab "Personen". */
-export type ImmichPickerInfo = { accepts: ImmichKind[]; limit: number | null; forms: ImmichForm[]; albums: boolean; people: boolean }
+export type ImmichPickerInfo = {
+  accepts: ImmichKind[]
+  limit: number | null
+  forms: ImmichForm[]
+  albums: boolean
+  people: boolean
+  /** Since 0.1.3, only where the app switched it on (nexdiary): a photo larger than the limit comes as Immich's large
+   * picture instead of being greyed out. */
+  preview_over_limit?: boolean
+}
 
 /** `GET <base>`: the person's card. `reason` of `off`: `server` or `account`; `problem` of `refused`: `key_refused`,
  * `rights_missing` (with `missing`) or `moved` (the operator named another address). */
@@ -152,9 +161,15 @@ export function formatDuration(ms: number): string {
 }
 
 /** Decision 8: whether a photo or video is larger than the app takes, in the form chosen (only an original has the
- * size Immich names; a preview is always small). */
-export function overLimit(asset: ImmichAsset, limit: number | null, form: ImmichForm): boolean {
-  return form === 'original' && limit !== null && asset.size !== null && asset.size > limit
+ * size Immich names; a preview is always small). Since 0.1.3 with `previewOverLimit` (the app's
+ * `picker.preview_over_limit`) a photo is never too large: it comes as Immich's large picture (`asPreview`). */
+export function overLimit(asset: ImmichAsset, limit: number | null, form: ImmichForm, previewOverLimit = false): boolean {
+  return form === 'original' && limit !== null && asset.size !== null && asset.size > limit && !(previewOverLimit && asset.kind === 'image')
+}
+
+/** Since 0.1.3: whether a photo larger than the limit comes as Immich's large picture (the app switched it on). */
+export function asPreview(asset: ImmichAsset, limit: number | null, form: ImmichForm, previewOverLimit = false): boolean {
+  return previewOverLimit && asset.kind === 'image' && form === 'original' && limit !== null && asset.size !== null && asset.size > limit
 }
 
 /** The words of a refusal of the module (by its code), with the rights missing, a size and the limit. */

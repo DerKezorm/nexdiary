@@ -1,6 +1,7 @@
 """From Immich in the browser (the shared module immich, since 0.15.0), against a stand-in for Immich: the operator
 allows Immich and names its one address under Server › Verbindungen, the person connects a key of their own under
-Mein Konto › Verbindungen, "Today" suggests what came lately, "Alle Fotos" takes several at once for the day, the
+Mein Konto › Verbindungen, "Today" suggests what came lately, "Alle Fotos" takes several at once for the day (one
+larger than an upload as Immich's large picture, "Zu diesem Tag" in the timeline: immich 0.1.3), the
 camera button of a note takes one for the note, the picture button of the editor one into the text. Counter check:
 disconnected, nothing of it is offered. Runs headless against the built app on a data folder of its own, then stops
 what it started; with ``--shots`` it keeps screenshots there (light, dark, phone width).
@@ -77,8 +78,11 @@ def main() -> int:
     older = [Asset(taken=(now - timedelta(days=days)).isoformat(), original=png(64, 48, colour), name=f"IMG_{days}.PNG",
                    uploaded=(now - timedelta(days=days)).isoformat())
              for days, colour in ((3, (200, 80, 40)), (9, (90, 160, 70)), (20, (150, 90, 170)))]
+    # Larger than an upload may be (Immich names 30 MB): it comes as Immich's large picture (immich 0.1.3).
+    big = Asset(taken=(now - timedelta(days=5)).isoformat(), original=png(64, 48, (60, 60, 60)), name="IMG_BIG.PNG",
+                size=30 * 1024 * 1024, uploaded=(now - timedelta(days=5)).isoformat())
     key = made_key()
-    immich.library(key, lately, *older)
+    immich.library(key, lately, *older, big)
     failed: list[str] = []
 
     def check(condition: bool, what: str) -> None:
@@ -166,14 +170,20 @@ def main() -> int:
             check(suggestions.locator("img").count() == 1, "one suggestion: what came lately")
             page.get_by_role("button", name="Alle Fotos").click()
             loaded(page)
+            tile = page.get_by_test_id(f"immich-asset-{big.id}")
+            check(tile.is_enabled() and tile.get_by_test_id("immich-as-preview").inner_text() == "Als Vorschau",
+                  "a photo larger than an upload says it comes as the preview")
+            this_day = page.get_by_test_id("immich-this-day")
+            check(this_day.inner_text() == "Zu diesem Tag", "the timeline offers the day being written")
             shot(page, "dialog-heute")
-            pick(page, older[0], older[1])
-            expect(page.locator("[data-photos-today] img")).to_have_count(2, timeout=15000)
-            check(True, "two photos of the collection kept for today")
-            photos = api.get(app_url + f"/api/photos?date={today}", headers=TAB).json()
-            check(len(photos) == 2 and all(item["source"] == "immich" for item in photos), "the server keeps both")
-            suggestions.locator("button").first.click()
+            pick(page, older[0], older[1], big)
             expect(page.locator("[data-photos-today] img")).to_have_count(3, timeout=15000)
+            check(True, "three photos of the collection kept for today, the large one among them")
+            photos = api.get(app_url + f"/api/photos?date={today}", headers=TAB).json()
+            check(len(photos) == 3 and all(item["source"] == "immich" for item in photos), "the server keeps all three")
+            check(immich.calls(f"/api/assets/{big.id}/original") == 0, "the large original was never loaded")
+            suggestions.locator("button").first.click()
+            expect(page.locator("[data-photos-today] img")).to_have_count(4, timeout=15000)
             check(page.locator("[data-photo-suggestions]").count() == 0, "a taken suggestion moves up")
 
             # The camera button of a note: one photo for the note.

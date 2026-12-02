@@ -131,6 +131,9 @@ describe('the dialog "Aus Immich"', () => {
     const refused = vi.fn()
     await show(<DiaryImmichPicker target={{ date: '2026-10-06' }} onTaken={taken} onRefused={refused} onClose={() => undefined} />)
     expect(byTest('immich-copies')?.textContent).toBe('Wird als Foto dieses Tages kopiert, so wie ein hochgeladenes.')
+    // "Zu diesem Tag" jumps to the day the photos are for (immich 0.1.3, B36).
+    await click(byTest('immich-this-day'))
+    expect(calls.some((call) => call.url.startsWith('/api/immich/timeline?') && call.url.includes('until=2026-10-06'))).toBe(true)
     await choose(THIRD, SECOND, FIRST)
     const takes = calls.filter((call) => call.url.endsWith('/take'))
     expect(takes.map((call) => call.url)).toEqual([THIRD, SECOND, FIRST].map((id) => `/api/immich/assets/${id}/take`))

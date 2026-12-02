@@ -1,7 +1,9 @@
 /**
  * "Aus Immich" in nexdiary (the shared module immich): the module's dialog, for a day (`target.date`), a note
  * (`target.note`) or a picture in the text (`target.text`). `single` where one photo is wanted (a cover, a note's photo,
- * a picture in the text), else several, in the order they were tapped (decision 4). The dialog stays open ("Übernehmen"
+ * a picture in the text), else several, in the order they were tapped (decision 4). The timeline has "Zu diesem Tag"
+ * for the day the photo is for (immich 0.1.3, B36); a photo larger than an upload comes as Immich's large picture and
+ * its tile says so (B37). The dialog stays open ("Übernehmen"
  * busy) while the server copies the chosen photos one after the other; what came goes to `onTaken`, what was refused is
  * said through `onRefused` in nexdiary's words (too many photos on the day, the storage full, the day locked) or the
  * module's (Immich's own refusals).
@@ -63,6 +65,7 @@ export function DiaryImmichPicker({ target, single = false, onTaken, onRefused, 
       copies={t(target.note ? 'immich.copiesNote' : target.text ? 'immich.copiesText' : 'immich.copies')}
       single={single}
       zone={me?.profile.timezone || undefined}
+      day={target.date}
       onPick={async (assets) => {
         const { taken, refused } = await takeFromImmich(assets, target)
         if (taken.length) onTaken(taken)

@@ -19,6 +19,11 @@
  * a phone. The dialog keeps one height (the screen's, at most 46rem), so it does not jump between the ways. On a tile
  * too large for the app, the size and the limit stand on two lines, whole; the tile's name says both.
  *
+ * Since 0.1.3, two things only an app switches on (nexdiary; every other app's dialog stays as in 0.1.2): with `day`
+ * the timeline has "Zu diesem Tag", which jumps to the photos taken up to the end of that day; with the app's
+ * `picker.preview_over_limit` a photo larger than the limit is not greyed out but marked "Als Vorschau": it comes as
+ * Immich's large picture.
+ *
  * Copied unchanged into frontend/src/vendor/neximmich/ by bauplaene/immich/tools/sync.py; changed only there.
  */
 import { Check, ImageOff, Images, Loader2, Play, Search, UserRound } from 'lucide-react'
@@ -33,6 +38,7 @@ import {
   formatBytes,
   formatDuration,
   makeImmichApi,
+  asPreview,
   overLimit,
   personNamed,
   problemText,
@@ -67,6 +73,9 @@ export type ImmichPickerProps = {
   single?: boolean
   /** The time zone the months are named in (the account's), else the browser's. */
   zone?: string
+  /** Since 0.1.3, only where the app gives it (nexdiary): a day (`YYYY-MM-DD`, the entry being written) the timeline
+   * jumps to with "Zu diesem Tag". Without it the dialog is as in 0.1.2. */
+  day?: string
   /** Copies the chosen ones into the app. Done, the dialog closes; thrown, it stays and says why. */
   onPick: (assets: ImmichAsset[], form: ImmichForm) => Promise<void> | void
   onClose: () => void
@@ -143,6 +152,7 @@ function Tiles({
   zone,
   limit,
   form,
+  previewOverLimit,
   chosen,
   onToggle,
   empty,
@@ -155,6 +165,8 @@ function Tiles({
   zone: string | undefined
   limit: number | null
   form: ImmichForm
+  /** Since 0.1.3: a photo larger than the limit comes as Immich's large picture (the app switched it on). */
+  previewOverLimit: boolean
   chosen: Set<string>
   onToggle: (asset: ImmichAsset) => void
   empty: string
@@ -197,10 +209,13 @@ function Tiles({
           <h3 className="sticky top-0 z-[1] m-0 mb-2 bg-[var(--nexui-surface)] py-1 text-xs font-semibold tracking-wide text-[var(--nexui-text-muted)] uppercase">{group.title}</h3>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {group.entries.map((entry) => {
-              const large = overLimit(entry, limit, form)
+              const large = overLimit(entry, limit, form, previewOverLimit)
+              const preview = asPreview(entry, limit, form, previewOverLimit)
               const on = chosen.has(entry.id)
               const when = format.label(entry.taken_at)
-              const sizes = large && entry.size !== null && limit !== null ? { size: formatBytes(entry.size, code), limit: formatBytes(limit, code) } : null
+              const sizes = (large || preview) && entry.size !== null && limit !== null ? { size: formatBytes(entry.size, code), limit: formatBytes(limit, code) } : null
+              const named = sizes && preview ? fillImmich(texts.picker.selectAsPreview, { when, ...sizes }) : sizes ? fillImmich(texts.picker.selectTooLarge, { when, ...sizes }) : fillImmich(texts.picker.select, { when })
+              const titled = sizes && preview ? fillImmich(texts.picker.asPreviewTitle, sizes) : sizes ? fillImmich(texts.picker.tooLarge, sizes) : when
               return (
                 <button
                   key={entry.id}
@@ -208,12 +223,13 @@ function Tiles({
                   disabled={large}
                   aria-pressed={on}
                   onClick={() => onToggle(entry)}
-                  aria-label={sizes ? fillImmich(texts.picker.selectTooLarge, { when, ...sizes }) : fillImmich(texts.picker.select, { when })}
-                  title={sizes ? fillImmich(texts.picker.tooLarge, sizes) : when}
+                  aria-label={named}
+                  title={titled}
                   className={`relative cursor-pointer overflow-hidden rounded-[10px] border-2 border-solid p-0 disabled:cursor-not-allowed ${on ? 'border-[var(--nexui-accent)]' : 'border-transparent'}`}
                   data-testid={`immich-asset-${entry.id}`}
                   data-kind={entry.kind}
                   data-large={large || undefined}
+                  data-preview={preview || undefined}
                 >
                   <img src={thumbnailUrl(base, entry.id)} alt="" loading="lazy" draggable={false} className={`block aspect-square w-full bg-[var(--nexui-surface-hover)] object-cover ${large ? 'opacity-35 grayscale' : ''}`} />
                   {entry.kind === 'video' && (
@@ -223,7 +239,12 @@ function Tiles({
                       <span className="sr-only">{fillImmich(texts.picker.video, { duration: entry.duration_ms !== null ? formatDuration(entry.duration_ms) : '' })}</span>
                     </span>
                   )}
-                  {sizes && (
+                  {preview && (
+                    <span aria-hidden className="absolute inset-x-1 bottom-1 rounded-md bg-black/65 px-1 py-0.5 text-center text-[11px] leading-[14px] font-medium break-words text-white" data-testid="immich-as-preview">
+                      {texts.picker.asPreview}
+                    </span>
+                  )}
+                  {sizes && !preview && (
                     <span aria-hidden className="absolute inset-x-1 bottom-1 flex flex-col rounded-md bg-black/65 px-1 py-0.5 text-center text-[11px] leading-[14px] font-medium break-words text-white" data-testid="immich-too-large">
                       <span className="block" data-part="size">
                         {sizes.size}
@@ -269,7 +290,7 @@ function Tiles({
   )
 }
 
-export function ImmichPicker({ request, base = IMMICH_BASE, language, info, title, app = '', copies, personName, single = false, zone, onPick, onClose, testId = 'immich-picker' }: ImmichPickerProps) {
+export function ImmichPicker({ request, base = IMMICH_BASE, language, info, title, app = '', copies, personName, single = false, zone, day, onPick, onClose, testId = 'immich-picker' }: ImmichPickerProps) {
   const { texts, code } = useImmichTexts(language)
   const kit = useNexuiTexts()
   const api = useMemo(() => makeImmichApi(request, base), [request, base])
@@ -335,7 +356,7 @@ export function ImmichPicker({ request, base = IMMICH_BASE, language, info, titl
   const changeForm = (next: ImmichForm) => {
     setForm(next)
     // What is larger than the app takes in the new form goes out of the choice.
-    setChosen((all) => all.filter((asset) => !overLimit(asset, info.limit, next)))
+    setChosen((all) => all.filter((asset) => !overLimit(asset, info.limit, next, info.preview_over_limit)))
   }
   const take = async () => {
     if (chosen.length === 0) return
@@ -358,7 +379,7 @@ export function ImmichPicker({ request, base = IMMICH_BASE, language, info, titl
     ...(info.people ? [{ value: 'people' as Way, label: texts.picker.people, testId: 'immich-way-people' }] : []),
   ]
   const tiles = (pages: Pages, empty: string) => (
-    <Tiles pages={pages} base={base} texts={texts} code={code} zone={zone} limit={info.limit} form={form} chosen={chosenIds} onToggle={toggle} empty={empty} scroller={scroller} />
+    <Tiles pages={pages} base={base} texts={texts} code={code} zone={zone} limit={info.limit} form={form} previewOverLimit={Boolean(info.preview_over_limit)} chosen={chosenIds} onToggle={toggle} empty={empty} scroller={scroller} />
   )
   const count = chosen.length === 0 ? texts.picker.selectedNone : chosen.length === 1 ? texts.picker.selectedOne : fillImmich(texts.picker.selectedMany, { count: chosen.length })
   const items = (number: number) => (number === 1 ? texts.picker.countOne : fillImmich(texts.picker.countMany, { count: number }))
@@ -395,7 +416,7 @@ export function ImmichPicker({ request, base = IMMICH_BASE, language, info, titl
                 {texts.picker.month}
                 <input
                   type="month"
-                  value={until}
+                  value={until.slice(0, 7)}
                   min="1900-01"
                   max="2200-12"
                   onChange={(event) => setUntil(/^\d{4}-\d{2}$/.test(event.target.value) ? event.target.value : '')}
@@ -403,6 +424,11 @@ export function ImmichPicker({ request, base = IMMICH_BASE, language, info, titl
                   data-testid="immich-month"
                 />
               </label>
+              {day && /^\d{4}-\d{2}-\d{2}$/.test(day) && until !== day && (
+                <Button kind="secondary" icon="History" size="sm" onClick={() => setUntil(day)} testId="immich-this-day">
+                  {texts.picker.thisDay}
+                </Button>
+              )}
               {until && (
                 <Button kind="secondary" icon="RotateCcw" size="sm" onClick={() => setUntil('')} testId="immich-newest">
                   {texts.picker.newest}

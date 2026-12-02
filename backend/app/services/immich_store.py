@@ -8,7 +8,8 @@ wherever a photo comes to a day, a note, the text of the page or its cover.
 - **A person's connection** lies in ``immich_links`` as before, sealed with the person's own data key (``vault``), now
   in the module's form. The key never goes back to the browser, never into the log.
 - **What nexdiary takes:** photos only, as the original (decisions 7 and 8), up to the size of an upload
-  (``pictures.MAX_BYTES``). A photo taken goes the way of an upload (``photos.add``): drawn anew with nothing but its
+  (``pictures.MAX_BYTES``); a larger one as Immich's large picture (immich 0.1.3, ``preview_over_limit``, B37). A
+  photo taken goes the way of an upload (``photos.add``): drawn anew with nothing but its
   pixels and sealed, counted against the photos of the day and the person's storage, refused on a locked day. An
   original nexdiary cannot draw (a RAW file) is taken from the large picture Immich made of it, as before. The same
   photo taken again for the same day and the same purpose is the photo that stands (``immich_days.asset_key``, the
@@ -51,9 +52,11 @@ from . import brakes, diary, immich_days, photos, pictures, settings_service, va
 
 logger = logging.getLogger("nexdiary.immich")
 
-#: What nexdiary takes from Immich: photos, the original, no people.
+#: What nexdiary takes from Immich: photos, the original, no people. A photo whose original is larger than an upload may
+#: be comes as Immich's large picture (immich 0.1.3, B37): nexdiary draws every photo at 2560 px at most anyway
+#: (``photos.EDGE``), the limit is only what it reads in, as before the move.
 CONFIG = neximmich.AppConfig(app_name="nexdiary", accepts=("image",), forms=("original",), people=False,
-                             logger_name="nexdiary.immich")
+                             preview_over_limit=True, logger_name="nexdiary.immich")
 
 #: Accounts blocked or deleted meanwhile (``KontenStore.on_shut_out``): no request to their Immich any more.
 _held: set[int] = set()

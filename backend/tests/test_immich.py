@@ -175,19 +175,25 @@ def test_a_locked_day_or_a_day_too_far_ahead_loads_nothing(client: TestClient, o
     assert fake.calls("/original") == 0
 
 
-def test_only_photos_and_only_up_to_the_size_of_an_upload(client: TestClient, operator: Account,
-                                                         fake: FakeImmich) -> None:
+def test_only_photos_and_a_larger_one_as_immich_s_large_picture(client: TestClient, operator: Account,
+                                                               fake: FakeImmich) -> None:
+    """immich 0.1.3, B37: an original larger than an upload may be is not loaded; the large picture Immich made of it
+    comes instead, drawn and kept like any photo (nexdiary draws at 2560 px at most anyway), as before the move."""
     open_immich(client, fake)
     video = Asset(taken=f"{DAY}T08:00:00+00:00", type="VIDEO", original=b"\x00" * 64, mime="video/mp4")
     large = photo(size=30 * 1024 * 1024)
     connect(client, fake, video, large)
     state = client.get("/api/immich").json()
     assert state["picker"] == {"accepts": ["image"], "limit": 20 * 1024 * 1024, "forms": ["original"],
-                               "albums": True, "people": False}
+                               "albums": True, "people": False, "preview_over_limit": True}
     assert code(take(client, video, date=DAY)) == "immich_kind_refused"
-    too_large = take(client, large, date=DAY)
-    assert too_large.status_code == 413 and code(too_large) == "immich_over_limit"
-    assert fake.calls("/original") == 0
+    kept = take(client, large, date=DAY)
+    assert kept.status_code == 201, kept.text
+    assert (kept.json()["width"], kept.json()["height"]) == (64, 48) and kept.json()["source"] == "immich"
+    assert fake.calls(f"/api/assets/{large.id}/original") == 0
+    assert fake.calls(f"/api/assets/{large.id}/thumbnail") == 1
+    # Taken again for the same day: the photo that stands, the same key as for an original.
+    assert take(client, large, date=DAY).json()["id"] == kept.json()["id"]
 
 
 # --- The photos of a day and what came lately (B32) -----------------------------------------------------------------

@@ -5,7 +5,9 @@ Taking copies: the module fetches the file once, in the form the app chose (``or
 into a file of its own (never a whole video in memory), and hands it to the app (``Store.take``), which keeps it the
 way it keeps an upload, with its handling of place and camera data. After that the file belongs to the app: it stays
 when it is deleted in Immich or Immich is down. Before anything is fetched the size Immich names is held against the
-app's limit (decision 8); a file without a size is held against it while it comes."""
+app's limit (decision 8); a file without a size is held against it while it comes. Since 0.1.3 an app may switch on
+``preview_over_limit``: a photo too large as the original then comes as Immich's large picture (``form`` "preview"),
+whether Immich named the size or the original turned out too large while it came; every other app as in 0.1.2."""
 
 from __future__ import annotations
 
@@ -113,25 +115,39 @@ def take(store: Store, viewer: Viewer, connection: Connection, asset: str, form:
     if not original and shown["kind"] != "image":
         raise fail("immich_kind_refused")
     size = shown["size"]
+    # Since 0.1.3, where the app wants it: a photo too large as the original comes as Immich's large picture.
+    instead = original and shown["kind"] == "image" and config.preview_over_limit
     if original and limit is not None and size is not None and size > limit:
-        raise fail("immich_over_limit", size=size, limit=limit)
+        if not instead:
+            raise fail("immich_over_limit", size=size, limit=limit)
+        original, form = False, "preview"
     # The app says before anything is loaded whether it would keep it there (its right to write, a locked place, its
     # storage): nothing is fetched in vain.
     admit = getattr(store, "admit", None)
     if admit is not None:
         admit(viewer, target, shown["name"] if original else browse.file_name(info, ".jpg"), size if original else None)
-    path = f"/api/assets/{asset}/original" if original else f"/api/assets/{asset}/thumbnail"
-    most = (limit if limit is not None else MAX_ORIGINAL) if original else MAX_PREVIEW
+
+    def load(original: bool, form: str, sink: Any) -> Any:
+        path = f"/api/assets/{asset}/original" if original else f"/api/assets/{asset}/thumbnail"
+        most = (limit if limit is not None else MAX_ORIGINAL) if original else MAX_PREVIEW
+        return connection.call("GET", path, "original" if original else form,
+                               seconds=client.original_seconds(size) if original else client.JSON_SECONDS,
+                               limit=most, sink=sink, **({} if original else {"params": {"size": "preview"}}))
+
     sink: Any = tempfile.SpooledTemporaryFile(max_size=IN_MEMORY)  # noqa: SIM115 (closed below)
     try:
         try:
-            answer = connection.call("GET", path, "original" if original else form,
-                                     seconds=client.original_seconds(size) if original else client.JSON_SECONDS,
-                                     limit=most, sink=sink, **({} if original else {"params": {"size": "preview"}}))
+            answer = load(original, form, sink)
         except ImmichError as problem:
-            if problem.code == "immich_too_large" and original and limit is not None:
+            if problem.code != "immich_too_large" or not original or limit is None:
+                raise
+            if not instead:
                 raise fail("immich_over_limit", size=size, limit=limit) from problem
-            raise
+            # Immich named no size and the original was larger than the limit after all: its large picture.
+            sink.close()
+            sink = tempfile.SpooledTemporaryFile(max_size=IN_MEMORY)  # noqa: SIM115 (closed below)
+            original, form = False, "preview"
+            answer = load(original, form, sink)
         mime = answer.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if original:
             mime = str(info.get("originalMimeType") or mime or "application/octet-stream")[:100]

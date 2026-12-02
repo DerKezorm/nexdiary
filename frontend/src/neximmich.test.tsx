@@ -1,4 +1,4 @@
-// Vorlage neximmich 0.1.2
+// Vorlage neximmich 0.1.3
 // @vitest-environment jsdom
 /**
  * Immich in the app (plan "Immich – Modul"): the person's card under Mein Konto › Verbindungen in each of its states
@@ -10,6 +10,8 @@
  * person a contact's name names. Since 0.1.1: the mark of Immich in both cards, the dialog's fixed head and foot with
  * only the tiles scrolling between them, the size and the limit of a tile too large on two whole lines, and its name.
  * Since 0.1.2: the app's own line under the card's title, its sentence before "Verbinden" and its line about copies.
+ * Since 0.1.3: "Zu diesem Tag" where the app names a day, a photo too large as Immich's large picture where the app
+ * switched it on, and neither elsewhere.
  * Copied once by bauplaene/immich/tools/sync.py to `frontend/src/neximmich.test.tsx`;
  * then the app's file. Fill in the places marked APP.
  */
@@ -22,7 +24,7 @@ import { ImmichCard } from './vendor/neximmich/ImmichCard'
 import { ImmichMark } from './vendor/neximmich/ImmichMark'
 import { ImmichOperatorCard } from './vendor/neximmich/ImmichOperatorCard'
 import { ImmichPicker } from './vendor/neximmich/ImmichPicker'
-import { IMMICH_TEXTS, formatDuration, overLimit, personNamed } from './vendor/neximmich/immich'
+import { IMMICH_TEXTS, asPreview, formatDuration, overLimit, personNamed } from './vendor/neximmich/immich'
 import type { ImmichAdmin, ImmichAsset, ImmichForm, ImmichPickerInfo, ImmichRequest, ImmichState } from './vendor/neximmich/immich'
 
 // APP: where the app mounts the routes for the browser, and its name.
@@ -59,14 +61,14 @@ const LARGE: ImmichAsset = { id: '2d9f9ea6-6e6a-4b5e-9c2a-af2b9d3e4c5a', kind: '
 
 let root: Root
 let box: HTMLDivElement
-let calls: { path: string; method: string; body?: unknown }[]
+let calls: { path: string; method: string; body?: unknown; query?: Record<string, string | undefined> }[]
 let state: ImmichState
 let admin: ImmichAdmin
 let refuse: unknown
 
 const request: ImmichRequest = async <T,>(path: string, init?: { method?: string; query?: Record<string, string | undefined>; body?: unknown }) => {
   const method = init?.method ?? 'GET'
-  calls.push({ path, method, body: init?.body })
+  calls.push({ path, method, body: init?.body, query: init?.query })
   if (refuse && method !== 'GET') throw refuse
   if (path === BASE && method === 'PUT') state = card({ state: 'connected', account: { name: 'Kim', email: 'kim@example.com' }, version: '1.140.1', since: '2026-12-02T09:00:00+00:00' })
   if (path === BASE && method === 'DELETE') state = card()
@@ -351,5 +353,42 @@ describe('the dialog "Aus Immich" (neximmich 0.1.0)', () => {
     expect(overLimit(LARGE, 3 * 1024 * 1024, 'preview')).toBe(false)
     expect(personNamed([{ id: 'a', name: 'Zoë Brandt' }], 'zoe brandt')?.id).toBe('a')
     expect(personNamed([{ id: 'a', name: 'Zoë Brandt' }], '')).toBeUndefined()
+  })
+})
+
+describe('the dialog "Aus Immich": what only an app switches on (neximmich 0.1.3)', () => {
+  it('jumps to the day the app names with "Zu diesem Tag", and has no such button without one', async () => {
+    await show(<ImmichPicker request={request} base={BASE} info={PICKER} onPick={() => undefined} onClose={() => undefined} />)
+    expect(byTest('immich-this-day')).toBeNull()
+    await act(async () => root.unmount())
+    root = createRoot(box)
+    await show(<ImmichPicker request={request} base={BASE} info={PICKER} day="2026-11-19" onPick={() => undefined} onClose={() => undefined} />)
+    expect(byTest('immich-this-day')?.textContent).toBe(de.picker.thisDay)
+    await click(byTest('immich-this-day'))
+    const asked = calls.filter((call) => call.path === `${BASE}/timeline`).map((call) => call.query?.until)
+    expect(asked[asked.length - 1]).toBe('2026-11-19')
+    expect((byTest('immich-month') as HTMLInputElement).value).toBe('2026-11')
+    expect(byTest('immich-this-day')).toBeNull()
+    expect(byTest('immich-newest')).not.toBeNull()
+  })
+
+  it('takes a photo larger than the limit as the large picture where the app switched it on, and says so', async () => {
+    let picked: ImmichAsset[] = []
+    await show(<ImmichPicker request={request} base={BASE} info={{ ...PICKER, preview_over_limit: true }} onPick={(assets) => { picked = assets }} onClose={() => undefined} />)
+    const large = byTest(`immich-asset-${LARGE.id}`) as HTMLButtonElement
+    expect(large.disabled).toBe(false)
+    expect(large.querySelector('[data-testid="immich-as-preview"]')?.textContent).toBe(de.picker.asPreview)
+    expect(large.querySelector('[data-testid="immich-too-large"]')).toBeNull()
+    expect(large.getAttribute('title')).toContain('5 MB')
+    expect(large.getAttribute('aria-label')).toContain('Vorschau')
+    expect(byTest(`immich-asset-${PHOTO.id}`)?.querySelector('[data-testid="immich-as-preview"]')).toBeNull()
+    await click(large)
+    await click(byTest('immich-take'))
+    expect(picked).toEqual([LARGE])
+    expect(asPreview(LARGE, 3 * 1024 * 1024, 'original', true)).toBe(true)
+    expect(asPreview(LARGE, 3 * 1024 * 1024, 'original', false)).toBe(false)
+    expect(asPreview(VIDEO, 512 * 1024, 'original', true)).toBe(false)
+    expect(overLimit(LARGE, 3 * 1024 * 1024, 'original', true)).toBe(false)
+    expect(overLimit(VIDEO, 512 * 1024, 'original', true)).toBe(true)
   })
 })

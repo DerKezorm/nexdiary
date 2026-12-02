@@ -348,6 +348,8 @@ def picker(store: Store, viewer: Viewer, link: Link | None) -> dict[str, Any]:
         "forms": list(config.forms),
         "albums": "album.read" in rights,
         "people": config.people and {"person.read", "face.read"} <= rights,
+        # Since 0.1.3, only where the app switched it on: the answer of every other app stays as in 0.1.2.
+        **({"preview_over_limit": True} if config.preview_over_limit else {}),
     }
 
 

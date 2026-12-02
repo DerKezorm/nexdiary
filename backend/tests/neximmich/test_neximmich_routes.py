@@ -232,7 +232,7 @@ def test_a_file_taken_keeps_its_name_from_immich_never_immich_s_id(app: Any, imm
 
 def test_larger_than_the_limit_is_refused_before_anything_is_loaded(app: Any, immich: FakeImmich) -> None:
     _open(app, immich)
-    if "original" not in _config(app).forms:
+    if "original" not in _config(app).forms or getattr(_config(app), "preview_over_limit", False):
         return
     app.set_limit_mb(1)
     large = _photo(size=5 * 1024 * 1024)
@@ -242,6 +242,45 @@ def test_larger_than_the_limit_is_refused_before_anything_is_loaded(app: Any, im
     assert refused.status_code == 413 and code(refused) == "immich_over_limit"
     assert value(refused, "size") == 5 * 1024 * 1024 and value(refused, "limit") == 1024 * 1024
     assert immich.calls("/original") == 0
+
+
+def test_a_photo_over_the_limit_comes_as_the_large_picture_only_where_the_app_wants_it(app: Any,
+                                                                                      immich: FakeImmich) -> None:
+    """0.1.3: an app that switched ``preview_over_limit`` on gets Immich's large picture of a photo whose original is
+    larger than its limit, without the original being loaded; where Immich names no size, the original is loaded up to
+    the limit and then the large picture comes. The dialog hears of it (``picker.preview_over_limit``). Every other app
+    answers and refuses as in 0.1.2."""
+    _open(app, immich)
+    config = _config(app)
+    if "original" not in config.forms or "image" not in config.accepts:
+        return
+    wanted = bool(getattr(config, "preview_over_limit", False))
+    app.set_limit_mb(1)
+    large = _photo(size=5 * 1024 * 1024, name="IMG_4000.PNG")
+    unnamed = Asset(taken="2026-11-20T11:00:00+00:00", original=b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 6000,
+                    sized=False, name="IMG_4001.PNG")
+    _connect(app, immich, large, unnamed)
+    member = app.client("member")
+    picker = member.get(app.prefix).json()["picker"]
+    if not wanted:
+        assert "preview_over_limit" not in picker
+        for asset in (large, unnamed):
+            refused = member.post(f"{app.prefix}/assets/{asset.id}/take",
+                                  json={"form": "original", "target": app.target("member")})
+            assert refused.status_code == 413 and code(refused) == "immich_over_limit", refused.text
+        assert immich.calls(f"/api/assets/{large.id}/original") == 0
+        return
+    assert picker["preview_over_limit"] is True
+    for asset in (large, unnamed):
+        target = app.target("member")
+        taken = member.post(f"{app.prefix}/assets/{asset.id}/take", json={"form": "original", "target": target})
+        assert taken.status_code in (200, 201), taken.text
+        assert app.holds("member", target, taken.json())
+        kept = app.kept_name("member", target, taken.json())
+        assert kept is None or kept.endswith(".png")
+        assert immich.calls(f"/api/assets/{asset.id}/thumbnail") >= 1
+    assert immich.calls(f"/api/assets/{large.id}/original") == 0
+    assert immich.calls(f"/api/assets/{unnamed.id}/original") == 1
 
 
 def test_a_place_the_person_may_not_keep_files_in_loads_nothing(app: Any, immich: FakeImmich) -> None:
