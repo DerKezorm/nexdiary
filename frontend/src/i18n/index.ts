@@ -30,7 +30,7 @@ import { oidcVariables, oidcWording } from '../vendor/nexoidc/oidc'
 import oidcDe from '../vendor/nexoidc/oidc.de.json'
 import oidcEn from '../vendor/nexoidc/oidc.en.json'
 import { ownLanguages, type BuiltIn, type LanguageOption } from '../vendor/nexsprachen/languages'
-import type { Texts as FileTexts } from '../vendor/nexsprachen/sprachen'
+import { languageForModules, type Texts as FileTexts } from '../vendor/nexsprachen/sprachen'
 import ownDe from './de.json'
 import ownEn from './en.json'
 
@@ -106,7 +106,15 @@ i18n.use(initReactI18next).init({
 })
 document.documentElement.lang = i18n.language
 if (!(first in SHIPPED)) void changeLanguage(first, false)
-else void loadTexts(first).then(() => i18n.changeLanguage(first))
+else void loadTexts(first).then(() => speak(first))
+
+/** The page speaks `code`: first the modules get the operator's words of it (the group `_module` of an added file, over
+ * their own tables; sprachen 1.1.0, ui 1.4.0), then i18next, so whatever draws anew reads the new words. */
+async function speak(code: string): Promise<void> {
+  languageForModules(code, i18n.getResourceBundle(code, 'translation'))
+  document.documentElement.lang = code
+  await i18n.changeLanguage(code)
+}
 
 /** Switches the page to a language; false when nexdiary has none by that code. */
 export async function changeLanguage(code: string, remember = true): Promise<boolean> {
@@ -118,8 +126,7 @@ export async function changeLanguage(code: string, remember = true): Promise<boo
       // Then the choice only holds until the next reload.
     }
   }
-  document.documentElement.lang = code
-  await i18n.changeLanguage(code)
+  await speak(code)
   return true
 }
 
@@ -133,7 +140,8 @@ export async function followBrowser(): Promise<boolean> {
   return changeLanguage(browserLanguage(), false)
 }
 
-/** The English texts, for the template of the card "Sprachen" (the module adds `_meta`). */
+/** The English texts, the base of the template of the card "Sprachen" (`i18n/template.ts` adds the modules' words under
+ * `_module`, the module adds `_meta`). */
 export const ENGLISH = en as FileTexts
 
 export default i18n
