@@ -1,4 +1,23 @@
 {
+  "0.14.0": {
+    "lead": "Teilen sieht jetzt in allen nex-Apps gleich aus. Du tippst die Personen auf deinem Server an und entscheidest für jede einzeln, ob sie die Werte und Notizen des Tages sieht.",
+    "sections": [
+      {
+        "title": "Einen Tag teilen, mit Profilbildern",
+        "where": "Tag lesen › Teilen",
+        "body": "„Teilen“ zeigt alle Konten auf deinem Server mit Bild und Namen, darüber ein Suchfeld. Ein Tippen teilt den Tag zum Lesen, wie bisher mit Text, Fotos und Anhängen. Unter jeder Person stehen „Werte“ und „Notizen“, die du für sie allein an- oder abhakst; bisher galt beides für alle gleich. Jede Änderung gilt sofort, einen Knopf zum Speichern gibt es nicht mehr. Wer schon mitliest, ist ausgegraut und hat einen Haken, „Entfernen“ nimmt den Tag zurück. Das Suchfeld findet eine Person auch über ihre ganze Mailadresse, Adressen anderer zeigt nexdiary nie. Neue Personen legt weiter der Betreiber unter Einstellungen › Server › Konten an."
+      },
+      {
+        "title": "Bescheid per Mail, ohne Inhalt",
+        "where": "Mail an die Person",
+        "body": "Teilst du einen Tag neu mit jemandem, bekommt die Person eine Mail, wenn ihr Konto eine bestätigte Adresse hat. Die Mail nennt nur das Datum und führt zum geteilten Tag, nie Titel, Text, Werte oder Notizen: Dein Tagebuch bleibt mit deinem Schlüssel verschlüsselt. Ändern sich nur Werte oder Notizen, kommt keine Mail."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Nichts zu tun für das Update. Was du schon geteilt hast, bleibt geteilt, mit Werten und Notizen wie vorher."
+    ]
+  },
   "0.13.0": {
     "lead": "nexdiary arbeitet jetzt mit deinen anderen nex-Apps und mit KI-Werkzeugen zusammen, und die Einstellungen sind aufgebaut wie in jeder nex-App. Dein Tagebuch bleibt, wie es ist.",
     "sections": [

@@ -1,4 +1,4 @@
-"""An account after an update (today the one to 0.13.0; the shared module wasneu with nexdiary's own texts): the
+"""An account after an update (today the one to 0.14.0; the shared module wasneu with nexdiary's own texts): the
 banner stands once with the text of the new version, "Verstanden" (or the cross) puts it away for the account on every
 device, and it does not come back. The account of before read the version before (``whats_new_seen`` as that version
 left it). The text of 0.13.0 names both apps nexdiary connects with, and nothing unreleased."""
@@ -25,7 +25,7 @@ def _number(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
-#: The newest text up to the running version (0.13.0 now) and the version with a text before it (0.12.0).
+#: The newest text up to the running version (0.14.0 now) and the version with a text before it (0.13.0).
 _VERSIONS = sorted((key for key in json.loads((TEXTS / "de.json").read_text(encoding="utf-8"))
                     if _number(key) <= _number(__version__)), key=_number)
 UPDATE, BEFORE = _VERSIONS[-1], _VERSIONS[-2]

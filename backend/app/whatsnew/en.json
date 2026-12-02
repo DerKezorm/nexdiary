@@ -1,4 +1,23 @@
 {
+  "0.14.0": {
+    "lead": "Sharing now looks the same in every nex app. You tap the people on your server and decide for each of them whether they see the day's values and notes.",
+    "sections": [
+      {
+        "title": "Share a day, with profile pictures",
+        "where": "Reading a day › Share",
+        "body": "“Share” shows every account on your server with picture and name, a search field above them. One tap shares the day to read, as before with text, photos and attachments. Below each person stand “Values” and “Notes”, which you tick for that person alone; until now both applied to everybody alike. Every change counts at once, there is no button to save any more. Who reads along already is greyed out with a tick, “Remove” takes the day back. The search finds a person by their whole email address too; nexdiary never shows the addresses of others. New people are still added by the operator under Settings › Server › Accounts."
+      },
+      {
+        "title": "A mail, without the content",
+        "where": "Mail to the person",
+        "body": "When you newly share a day with somebody, they get a mail if their account has a confirmed address. The mail names only the date and leads to the shared day, never the title, text, values or notes: your diary stays encrypted with your key. When only values or notes change, no mail goes out."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Nothing to do for the update. What you shared already stays shared, with values and notes as before."
+    ]
+  },
   "0.13.0": {
     "lead": "nexdiary now works together with your other nex apps and with AI tools, and its settings are laid out as in every nex app. Your diary stays as it is.",
     "sections": [
