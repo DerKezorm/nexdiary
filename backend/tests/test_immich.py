@@ -213,6 +213,26 @@ def test_the_photos_of_a_day_in_the_persons_zone_marked_when_taken(client: TestC
     assert marked == {before.id: None, morning.id: kept["id"]}
 
 
+def test_a_photo_of_another_day_is_never_offered_even_when_immich_sends_it(client: TestClient, operator: Account,
+                                                                          fake: FakeImmich) -> None:
+    """An Immich that ignores the window of the day (an older one, a proxy in between): nexdiary checks the day in the
+    person's zone itself."""
+    open_immich(client, fake)
+    client.put("/api/me/preferences", json={"timezone": "Europe/Berlin"})
+    today, other = photo(f"{DAY}T10:00:00+00:00"), photo("2026-11-19T10:00:00+00:00")
+    connect(client, fake, today, other)
+
+    def everything(handler: Any, path: str) -> bool:
+        if path != "/api/search/metadata":
+            return False
+        handler.send_json(200, {"assets": {"items": [today.json(), other.json()], "nextPage": None}})
+        return True
+
+    fake.misbehave = everything
+    day = client.get("/api/immich/day", params={"date": DAY})
+    assert [entry["id"] for entry in day.json()["photos"]] == [today.id]
+
+
 def test_lately_is_by_the_time_of_upload_and_marked_for_the_day(client: TestClient, operator: Account,
                                                                 fake: FakeImmich) -> None:
     open_immich(client, fake)
