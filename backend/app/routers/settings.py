@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 
 from .. import clock
 from ..deps import (
@@ -195,12 +196,20 @@ def save(payload: SettingsIn, request: Request, operator: OperatorAccount, db: D
 
 
 @router.post("/mail-test", status_code=204, summary="Send a test mail through the configured server")
-def mail_test(payload: TestMailIn, _operator: OperatorAccount, db: DbSession) -> None:
+def mail_test(payload: TestMailIn, request: Request, operator: OperatorAccount, db: DbSession) -> None:
+    """The route of 0.12.0 (the page Server › Mail takes the post module's ``/api/server/mail/test``). In the language
+    of whoever receives it (konten 1.2.0): an account with this address by its chain, else the operator's own, the
+    page's, the operator's browser's, the server's."""
+    from .auth import interface_language
+
     to = payload.to.strip()
     if not accounts.EMAIL_PATTERN.match(to):
         raise error("invalid_email", "This is not a mail address.", 422)
+    known = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == to.lower()).limit(1))
+    language = (kontenpost.language_for(db, known) if known is not None
+                else kontenpost.language_for(db, operator, interface_language(request)))
     try:
-        kontenpost.send_test(db, to)
+        kontenpost.send_test(db, to, language)
     except kontenpost.MailError as exc:
         raise error(exc.code, str(exc), 502) from exc
 

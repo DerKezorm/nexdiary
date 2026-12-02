@@ -385,3 +385,66 @@ def post():
 
     with catch_mail() as caught:
         yield _Gesendet(caught)
+
+
+# --- konten 1.2.0: the language of an account's mails --------------------------------------------------------------------
+# 0.12.0 knew no browser language at the account: the column comes with the start, empty for everybody, and an account
+# without a language of its own gets its mails in the operator's as before, until a sign-in shows its browser's.
+
+FRANZOESISCH = "fr-CH,fr;q=0.9"
+
+
+@pytest.fixture
+def briefe():
+    from app.vendor.nexpost.testing import catch_mail
+
+    with catch_mail() as caught:
+        yield caught
+
+
+def _sprache_der_mail(briefe, konto: dict) -> str:
+    """"Forgot your password?" by the account's name: the language the link goes out in."""
+    briefe.sent.clear()
+    assert browser().post("/api/auth/forgot", json={"name": konto["name"]}).status_code == 202
+    for _ in range(50):
+        if briefe.sent:
+            break
+        time.sleep(0.05)
+    [brief] = briefe.sent
+    assert brief.to.lower() == konto["email"].lower()
+    return brief.header("Content-Language")
+
+
+def _sprachen(name: str) -> tuple[str, str]:
+    with SessionLocal() as db:
+        zeile = db.scalar(select(Account).where(Account.name == name))
+        return zeile.language, zeile.browser_language
+
+
+def test_konten_1_2_0_the_start_keeps_every_chosen_language_and_knows_no_browser_yet(bestand):
+    with SessionLocal() as db:
+        zeilen = {zeile.name: (zeile.language, zeile.browser_language) for zeile in db.scalars(select(Account))}
+    assert zeilen["betrieb"] == ("de", "")
+    assert all(browser_language == "" for _language, browser_language in zeilen.values())
+
+
+def test_konten_1_2_0_without_a_language_of_its_own_the_mail_speaks_the_operators_as_before(bestand, briefe):
+    jonas = next(k for k in KONTEN if k["name"] == "jonas")
+    assert _sprachen("jonas") == ("", "")
+    assert _sprache_der_mail(briefe, jonas) == "de"
+
+
+def test_konten_1_2_0_a_sign_in_keeps_the_browsers_language_and_the_mails_speak_it(bestand, briefe):
+    jonas = next(k for k in KONTEN if k["name"] == "jonas")
+    klient = TestClient(app, base_url=ADRESSE_DER_APP, follow_redirects=False,
+                        headers={**TAB, "Accept-Language": FRANZOESISCH})
+    anmelden(klient, jonas)
+    assert _sprachen("jonas") == ("", "fr")
+    assert _sprache_der_mail(briefe, jonas) == "fr"
+    # The operator's own language stays where it was, whatever browser it signs in from.
+    betrieb = next(k for k in KONTEN if k["name"] == "betrieb")
+    anmelden(TestClient(app, base_url=ADRESSE_DER_APP, follow_redirects=False,
+                        headers={**TAB, "Accept-Language": FRANZOESISCH}), betrieb)
+    assert _sprachen("betrieb") == ("de", "fr")
+    kim = next(k for k in KONTEN if k["name"] == "kim")
+    assert _sprache_der_mail(briefe, kim) == "de"

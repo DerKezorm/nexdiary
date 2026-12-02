@@ -17,12 +17,12 @@ import { useNavigate } from 'react-router-dom'
 import { aiApi, authApi, type Autowrite, type Me } from '../api/client'
 import { AccountButton } from '../components/AccountButton'
 import { Avatar } from '../components/Avatar'
-import { changeLanguage, languageOptions, type LanguageOption } from '../i18n'
+import { BUILT_IN, changeLanguage, followBrowser, languageOptions, type LanguageOption } from '../i18n'
 import { confirmOf } from '../lib/accountButton'
 import { problemText } from '../lib/errors'
 import { useAiState } from '../state/ai'
 import { useAuth } from '../state/auth'
-import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, PAGES, screenFields, USERNAME_MAX } from '../vendor/nexkonten/konten'
+import { confirmLine, DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, languageField, PAGES, screenFields, USERNAME_MAX } from '../vendor/nexkonten/konten'
 import { SignOutCard, UnconfirmedEmailBox } from '../vendor/nexkonten/AccountCards'
 import { Box, Card as KitCard, CheckboxRow, ConfirmDialog, Field, Notice, Segment, SelectField } from '../vendor/nexui'
 import { pagePart } from './settings/accountPages'
@@ -181,7 +181,7 @@ const PROFILE_FIELDS = screenFields('profile')
  * with "Take it" and "No, thanks". Then the language, and the role small at the end.
  */
 function ProfileCard({ me }: { me: Me }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { setMe } = useAuth()
   const [name, setName] = useState(me.display_name ?? '')
   const [username, setUsername] = useState(me.name)
@@ -191,7 +191,8 @@ function ProfileCard({ me }: { me: Me }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
-  const [languages, setLanguages] = useState<LanguageOption[]>([])
+  // The shipped languages at once (the kept one shows by its name from the start), the operator's added ones follow.
+  const [languages, setLanguages] = useState<LanguageOption[]>(() => BUILT_IN.map((entry) => ({ ...entry, added: false })))
   useEffect(() => {
     let alive = true
     void languageOptions().then((list) => alive && setLanguages(list))
@@ -199,6 +200,8 @@ function ProfileCard({ me }: { me: Me }) {
       alive = false
     }
   }, [])
+  /** The field language (konten 1.2.0): the language the account keeps, "" as "As the browser". */
+  const language = languageField(me.language, languages, t)
   const withPassword = me.sign_in === 'password'
 
   const run = async (work: () => Promise<string | void>, success = '') => {
@@ -379,15 +382,18 @@ function ProfileCard({ me }: { me: Me }) {
           {withPassword && <Field label={t('account.currentPassword')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />}
         </ConfirmDialog>
       )}
+      {/* The language the account keeps, never the page's (konten 1.2.0, `languageField`): "" is "As the browser",
+          the first choice; saving it puts the page back into the browser's language. */}
       <SelectField
-        label={t(pagePart('profile', 'language').title)}
-        value={me.language || i18n.language}
+        label={t(FIELDS.language.label)}
+        value={language.value}
+        hints={[t(FIELDS.language.hint)]}
         data-testid="language-select"
-        options={languages.map((option) => ({ value: option.code, label: option.name }))}
+        options={language.choices}
         onChange={(event) => {
           const code = event.target.value
-          void changeLanguage(code)
-          // Kept with the account, so the next browser speaks it too.
+          void (code ? changeLanguage(code) : followBrowser())
+          // Kept with the account, so the next browser speaks it too, and its mails.
           void run(async () => setMe(await authApi.language(code)))
         }}
       />

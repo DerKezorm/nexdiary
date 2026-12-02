@@ -452,6 +452,8 @@ _ACCOUNT_COLUMNS: tuple[tuple[str, str, str], ...] = (
     # The shared account module 1.1.0: deleted with 30 days to bring back, a storage limit of its own.
     ("users", "deleted_at", "DATETIME"),
     ("users", "storage_limit", "BIGINT"),
+    # konten 1.2.0: the browser's language at the account, for its mails while it chose none; "" for the Bestand.
+    ("users", "browser_language", "VARCHAR(16) DEFAULT '' NOT NULL"),
     ("invites", "display_name", "VARCHAR(80) DEFAULT '' NOT NULL"),
     ("invites", "mailed", "BOOLEAN DEFAULT 0 NOT NULL"),
     ("password_resets", "origin", "VARCHAR(16) DEFAULT 'self' NOT NULL"),

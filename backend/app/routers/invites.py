@@ -113,11 +113,14 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
                                       request_base=str(request.base_url).rstrip("/"))
     sent = False
     if payload.send:
+        # To somebody without an account: the inviting operator's own language, the page they invite from, their
+        # browser's, then the operator who stands for the server (konten 1.2.0, the same in every app).
+        language = kontenpost.language_for(db, operator, interface_language(request))
         try:
             letter = nexpost.letters.compose(
-                "invite", email, language=kontenpost.language_for(db, None),
+                "invite", email, language=language,
                 values={"by": operator.display_name or operator.name,
-                        "valid": nexpost.letters.validity(kontenpost.language_for(db, None), days=days)},
+                        "valid": nexpost.letters.validity(language, days=days)},
                 link=link,
             )
             kontenpost.deliver(db, letter)
@@ -183,7 +186,9 @@ def accept(token: Token, payload: AcceptIn, request: Request, response: Response
             username=payload.name,
             email=form.email if older else (payload.email or ""),
             password=payload.password,
-            language=interface_language(request),
+            # The invitation chooses no language: the new account follows its browser (konten 1.2.0).
+            language="",
+            browser=request.headers.get("accept-language", ""),
             mail=kontenpost.can_mail(db),
             older_request=older,
             proven=mailed,

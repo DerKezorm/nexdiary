@@ -123,6 +123,16 @@ export async function changeLanguage(code: string, remember = true): Promise<boo
   return true
 }
 
+/** "As the browser" (konten 1.2.0): the page forgets a language chosen in it before and speaks the browser's again. */
+export async function followBrowser(): Promise<boolean> {
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Nothing was kept.
+  }
+  return changeLanguage(browserLanguage(), false)
+}
+
 /** The English texts, for the template of the card "Sprachen" (the module adds `_meta`). */
 export const ENGLISH = en as FileTexts
 
