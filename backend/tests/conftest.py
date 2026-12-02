@@ -42,7 +42,7 @@ from app.services import (  # noqa: E402
     backups,
     brakes,
     diary,
-    immich,
+    immich_store,
     notices,
     passkeys,
     push,
@@ -94,7 +94,7 @@ def clean_db(schema: None) -> Iterator[None]:
     updates.configure_updates()
     diary.forget_searches()
     ai.forget()
-    immich.forget()
+    immich_store.forget()
     notices.forget()
     push.forget()
     passkeys.forget()

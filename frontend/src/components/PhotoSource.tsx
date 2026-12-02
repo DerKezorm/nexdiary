@@ -1,16 +1,17 @@
 /**
  * The camera button beside the note field: it takes or picks a photo for the next note. With an Immich connected it
  * offers two ways ("Foto aufnehmen oder wählen", "Aus Immich") in a small menu above the button; without one it opens
- * the device's picker at once, as before.
+ * the device's picker at once, as before. A photo of Immich that Immich or the server refused is said in a small card above
+ * the button, until the next tap.
  */
 import { Camera, Images } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ImmichPicker } from './ImmichPicker'
 import type { usePendingPhoto } from './PendingPhoto'
+import { useImmichReady } from '../immich/api'
+import { DiaryImmichPicker } from '../immich/Picker'
 import { PHOTO_ACCEPT } from '../lib/upload'
-import { useImmichReady } from '../state/immich'
 
 export function PhotoSourceButton({
   pending,
@@ -30,26 +31,38 @@ export function PhotoSourceButton({
   const immich = useImmichReady()
   const [menu, setMenu] = useState(false)
   const [choosing, setChoosing] = useState(false)
+  const [said, setSaid] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
   const holder = useRef<HTMLSpanElement>(null)
   useEffect(() => {
-    if (!menu) return
+    if (!menu && !said) return
     const away = (event: PointerEvent) => {
-      if (!holder.current?.contains(event.target as Node)) setMenu(false)
+      if (!holder.current?.contains(event.target as Node)) {
+        setMenu(false)
+        setSaid(null)
+      }
     }
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && setMenu(false)
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenu(false)
+      setSaid(null)
+    }
     document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', key)
     return () => {
       document.removeEventListener('pointerdown', away)
       document.removeEventListener('keydown', key)
     }
-  }, [menu])
+  }, [menu, said])
   return (
     <span ref={holder} className="relative inline-flex">
       <button
         type="button"
-        onClick={() => (immich ? setMenu((current) => !current) : file.current?.click())}
+        onClick={() => {
+          setSaid(null)
+          if (immich) setMenu((current) => !current)
+          else file.current?.click()
+        }}
         disabled={pending.busy}
         className={className}
         title={t('photos.alt')}
@@ -59,6 +72,11 @@ export function PhotoSourceButton({
       >
         <Camera size={size} />
       </button>
+      {said && (
+        <p role="alert" className="card absolute bottom-full left-0 z-30 mb-2 w-64 p-3 text-sm text-bad shadow-soft" data-photo-refused>
+          {said}
+        </p>
+      )}
       {menu && (
         <div role="menu" aria-label={label} className="card absolute bottom-full left-0 z-30 mb-2 w-60 p-1.5 shadow-soft" data-photo-menu>
           <button
@@ -97,7 +115,15 @@ export function PhotoSourceButton({
           if (picked) void pending.pick(picked)
         }}
       />
-      {choosing && date && <ImmichPicker date={date} onClose={() => setChoosing(false)} onPick={(entry) => pending.pickImmich(entry.id, date)} />}
+      {choosing && date && (
+        <DiaryImmichPicker
+          target={{ date, note: true }}
+          single
+          onTaken={([made]) => made && pending.tookImmich(made)}
+          onRefused={setSaid}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </span>
   )
 }

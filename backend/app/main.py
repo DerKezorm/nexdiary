@@ -67,6 +67,7 @@ from .services import (
     autowrite,
     backups,
     conversions,
+    immich_store,
     locales,
     logs,
     media_sweep,
@@ -193,6 +194,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # The single sign-in provider of the settings becomes the entry "oidc" of the list, once (backup first); at every
     # start what 0.6 changed since is taken over and the way back is written again (services/oidc_store).
     oidc_store.migrate_settings()
+    # nexdiary's own Immich of before becomes the shared module's, once (backup first; services/immich_store).
+    immich_store.migrate()
     # The TLS context of the calls to providers and authentik, read once here outside the event loop (vendor/nexoidc).
     await nexoidc.warm()
     private.tighten_all()
@@ -322,6 +325,8 @@ app.include_router(wasneu_api.router(viewer=whats_new_viewer))
 oidc_store.configure()
 # The shared module teilen: the dialog "Share" of a day (since 0.14.0).
 teilen_store.configure()
+# The shared module immich: "Aus Immich" (since 0.15.0).
+immich_store.configure()
 
 
 #: Files a browser asks the server about again each time: the service worker (an old one would keep its old ways for a

@@ -92,7 +92,7 @@ afterEach(() => {
 })
 
 describe('Server › Verbindungen (E67)', () => {
-  it('holds "Andere nex-Apps", then "Schnittstellen", under the kit title and line, with every switch of both', async () => {
+  it('holds "Andere nex-Apps", "Immich", then "Schnittstellen", under the kit title and line, with every switch of both', async () => {
     await show('/settings/server-connections')
     expect(where()).toBe('/settings/server-connections')
     const words = areaText(NEXUI_TEXTS.de, 'server-connections', { app: 'nexdiary' })!
@@ -100,7 +100,7 @@ describe('Server › Verbindungen (E67)', () => {
     expect(heading()).toBe('Verbindungen')
     expect(area()!.textContent).toContain(words.text)
     expect(box.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/settings/server-connections')
-    expect(cards()).toEqual(['nex-apps', 'interfaces'])
+    expect(cards()).toEqual(['nex-apps', 'immich', 'interfaces'])
     const text = area()!.textContent
     for (const name of ['Verbindungen mit anderen nex-Apps', 'Verbindungen ins eigene Netz', 'Adresse von nextasks', 'Programmschnittstelle (API) für Mitglieder', 'MCP-Zugang']) {
       expect(text).toContain(name)
@@ -118,10 +118,13 @@ describe('Server › Verbindungen (E67)', () => {
     for (const anchor of ['#nex-apps', '#interfaces']) {
       await show(`/settings/general${anchor}`)
       expect(where()).toBe(`/settings/server-connections${anchor}`)
-      expect(cards()).toEqual(['nex-apps', 'interfaces'])
+      expect(cards()).toEqual(['nex-apps', 'immich', 'interfaces'])
       await hide()
     }
     expect(resolveArea('general', 'operator', '?x=1', '#nex-apps')).toEqual({ redirect: '/settings/server-connections?x=1#nex-apps' })
+    // The area Server › Immich of before (0.12.0 to 0.14.0): its card stands here since 0.15.0 (the module immich).
+    expect(resolveArea('immich', 'operator', '', '')).toEqual({ redirect: '/settings/server-connections#immich' })
+    expect(resolveArea('immich', 'member', '', '')).toEqual({ redirect: '/settings' })
     expect(resolveArea('general', 'operator', '', '#limits')).toEqual({ area: 'general' })
     // A member opens no server area, the moved cards neither.
     expect(resolveArea('general', 'member', '', '#nex-apps')).toEqual({ redirect: '/settings' })

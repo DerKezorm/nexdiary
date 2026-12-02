@@ -11,10 +11,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import '../i18n'
 import { changeLanguage } from '../i18n'
 import WritePage from './WritePage'
+import { forgetImmich } from '../immich/api'
+import { immichAsset, immichState } from '../test/immich'
 import { idle } from '../test/wait'
 
 vi.mock('../state/auth', () => ({
-  useAuth: () => ({ me: { name: 'jule', display_name: 'Jule', profile: { mode: 'light', layout: 'page', quick_start: false, journal: 'blog', timezone: 'Europe/Berlin', timezone_source: 'manual' } } }),
+  useAuth: () => ({ me: { id: 1, name: 'jule', display_name: 'Jule', profile: { mode: 'light', layout: 'page', quick_start: false, journal: 'blog', timezone: 'Europe/Berlin', timezone_source: 'manual' } } }),
 }))
 
 const DATE = '2026-10-06'
@@ -67,11 +69,11 @@ function serve(): void {
         return json(made, 201)
       }
       if (url.startsWith('/api/photos')) return json(photos)
-      if (url === '/api/immich') return json(immichConnected ? { allowed: true, connected: true, url: 'http://x', key_set: true, suggest: true } : { allowed: false, connected: false })
-      if (url.startsWith('/api/immich/timeline')) return json({ photos: [{ id: ASSET, taken_at: '2025-08-03T10:00:00+00:00' }], next: null })
-      if (url === '/api/immich/albums') return json({ available: true, albums: [] })
-      if (url.startsWith('/api/immich/photos?')) return json({ date: DATE, photos: [], more: false })
-      if (url === `/api/immich/photos/${ASSET}` && method === 'POST') {
+      if (url === '/api/immich') return json(immichState(immichConnected))
+      if (url.startsWith('/api/immich/timeline')) return json({ assets: [immichAsset(ASSET, '2025-08-03T10:00:00+00:00')], next: null })
+      if (url === '/api/immich/albums') return json({ albums: [] })
+      if (url.startsWith('/api/immich/day?')) return json({ date: DATE, photos: [], more: false })
+      if (url === `/api/immich/assets/${ASSET}/take` && method === 'POST') {
         const made = photo(NEW_PHOTO, { source: 'immich' })
         photos = [...photos, made]
         return json(made, 201)
@@ -118,6 +120,13 @@ beforeAll(() => {
   Range.prototype.getBoundingClientRect ??= empty
 })
 
+/** Chooses the photo in the dialog "Aus Immich" and takes it. */
+async function pickInDialog(id: string): Promise<void> {
+  await act(async () => document.querySelector<HTMLButtonElement>(`[data-testid="immich-asset-${id}"]`)!.click())
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="immich-take"]')!.click())
+  await idle()
+}
+
 beforeEach(async () => {
   await changeLanguage('de', false)
   day = null
@@ -125,6 +134,7 @@ beforeEach(async () => {
   photos = []
   notes = []
   immichConnected = false
+  forgetImmich()
   serve()
 })
 
@@ -196,13 +206,11 @@ describe('pictures in the text', () => {
     await act(async () => button('Bild einfügen').click())
     await act(async () => button('Aus Immich').click())
     await idle()
-    const tile = document.querySelector<HTMLButtonElement>('[data-immich-tiles] button:has(img)')!
-    expect(tile).toBeTruthy()
-    await act(async () => tile.click())
-    await idle()
-    const take = calls.find((call) => call.method === 'POST' && call.url === `/api/immich/photos/${ASSET}`)!
+    expect(document.querySelector('[data-testid="immich-copies"]')?.textContent).toBe('Wird für den Text dieses Tages kopiert, so wie ein hochgeladenes.')
+    await pickInDialog(ASSET)
+    const take = calls.find((call) => call.method === 'POST' && call.url === `/api/immich/assets/${ASSET}/take`)!
     // For the text: the server tidies the photo away again when it leaves the text.
-    expect(take.body).toEqual({ date: DATE, anywhen: true, text: true })
+    expect(take.body).toEqual({ form: 'original', target: { date: DATE, note: false, text: true } })
     expect(document.querySelector('[role=dialog]')).toBeNull()
     expect(box.querySelector('figure.diary-photo-edit img')?.getAttribute('src')).toBe(`/api/photos/${NEW_PHOTO}`)
   })
@@ -215,8 +223,7 @@ describe('pictures in the text', () => {
     await act(async () => button('Titelbild ändern').click())
     await act(async () => button('Weitere aus Immich').click())
     await idle()
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-immich-tiles] button:has(img)')!.click())
-    await idle()
+    await pickInDialog(ASSET)
     await act(async () => button('Speichern').click())
     await idle()
     expect(puts()[0].body?.cover).toBe(`photo:${NEW_PHOTO}`)

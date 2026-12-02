@@ -17,12 +17,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
-import { immichApi, immichThumbUrl, photoUrl, type AiLength, type AiState, type ImmichEntry, type ImmichPhoto, type Note, type TodayData, type ValueDef } from '../api/client'
+import { immichThumbUrl, photoUrl, type AiLength, type AiState, type ImmichPhoto, type Note, type TodayData, type ValueDef } from '../api/client'
 import { RecordButton } from '../components/AttachMenu'
 import { Attachments } from '../components/Attachments'
 import { AutoDraftCard, CatchUpCard } from '../components/CatchUp'
 import { Dialog } from '../components/Dialog'
-import { ImmichPicker } from '../components/ImmichPicker'
 import { LockedMark } from '../components/LockDay'
 import { NightDialog, NightHint } from '../components/NightChoice'
 import { NoteMenu } from '../components/NoteMenu'
@@ -35,6 +34,7 @@ import { FamilyHint, FamilyQuestion, FollowupDialog, ShortEntry } from '../compo
 import { Scale } from '../components/Scale'
 import { TagPicker } from '../components/TagPicker'
 import { longDate, timeOf } from '../lib/dates'
+import { DiaryImmichPicker, useImmichProblemText } from '../immich/Picker'
 import { errorText } from '../lib/errors'
 import { PHOTO_ACCEPT } from '../lib/upload'
 import { PendingPhoto, usePendingPhoto } from '../components/PendingPhoto'
@@ -379,6 +379,8 @@ function PhotosBlock({ today, bare = false }: { today: TodayState; bare?: boolea
   // What was uploaded lately, not what was shot today: Immich often receives a phone's photos hours late.
   const immich = useImmichDay(today.data?.date, true, 'recent')
   const [choosing, setChoosing] = useState(false)
+  const [said, setSaid] = useState<string | null>(null)
+  const problemText = useImmichProblemText()
   const view = useTodayViewer(today)
   const { confirmDelete } = useDeletePhotos()
   // The photos of the day itself; a photo that came with a note stands with its note.
@@ -409,13 +411,6 @@ function PhotosBlock({ today, bare = false }: { today: TodayState; bare?: boolea
     const result = await confirmDelete([id])
     if (result && result.deleted.length > 0) void today.load()
   }
-  /** Any photo of the whole collection, copied for today. */
-  const pickAny = async (entry: ImmichEntry) => {
-    const day = today.data?.date
-    if (!day) return
-    const photo = await immichApi.take(entry.id, day, false, true)
-    today.keepPhoto(photo)
-  }
   const shotAt = (stamp: string) => new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: zone || undefined }).format(new Date(stamp))
   return (
     <Block title={t('photos.title')} bare={bare} extra={<span className="text-sm text-muted">{t('photos.count', { count: photos.length })}</span>}>
@@ -427,7 +422,14 @@ function PhotosBlock({ today, bare = false }: { today: TodayState; bare?: boolea
             {busy ? t('photos.uploading') : t('photos.upload')}
           </button>
           {immich.connected && (
-            <button type="button" onClick={() => setChoosing(true)} className={PILL}>
+            <button
+              type="button"
+              onClick={() => {
+                setSaid(null)
+                setChoosing(true)
+              }}
+              className={PILL}
+            >
               <Images size={14} aria-hidden /> {t('photos.allImmich')}
             </button>
           )}
@@ -500,10 +502,17 @@ function PhotosBlock({ today, bare = false }: { today: TodayState; bare?: boolea
         </div>
       )}
       {immich.away && <p className="mt-2 text-xs text-muted">{t('photos.immichAway')}</p>}
-      {choosing && today.data && <ImmichPicker date={today.data.date} onClose={() => setChoosing(false)} onPick={pickAny} />}
-      {immich.problem && (
+      {choosing && today.data && (
+        <DiaryImmichPicker
+          target={{ date: today.data.date }}
+          onTaken={(made) => made.forEach((photo) => today.keepPhoto(photo))}
+          onRefused={setSaid}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+      {(immich.problem || said) && (
         <p role="alert" className="mt-2 text-xs text-bad">
-          {errorText(immich.problem.code, immich.problem.values)}
+          {immich.problem ? problemText(immich.problem) : said}
         </p>
       )}
     </Block>

@@ -36,7 +36,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { aiApi, ApiError, diaryApi, immichApi, NO_TEMPLATE, photosApi, photoUrl, promptsApi, templatesApi, type AiLength, type CoverCropValue, type DayChange, type DayPage, type Draft, type DraftIn, type ImmichEntry, type ImmichPhoto, type Note, type Photo, type Question, type Template, type TemplateSet } from '../api/client'
+import { aiApi, ApiError, diaryApi, NO_TEMPLATE, photosApi, photoUrl, promptsApi, templatesApi, type AiLength, type CoverCropValue, type DayChange, type DayPage, type Draft, type DraftIn, type ImmichPhoto, type Note, type Photo, type Question, type Template, type TemplateSet } from '../api/client'
 import { AddNote } from '../components/AddNote'
 import { ElsewhereCard } from '../components/ElsewhereCard'
 import { Attachments } from '../components/Attachments'
@@ -44,7 +44,6 @@ import { CoverCropDialog } from '../components/CropEditor'
 import { DayPhotoPicker } from '../components/DayPhotoPicker'
 import { DeletePageDialog } from '../components/DeletePage'
 import { Dialog } from '../components/Dialog'
-import { ImmichPicker } from '../components/ImmichPicker'
 import { LockDialog, LockedMark } from '../components/LockDay'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { TagPicker } from '../components/TagPicker'
@@ -62,7 +61,9 @@ import { uploadPhoto } from '../lib/upload'
 import { useAiState } from '../state/ai'
 import { useDayAttachments } from '../state/attachments'
 import { useAuth } from '../state/auth'
-import { useImmichDay, useImmichReady } from '../state/immich'
+import { useImmichReady } from '../immich/api'
+import { DiaryImmichPicker } from '../immich/Picker'
+import { useImmichDay } from '../state/immich'
 
 /** After the last key, how long until the draft goes out; and the longest it waits while somebody types on. */
 const DRAFT_PAUSE_MS = 1500
@@ -638,11 +639,14 @@ export default function WritePage() {
     }
   }
 
-  /** A photo of the own Immich, whenever it was shot, laid onto this day; the cover stays. */
-  const addFromImmich = async (entry: ImmichEntry) => {
+  /** A short sentence below (what came, what Immich or the server refused), as after an upload. */
+  const say = (notice: string) => navigate(location.pathname, { replace: true, state: { notice } })
+
+  /** Photos of the own Immich, whenever they were shot, laid onto this day (copied by the dialog); the cover stays. */
+  const addedFromImmich = (made: Photo[]) => {
     if (latest.current.page.cover === null) changed({ cover: shownCover })
-    keepPhotoHere(await immichApi.take(entry.id, date, false, true))
-    navigate(location.pathname, { replace: true, state: { notice: t('attachments.photos.added', { count: 1 }) } })
+    made.forEach((photo) => keepPhotoHere(photo))
+    say(t('attachments.photos.added', { count: made.length }))
   }
 
   /** A photo of Immich becomes a photo of this day (copied now); the picker makes it the cover. */
@@ -678,16 +682,17 @@ export default function WritePage() {
     }
   }
 
-  /** A photo of the whole collection of the own Immich into the text; it becomes a photo of this day. */
-  const pickForText = async (entry: ImmichEntry) => {
-    const photo = await immichApi.take(entry.id, date, false, true, true)
+  /** A photo of the whole collection of the own Immich into the text (copied by the dialog for the text); it becomes
+   * a photo of this day. */
+  const placedInText = ([photo]: Photo[]) => {
+    if (!photo) return
     keepPhotoHere(photo)
     editor.current?.insertPhoto(photo.id)
   }
 
   /** The same, as the cover of the day. */
-  const pickForCover = async (entry: ImmichEntry) => {
-    const photo = await immichApi.take(entry.id, date, false, true)
+  const placedAsCover = ([photo]: Photo[]) => {
+    if (!photo) return
     keepPhotoHere(photo)
     changed({ cover: `photo:${photo.id}` })
   }
@@ -1317,9 +1322,9 @@ export default function WritePage() {
         />
       )}
 
-      {chooser === 'text' && <ImmichPicker date={date} onClose={() => setChooser(null)} onPick={pickForText} />}
-      {chooser === 'cover' && <ImmichPicker date={date} onClose={() => setChooser(null)} onPick={pickForCover} />}
-      {addingImmich && <ImmichPicker date={date} onClose={() => setAddingImmich(false)} onPick={addFromImmich} />}
+      {chooser === 'text' && <DiaryImmichPicker target={{ date, text: true }} single onTaken={placedInText} onRefused={say} onClose={() => setChooser(null)} />}
+      {chooser === 'cover' && <DiaryImmichPicker target={{ date }} single onTaken={placedAsCover} onRefused={say} onClose={() => setChooser(null)} />}
+      {addingImmich && <DiaryImmichPicker target={{ date }} onTaken={addedFromImmich} onRefused={say} onClose={() => setAddingImmich(false)} />}
       {chooser === 'day' && <DayPhotoPicker photos={photos} onPick={(photo) => editor.current?.insertPhoto(photo.id)} onClose={() => setChooser(null)} />}
     </div>
   )

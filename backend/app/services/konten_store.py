@@ -971,14 +971,14 @@ class KontenStore:
     def on_shut_out(self, account: KontoAccount) -> None:
         """konten 1.1.0 (E38): the account went out. No push goes to it (``push.send_to_person`` asks ``out``; its
         browsers stay signed up) and nexdiary asks its Immich nothing more. nexdiary has no other sync of its own."""
-        from . import immich
+        from . import immich_store as immich
 
         immich.hold(int(account.id))
         logger.info("Pushes and Immich held account_id=%s", account.id)
 
     def on_back(self, account: KontoAccount) -> None:
         """The account can sign in again: pushes and Immich as before."""
-        from . import immich
+        from . import immich_store as immich
 
         immich.release(int(account.id))
         logger.info("Pushes and Immich resumed account_id=%s", account.id)

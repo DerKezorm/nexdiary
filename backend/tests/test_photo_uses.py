@@ -29,7 +29,6 @@ from app.models import Account, Photo
 from app.services import diary, photos
 
 from .conftest import MEDIA, make_account, new_client, person
-from .test_immich import Lookups, address, connect, made_key, open_immich
 from .test_lock import code
 from .test_photos import picture
 
@@ -105,50 +104,6 @@ def test_a_photo_for_the_text_is_marked_and_no_other(client: TestClient, account
     again = client.post("/api/photos", params={"upload_id": upload_id, "date": DAY}, content=picture())
     assert (first.status_code, again.status_code) == (201, 200)
     assert again.json()["id"] == first.json()["id"] and again.json()["for_text"] is True
-
-
-@pytest.fixture
-def immich_ready(client: TestClient, operator: Account, monkeypatch: pytest.MonkeyPatch,
-                 moment: Clock) -> Iterator[list[Any]]:
-    from app.services import immich
-
-    from .fake_immich import Asset, FakeImmich
-
-    found = Lookups()
-    monkeypatch.setattr(immich, "resolver", found)
-    moment.now = datetime(2026, 10, 6, 18, 0, tzinfo=UTC)
-    fake = FakeImmich()
-    try:
-        key = made_key()
-        assets = [Asset(taken="2026-10-06T05:20:00+00:00"), Asset(taken="2026-10-06T10:18:00+00:00")]
-        fake.library(key, *assets)
-        open_immich(client)
-        connect(client, fake, key, address(fake))
-        yield assets
-    finally:
-        fake.close()
-
-
-def test_a_photo_of_immich_for_the_text_is_marked_until_it_is_chosen_on_purpose(
-    client: TestClient, immich_ready: list[Any]
-) -> None:
-    first, second = immich_ready
-    taken = client.post(f"/api/immich/photos/{first.id}", json={"date": DAY, "text": True})
-    assert taken.status_code == 201 and taken.json()["for_text"] is True
-    # Taken for the text again: the same photo, still for the text.
-    again = client.post(f"/api/immich/photos/{first.id}", json={"date": DAY, "text": True})
-    assert again.status_code == 200 and again.json() == taken.json()
-    # Chosen as a photo of the day: the same photo, now for good, and it stays so when taken for the text once more.
-    chosen = client.post(f"/api/immich/photos/{first.id}", json={"date": DAY})
-    assert chosen.status_code == 200 and chosen.json()["id"] == taken.json()["id"]
-    assert chosen.json()["for_text"] is False
-    assert client.post(f"/api/immich/photos/{first.id}", json={"date": DAY, "text": True}).json()["for_text"] is False
-    # Chosen first, then for the text: never marked.
-    plain = client.post(f"/api/immich/photos/{second.id}", json={"date": DAY})
-    assert plain.status_code == 201 and plain.json()["for_text"] is False
-    assert client.post(f"/api/immich/photos/{second.id}", json={"date": DAY, "text": True}).json()["for_text"] is False
-    assert code(client.post(f"/api/immich/photos/{first.id}", json={"date": DAY, "text": True, "note": True})) == (
-        422, "invalid_input")
 
 
 # --- Tidying when the page is saved -----------------------------------------------------------------------------------

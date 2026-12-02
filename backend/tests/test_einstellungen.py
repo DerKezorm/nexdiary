@@ -272,7 +272,8 @@ def test_a_deleted_account_gets_no_mail_in_its_thirty_days(client: TestClient, o
 def test_a_blocked_or_deleted_account_gets_no_push_and_no_immich_until_it_is_back(
         client: TestClient, operator: Account, push_service: object) -> None:
     from app.models import PushDevice
-    from app.services import immich, push
+    from app.services import immich_store, push
+    from app.services.settings_service import save as save_settings
 
     from .test_push import sign_up
 
@@ -285,17 +286,18 @@ def test_a_blocked_or_deleted_account_gets_no_push_and_no_immich_until_it_is_bac
 
     def immich_held() -> bool:
         """Immich open on the server, anna allowed and not linked: ``immich_not_connected`` while she is in."""
+        from app.vendor import neximmich
+
         with SessionLocal() as db:
             try:
-                immich._usable(db, anna.id, b"")
-            except Exception as refused:  # noqa: BLE001 - which refusal tells
-                code = getattr(refused, "detail", {}).get("code")
-                assert code in ("immich_not_allowed", "immich_not_connected"), code
-                return code == "immich_not_allowed"
+                neximmich.link.usable(immich_store.ImmichStore(db), immich_store.viewer_of(anna))
+            except neximmich.ImmichError as refused:
+                assert refused.code in ("immich_not_allowed", "immich_not_connected"), refused.code
+                return refused.code == "immich_not_allowed"
         raise AssertionError("anna has no link to Immich")
 
     with SessionLocal() as db:
-        immich.operator_save(db, allowed=True, hosts=None)
+        save_settings(db, {"immich_allowed": True, "immich_address": "https://photos.example.com"})
     assert pushed() == 1 and not immich_held()
     for out, back in (("block", "unblock"), ("delete", "restore")):
         if out == "block":

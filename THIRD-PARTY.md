@@ -12,6 +12,7 @@ These files travel inside the container image, so their notices travel with them
 | Fonts Fraunces, Lora and Nunito (via Fontsource) | The Fraunces, Lora and Nunito Project Authors | OFL-1.1 | `/licenses/fonts.txt` |
 | Fonts of the book: Fraunces SemiBold and Lora as "Diary Serif" (static cuts made from the Fontsource files by `backend/scripts/book_fonts.py`; Lora renamed for its Reserved Font Name) | The Fraunces and Lora Project Authors | OFL-1.1 | `backend/app/assets/fonts/*-OFL.txt`, and embedded in each PDF only as the glyphs it uses |
 | Lucide icons (partly from Feather) | Lucide Contributors; Cole Bemis | ISC, MIT | `/licenses/lucide.txt` |
+| The Immich logo (windmill) on the cards **Immich** under My account › Connections and Server › Connections, as SVG paths from the icon collection dashboard-icons (homarr-labs), drawn on a neutral tile (`frontend/src/vendor/neximmich/ImmichMark.tsx`, the shared module immich); a trademark of the Immich project, used only to point to the service the cards connect to, no endorsement implied | Immich project (logo), homarr-labs (collection) | trademark of the Immich project; collection Apache-2.0 | none (no licence text of its own) |
 
 nexdiary loads no font, icon or script from another host.
 

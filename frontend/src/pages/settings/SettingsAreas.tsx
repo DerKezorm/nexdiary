@@ -12,7 +12,7 @@ import { AppearanceArea } from './AppearanceArea'
 import type { AreaSlug } from './areas'
 import { AttachmentsCard } from './AttachmentsCard'
 import { ConnectionsArea } from './ConnectionsArea'
-import { ImmichServerCard } from './ImmichCards'
+import { ImmichServerCard } from '../../immich/Cards'
 import { AllKeys, Interfaces } from './KeysCards'
 import { AiProviderSettings } from './KiAreas'
 import { OtherAppsOperator } from './VerbindenParts'
@@ -50,10 +50,12 @@ export function AreaContent({ area }: { area: AreaSlug }) {
         </>
       )
     case 'server-connections':
-      // E67: the operator's mirror of My account › Connections: the other nex apps, then the interfaces.
+      // E67: the operator's mirror of My account › Connections: the other nex apps, Immich (since 0.15.0, the shared
+      // module immich), then the interfaces.
       return (
         <>
           <OtherAppsOperator />
+          <ImmichServerCard />
           <Interfaces />
         </>
       )
@@ -65,8 +67,6 @@ export function AreaContent({ area }: { area: AreaSlug }) {
       return <StorageWithKey />
     case 'ai-provider':
       return <AiProviderSettings />
-    case 'immich':
-      return <ImmichServerCard />
     case 'accounts':
       return (
         <>

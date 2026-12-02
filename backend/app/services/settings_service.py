@@ -106,10 +106,15 @@ DEFAULTS: dict[str, Any] = {
     "ai_server_day": None,
     "ai_day": None,
     "ai_hosts_adopted": None,
-    #: Immich (``services/immich.py``): closed from the start. Open, each person may connect their own Immich, but
-    #: only on one of these hosts (``host`` or ``host:port``): the address is a way into the own network.
+    #: Immich through the shared module immich (``services/immich_store.py``, since 0.15.0): closed from the start;
+    #: open, each person connects their own key to the one address the operator names.
     "immich_allowed": False,
+    "immich_address": "",
+    #: The list of allowed hosts of nexdiary's own Immich (0.14.0 and before): read once by the move to the module
+    #: (``immich_store.migrate``) and left for the way back to 0.14.0. Nothing reaches an Immich by it any more.
     "immich_hosts": [],
+    #: The move from nexdiary's own Immich ran (``immich_store.migrate``).
+    "immich_moved": False,
     #: Web Push (``services/webpush.py``, ``services/push.py``): nexdiary's own key pair, made at the first need and
     #: sealed with the server's secret; who the push services may contact (empty: the public https address, else a
     #: placeholder); and push services beyond the known ones, as host names.

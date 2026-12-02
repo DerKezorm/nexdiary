@@ -18,7 +18,7 @@ import { FormerAboutAddress, FormerAccountAddress, FormerSettingsAddress, Settin
 
 vi.mock('./settings/KiAreas', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AiProviderSettings', 'AiAccountSettings') }))
 vi.mock('./settings/AttachmentsCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('AttachmentsCard') }))
-vi.mock('./settings/ImmichCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ImmichCard', 'ImmichServerCard') }))
+vi.mock('../immich/Cards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ImmichAccountCard', 'ImmichServerCard') }))
 vi.mock('./settings/PushCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('WhenCard', 'PushServerCard') }))
 vi.mock('./settings/NotificationsArea', async () => {
   const { createElement, Fragment } = await import('react')
@@ -125,7 +125,7 @@ describe('the navigation', () => {
     expect(box.textContent).toContain('Server')
     expect(entries()).toEqual([
       'Profil', 'Sicherheit', 'Darstellung', 'Schreiben', 'KI', 'Benachrichtigungen', 'Verbindungen',
-      'Allgemein', 'Verbindungen', 'Anmeldung', 'Mail', 'Speicher und Sicherung', 'KI-Anbieter', 'Immich', 'Konten', 'Log',
+      'Allgemein', 'Verbindungen', 'Anmeldung', 'Mail', 'Speicher und Sicherung', 'KI-Anbieter', 'Konten', 'Log',
       'Über nexdiary',
     ])
     expect(box.textContent).toContain('Jule')
@@ -191,16 +191,16 @@ describe('nothing got lost', () => {
       writing: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
       ai: ['AiAccountSettings'],
       notifications: ['NotifyWays', 'WhenCard'],
-      connections: ['InstallCard', 'OtherApps', 'ImmichCard', 'ConnectionKeys', 'ConnectionTools'],
+      connections: ['InstallCard', 'OtherApps', 'ImmichAccountCard', 'ConnectionKeys', 'ConnectionTools'],
       // "Web Push", an area of its own before, is a card under General (plan E13).
       general: ['AttachmentsCard', 'PushServerCard', 'LanguagesArea'],
-      // "Andere nex-Apps" and "Schnittstellen" stood under General before (E67).
-      'server-connections': ['OtherAppsOperator', 'Interfaces'],
+      // "Andere nex-Apps" and "Schnittstellen" stood under General before (E67); "Immich" had an area of its own
+      // before 0.15.0 (the shared module immich).
+      'server-connections': ['OtherAppsOperator', 'ImmichServerCard', 'Interfaces'],
       'sign-in': ['SignInArea'],
       mail: ['MailArea'],
       storage: ['StorageArea', 'EncryptionCard'],
       'ai-provider': ['AiProviderSettings'],
-      immich: ['ImmichServerCard'],
       accounts: ['AccountsTab', 'WhatYouSee', 'AllKeys'],
       log: ['LogCard'],
       about: ['AboutArea'],
@@ -233,7 +233,8 @@ describe('the addresses of before', () => {
     ['/einstellungen/mail', '/settings/mail'],
     ['/einstellungen/speicher', '/settings/storage'],
     ['/einstellungen/ki-anbieter', '/settings/ai-provider'],
-    ['/einstellungen/immich', '/settings/immich'],
+    ['/einstellungen/immich', '/settings/server-connections'],
+    ['/settings/immich', '/settings/server-connections'],
     ['/einstellungen/web-push', '/settings/general'],
     ['/einstellungen/konten', '/settings/accounts'],
     ['/einstellungen/log', '/settings/log'],
@@ -242,7 +243,7 @@ describe('the addresses of before', () => {
     ['/einstellungen?tab=signin', '/settings/sign-in'],
     ['/einstellungen?tab=mail', '/settings/mail'],
     ['/einstellungen?tab=ai', '/settings/ai-provider'],
-    ['/einstellungen?tab=immich', '/settings/immich'],
+    ['/einstellungen?tab=immich', '/settings/server-connections'],
     ['/einstellungen?tab=push', '/settings/general'],
     ['/einstellungen?tab=files', '/settings/general'],
     ['/einstellungen?tab=backups', '/settings/storage'],

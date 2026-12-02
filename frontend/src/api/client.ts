@@ -142,6 +142,8 @@ export type Profile = {
   notify_login?: boolean
   /** The mail "X shared a day with you" (teilen 0.1.3); on until switched off under My account › Notifications. */
   share_mail?: boolean
+  /** The photos of the own Immich suggested on "Today" and where a cover is chosen; on unless switched off. */
+  immich_suggest?: boolean
   /** Pages a week the person wants to write, 1 to 7 (7: every day). */
   goal?: number
   /** When and how to be reminded (changed with `pushApi.reminder`). */
@@ -863,45 +865,28 @@ export function attachmentUrl(id: string, way: 'file' | 'download' | 'preview' =
   return `${attachment(id)}${way === 'preview' ? '/preview' : way === 'download' ? '?download=1' : ''}`
 }
 
-/** The own Immich, as its card shows it. With the operator's bolt closed only `allowed: false`; the key never comes
- * back, only whether one is stored. */
-export type ImmichState = { allowed: boolean; connected: boolean; account_blocked?: boolean; url?: string; key_set?: boolean; suggest?: boolean; email?: string; version?: string }
-/** A photo of the own Immich on a day: its id there, when it was taken, and the photo taken from it, if one was. */
+/** A photo of the own Immich, offered for a day ("Vorschläge aus Immich", the photos of the day where a cover is chosen):
+ * its id there, when it was taken, and the photo taken from it for the day, if one was; `uploaded_at` when it reached
+ * Immich (what came lately). */
 export type ImmichPhoto = { id: string; taken_at: string; photo_id: string | null; uploaded_at?: string }
-/** A photo of the whole collection (no "taken already" mark: it is taken for whichever day is being written). */
-export type ImmichEntry = { id: string; taken_at: string }
-export type ImmichPage = { photos: ImmichEntry[]; next: number | null }
-export type ImmichSearch = ImmichPage & { mode: 'smart' | 'metadata' }
-/** Uploaded lately: `uploaded_at` is when it reached Immich, `taken_at` when it was shot. */
-export type ImmichRecent = { date: string; photos: ImmichPhoto[]; more: boolean }
-export type ImmichAlbum = { id: string; name: string; count: number; cover: string | null }
-export type ImmichAlbums = { available: boolean; needed?: string; albums: ImmichAlbum[] }
 export type ImmichDay = { date: string; photos: ImmichPhoto[]; more: boolean }
-export type ImmichProbe = { version: string; today: number; more: boolean; email: string }
-export type ImmichSettings = { allowed: boolean; hosts: string[]; connected: number }
+/** Where a photo of Immich goes (since 0.15.0, the shared module immich): the day it belongs to, for a note (it goes
+ * with the notes) or for a picture in the text (it goes again when nothing holds it). */
+export type ImmichTarget = { date: string; note?: boolean; text?: boolean }
 
-/** Immich, always through nexdiary: the browser never learns the address or the key, and a photo is copied only when
- * it is taken. */
+/** nexdiary's own suggestions of Immich (the card, the dialog and taking are the module's, `src/immich`). The browser
+ * never learns the address or the key, and a photo is copied only when it is taken. */
 export const immichApi = {
-  state: () => api<ImmichState>('/api/immich'),
-  save: (change: { url?: string; key?: string; suggest?: boolean }) => api<ImmichState>('/api/immich', { method: 'PUT', body: change }),
-  disconnect: () => api<void>('/api/immich', { method: 'DELETE' }),
-  probe: () => api<ImmichProbe>('/api/immich/probe', { method: 'POST' }),
-  photos: (date?: string) => api<ImmichDay>('/api/immich/photos', { query: { date } }),
-  take: (asset: string, date?: string, note = false, anywhen = false, forText = false) =>
-    api<Photo>(`/api/immich/photos/${encodeURIComponent(asset)}`, {
+  /** The photos the own Immich has of one day, oldest first. */
+  day: (date?: string) => api<ImmichDay>('/api/immich/day', { query: { date } }),
+  /** What was uploaded to the own Immich lately, newest upload first. */
+  lately: (date?: string) => api<ImmichDay>('/api/immich/lately', { query: date ? { date } : {} }),
+  /** Copies one photo for the day (once: the same again is the photo that stands). */
+  take: (asset: string, target: ImmichTarget) =>
+    api<Photo>(`/api/immich/assets/${encodeURIComponent(asset)}/take`, {
       method: 'POST',
-      body: { ...(date ? { date } : {}), ...(note ? { note: true } : {}), ...(anywhen ? { anywhen: true } : {}), ...(forText ? { text: true } : {}) },
+      body: { form: 'original', target: { note: false, text: false, ...target } },
     }),
-  /** The whole collection, newest first; `until` (a day or a month) starts with what was taken up to its end. */
-  timeline: (page = 1, until = '') => api<ImmichPage>('/api/immich/timeline', { query: { page, ...(until ? { until } : {}) } }),
-  recent: (date?: string) => api<ImmichRecent>('/api/immich/recent', { query: date ? { date } : {} }),
-  albums: () => api<ImmichAlbums>('/api/immich/albums'),
-  albumPhotos: (album: string, page = 1) => api<ImmichPage>(`/api/immich/albums/${encodeURIComponent(album)}/photos`, { query: { page } }),
-  /** The word travels in the body, never in an address. */
-  search: (q: string, page = 1) => api<ImmichSearch>('/api/immich/search', { method: 'POST', body: { q, page } }),
-  settings: () => api<ImmichSettings>('/api/settings/immich'),
-  saveSettings: (change: { allowed?: boolean; hosts?: string[] }) => api<ImmichSettings>('/api/settings/immich', { method: 'PUT', body: change }),
 }
 
 export type PushDevice = { id: string; name: string; phone: boolean; since: string; last: string | null }
@@ -924,9 +909,9 @@ export const pushApi = {
   renew: (current_password: string) => api<PushSettings>('/api/settings/push/renew', { method: 'POST', body: { current_password } }),
 }
 
-/** The small picture of a photo in the own Immich, through nexdiary. */
+/** The small picture of a photo in the own Immich, through nexdiary (the module's route). */
 export function immichThumbUrl(asset: string): string {
-  return `/api/immich/photos/${encodeURIComponent(asset)}/thumbnail`
+  return `/api/immich/assets/${encodeURIComponent(asset)}/thumbnail`
 }
 
 /** Where a photo is shown from; the smaller copy for lists and tiles. */

@@ -2,7 +2,7 @@
  * The areas of the settings, each with its own address (`/settings/<slug>`, plan "Einstellungen"): "Mein Konto" for
  * every account (Profile, Security, Appearance, then nexdiary's own Writing and AI, Notifications, Connections),
  * "Server" for the operator only (General, Connections, Sign-in, Mail, Storage and backups, then nexdiary's own AI
- * provider and Immich, Accounts, Log), and "Über nexdiary" (`/settings/about`) for everyone, set apart at the end. Titles and lines
+ * provider, Accounts, Log), and "Über nexdiary" (`/settings/about`) for everyone, set apart at the end. Titles and lines
  * of the shared areas come from the ui kit (`areaText`); nexdiary's own keep theirs (`settings.areas.<key>`).
  *
  * The addresses of before lead on, for good: `/einstellungen/<deutscher slug>` (every area of 0.12.0, "Web Push" now a
@@ -10,9 +10,11 @@
  * before, `/konto?tab=…`, `/ueber`.
  *
  * Server › Connections (`server-connections`, plan E67, ui 1.2.1) holds "Andere nex-Apps" and "Schnittstellen", which
- * stood under General before: `/settings/general#nex-apps` and `#interfaces` lead there with their anchor.
+ * stood under General before: `/settings/general#nex-apps` and `#interfaces` lead there with their anchor. Since 0.15.0
+ * also "Immich" (the shared module immich): the area Server › Immich of before (`/settings/immich`,
+ * `/einstellungen/immich`, `?tab=immich`) leads to its card there (`#immich`).
  */
-import { Image, PenLine } from 'lucide-react'
+import { PenLine } from 'lucide-react'
 
 import type { IconLike } from '../../vendor/nexui'
 import type { Me } from '../../api/client'
@@ -20,7 +22,7 @@ import type { Me } from '../../api/client'
 type Role = Me['role']
 
 export type AccountSlug = 'profile' | 'security' | 'appearance' | 'writing' | 'ai' | 'notifications' | 'connections'
-export type ServerSlug = 'general' | 'server-connections' | 'sign-in' | 'mail' | 'storage' | 'ai-provider' | 'immich' | 'accounts' | 'log'
+export type ServerSlug = 'general' | 'server-connections' | 'sign-in' | 'mail' | 'storage' | 'ai-provider' | 'accounts' | 'log'
 export type AreaSlug = AccountSlug | ServerSlug | 'about'
 export type AreaGroup = 'account' | 'server'
 
@@ -43,7 +45,6 @@ export const AREAS: Area[] = [
   { slug: 'mail', group: 'server', icon: 'Mail' },
   { slug: 'storage', group: 'server', icon: 'HardDrive' },
   { slug: 'ai-provider', group: 'server', icon: 'Sparkles', key: 'aiServer' },
-  { slug: 'immich', group: 'server', icon: Image, own: true, key: 'immich' },
   { slug: 'accounts', group: 'server', icon: 'Users' },
   { slug: 'log', group: 'server', icon: 'ScrollText' },
 ]
@@ -59,6 +60,8 @@ export function findArea(slug: AreaSlug): Area | undefined {
 
 /** The cards that left Server › General for Server › Connections (E67), by their anchor. */
 const MOVED_FROM_GENERAL = new Set(['#nex-apps', '#interfaces'])
+/** The area Server › Immich of before (0.12.0 to 0.14.0): its card stands under Server › Connections since 0.15.0. */
+const IMMICH_BEFORE = 'immich'
 
 /** The areas an account may open: the operator all, a member those of its own account. */
 export function areasFor(role: Role | undefined): Area[] {
@@ -83,7 +86,7 @@ export const FORMER_SLUGS: Record<string, AreaSlug> = {
   mail: 'mail',
   speicher: 'storage',
   'ki-anbieter': 'ai-provider',
-  immich: 'immich',
+  immich: 'server-connections',
   'web-push': 'general',
   konten: 'accounts',
   log: 'log',
@@ -107,7 +110,7 @@ const FORMER_SETTINGS: Record<string, AreaSlug> = {
   signin: 'sign-in',
   mail: 'mail',
   ai: 'ai-provider',
-  immich: 'immich',
+  immich: 'server-connections',
   push: 'general',
   files: 'general',
   backups: 'storage',
@@ -165,6 +168,9 @@ export function resolveArea(asked: string | undefined, role: Role | undefined, s
   // E67: the cards' "Einrichten" of before, a partner's link and saved links to General with the anchor of a moved card.
   if (asked === 'general' && MOVED_FROM_GENERAL.has(hash) && allowed.some((area) => area.slug === 'server-connections')) {
     return { redirect: areaPath('server-connections') + search + hash }
+  }
+  if (asked === IMMICH_BEFORE && allowed.some((area) => area.slug === 'server-connections')) {
+    return { redirect: `${areaPath('server-connections')}${search}#immich` }
   }
   if (asked === undefined) {
     const answer = providerAnswer(new URLSearchParams(search))

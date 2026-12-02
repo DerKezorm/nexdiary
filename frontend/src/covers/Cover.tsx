@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { immichThumbUrl, photoUrl, type ImmichPhoto, type Photo } from '../api/client'
 import { Dialog } from '../components/Dialog'
-import { errorText } from '../lib/errors'
+import { useImmichProblemText } from '../immich/Picker'
 import { coverCropOf, coverStyle, isCoverMiddle, type CoverCrop } from '../lib/textPhoto'
 import { PHOTO_ACCEPT } from '../lib/upload'
 import { SearchField } from '../vendor/nexui'
@@ -96,6 +96,7 @@ export function CoverPicker({
   onCrop?: () => void
 }) {
   const { t } = useTranslation()
+  const problemText = useImmichProblemText()
   const illuName = useIlluName()
   const [group, setGroup] = useState<string | null>(null)
   const [hour, setHour] = useState<Time | null>(null)
@@ -146,7 +147,7 @@ export function CoverPicker({
       )}
       {problem && (
         <p role="alert" className="mb-4 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">
-          {errorText(problem.code, problem.values)}
+          {problemText(problem)}
         </p>
       )}
       {(photos.length > 0 || onUpload || immich.length > 0) && (

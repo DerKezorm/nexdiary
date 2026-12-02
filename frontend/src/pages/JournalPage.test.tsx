@@ -12,6 +12,8 @@ import '../i18n'
 import { changeLanguage } from '../i18n'
 import { EntryPage } from './EntryPage'
 import { JournalPage, searchEntries } from './JournalPage'
+import { forgetImmich } from '../immich/api'
+import { immichAsset, immichState } from '../test/immich'
 import { idle, until } from '../test/wait'
 
 const me: { id: number; profile: Partial<Profile> } = { id: 1, profile: { journal: 'blog', timezone: 'Europe/Berlin' } }
@@ -65,11 +67,11 @@ function serve(): void {
       // The days of the leap year 2028: a plain page each.
       if (/^\/api\/days\/2028-\d\d-\d\d$/.test(url)) return json({ date: url.slice(-10), title: 'Schaltjahr', text: 'Text', tags: [], values: {}, cover: 'illu:baum.abend.herbst', cover_chosen: false, written_by: 'self', words: 1, revision: 0, created_at: '', updated_at: '' })
       if (/^\/api\/days\/2028-\d\d-\d\d\/shares$/.test(url) && method === 'GET') return json({ date: url.slice(10, 20), people: [], with_values: false, with_notes: false })
-      if (url === '/api/immich') return json(immichOn ? { allowed: true, connected: true, url: 'http://x', key_set: true, suggest: true } : { allowed: false, connected: false })
-      if (url.startsWith('/api/immich/timeline')) return json({ photos: [{ id: COLLECTION, taken_at: '2024-05-01T10:00:00+00:00' }], next: null })
-      if (url === '/api/immich/albums') return json({ available: true, albums: [] })
-      if (url.startsWith('/api/immich/photos?')) return json({ date: '2026-10-04', photos: [], more: false })
-      if (url === `/api/immich/photos/${COLLECTION}` && method === 'POST') return json({ id: TAKEN, date: '2026-10-04', source: 'immich', width: 4, height: 3, created_at: '', on_note: false }, 201)
+      if (url === '/api/immich') return json(immichState(immichOn))
+      if (url.startsWith('/api/immich/timeline')) return json({ assets: [immichAsset(COLLECTION, '2024-05-01T10:00:00+00:00')], next: null })
+      if (url === '/api/immich/albums') return json({ albums: [] })
+      if (url.startsWith('/api/immich/day?')) return json({ date: '2026-10-04', photos: [], more: false })
+      if (url === `/api/immich/assets/${COLLECTION}/take` && method === 'POST') return json({ id: TAKEN, date: '2026-10-04', source: 'immich', width: 4, height: 3, created_at: '', on_note: false }, 201)
       if (url === '/api/days/2026-10-04' && method === 'PUT') return json({ date: '2026-10-04', title: 'Sonntag', text: 'Am **See**.', tags: ['familie'], values: {}, cover: body.cover, cover_chosen: true, written_by: 'ai', words: 2, revision: 1, created_at: '', updated_at: '' })
       if (url === '/api/days/2026-10-04') return json({ date: '2026-10-04', title: 'Sonntag', text: photoInText ? `Am **See**.\n\n![Der See](photo:${DAY_PHOTO})\n\nSpäter.` : 'Am **See**.', tags: ['familie'], values: { v1: 9 }, cover: coverOnNote ? `photo:${NOTE_PHOTO}` : 'illu:baum.abend.herbst', cover_chosen: false, written_by: 'ai', words: 2, revision: 0, created_at: '', updated_at: '' })
       if (url === '/api/notes?date=2026-10-04') return json([{ id: 'n1', date: '2026-10-04', text: 'see! wasser kalt', unreadable: false, prompt: null, photo_id: null, created_at: '2026-10-04T10:00:00+00:00', updated_at: null }])
@@ -151,6 +153,7 @@ beforeEach(() => {
   coverOnNote = false
   photoInText = false
   immichOn = false
+  forgetImmich()
   yearAgoOf = null
   me.profile = { journal: 'blog', timezone: 'Europe/Berlin' }
   serve()
@@ -341,9 +344,10 @@ describe('a day read', () => {
     await show('/tag/2026-10-04')
     await click([...box.querySelectorAll('button')].find((button) => button.textContent?.includes('Titelbild ändern')))
     await click([...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Weitere aus Immich')))
-    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Aus Immich wählen')
-    await click(document.querySelector('[data-immich-tiles] button:has(img)'))
-    expect(calls.find((call) => call.method === 'POST' && call.url === `/api/immich/photos/${COLLECTION}`)?.body).toEqual({ date: '2026-10-04', anywhen: true })
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Aus Immich')
+    await click(document.querySelector(`[data-testid="immich-asset-${COLLECTION}"]`))
+    await click(document.querySelector('[data-testid="immich-take"]'))
+    expect(calls.find((call) => call.method === 'POST' && call.url === `/api/immich/assets/${COLLECTION}/take`)?.body).toEqual({ form: 'original', target: { date: '2026-10-04', note: false, text: false } })
     expect(calls.filter((call) => call.method === 'PUT' && call.url === '/api/days/2026-10-04').map((call) => call.body)).toEqual([{ cover: `photo:${TAKEN}` }])
     expect(document.querySelector('[role=dialog]')).toBeNull()
   })

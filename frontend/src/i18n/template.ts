@@ -13,6 +13,7 @@ import { KEY_TEXTS } from '../vendor/nexschluessel/schluessel'
 import { SICHERUNG_TEXTS } from '../vendor/nexsicherung/sicherung'
 import { SPRACHEN_TEXTS, withModules } from '../vendor/nexsprachen/sprachen'
 import { SHARE_TEXTS } from '../vendor/nexteilen/teilen'
+import { IMMICH_TEXTS } from '../vendor/neximmich/immich'
 import { NEXUI_TEXTS } from '../vendor/nexui/texts'
 import { UPDATES_TEXTS } from '../vendor/nexupdates/updates'
 import { VERBINDEN_TEXTS } from '../vendor/nexverbinden/verbinden'
@@ -22,6 +23,7 @@ import { ENGLISH } from '.'
 export const MODULE_TABLES: Record<string, unknown> = {
   ui: NEXUI_TEXTS.en,
   ki: KI_TEXTS.en,
+  immich: IMMICH_TEXTS.en,
   log: LOG_TEXTS.en,
   mcp: MCP_TEXTS.en,
   post: POST_TEXTS.en,

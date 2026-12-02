@@ -79,7 +79,7 @@ def test_a_v5_database_with_a_diary_comes_to_v6_whole(client: TestClient, accoun
     day = client.get("/api/days/2026-10-05").json()
     assert (day["title"], day["cover"]) == ("Kastanien", f"photo:{uploads[0]['id']}")
     assert client.get(f"/api/photos/{uploads[1]['id']}").status_code == 200
-    assert client.get("/api/immich").json() == {"allowed": False, "connected": False}
+    assert client.get("/api/immich").json()["state"] == "off"
     another = client.post("/api/photos", params={"upload_id": str(uuid.uuid4()), "date": "2026-10-05"},
                           content=picture.getvalue())
     assert another.status_code == 201

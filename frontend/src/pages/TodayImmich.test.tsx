@@ -11,11 +11,14 @@ import { MemoryRouter } from 'react-router-dom'
 import type { Photo, Profile } from '../api/client'
 import '../i18n'
 import { changeLanguage } from '../i18n'
+import { forgetImmich } from '../immich/api'
+import { immichAsset, immichState } from '../test/immich'
 import { QuickPage } from './QuickPage'
 import { TodayPage } from './TodayPage'
 import { idle } from '../test/wait'
 
-const me: { name: string; display_name: string; profile: Profile } = {
+const me: { id: number; name: string; display_name: string; profile: Profile } = {
+  id: 1,
   name: 'jule',
   display_name: 'Jule',
   profile: { palette: 'salbei', mode: 'system', layout: 'page', quick_start: true, journal: 'blog', timezone: 'Europe/Berlin', timezone_source: 'browser', ai: true },
@@ -52,8 +55,8 @@ function serve(): void {
         return json(photo({ id: UPLOADED, source: 'upload' }), 201)
       }
       if (url === '/api/ai') return json({ provider: 'none', to: '', model: '', mine: true, available: false })
-      if (url === '/api/immich') return json(connected ? { allowed: true, connected: true, url: 'http://x', key_set: true, suggest: true } : { allowed: false, connected: false })
-      if (url.startsWith('/api/immich/recent'))
+      if (url === '/api/immich') return json(immichState(connected))
+      if (url.startsWith('/api/immich/lately'))
         return json({
           date: '2026-10-06',
           more: false,
@@ -62,9 +65,10 @@ function serve(): void {
             { id: NEW2, taken_at: '2026-10-06T07:30:00+00:00', uploaded_at: '2026-10-06T15:00:00+00:00', photo_id: null },
           ],
         })
-      if (url.startsWith('/api/immich/timeline')) return json({ photos: [{ id: OLD, taken_at: '2024-03-02T10:00:00+00:00' }], next: null })
-      if (url === '/api/immich/albums') return json({ available: true, albums: [] })
-      if (url.startsWith('/api/immich/photos/') && method === 'POST') return json(photo({ on_note: Boolean(body?.note) }), 201)
+      if (url.startsWith('/api/immich/timeline')) return json({ assets: [immichAsset(OLD, '2024-03-02T10:00:00+00:00')], next: null })
+      if (url === '/api/immich/albums') return json({ albums: [] })
+      if (url.startsWith('/api/immich/assets/') && url.endsWith('/take') && method === 'POST')
+        return json(photo({ on_note: Boolean((body?.target as { note?: boolean } | undefined)?.note) }), 201)
       if (url === '/api/notes' && method === 'POST') return json({ id: body!.id, date: '2026-10-06', text: body!.text, prompt: null, photo_id: body!.photo_id ?? null, unreadable: false, created_at: '2026-10-06T16:30:00+00:00', updated_at: null }, 201)
       return json([])
     }),
@@ -85,7 +89,13 @@ async function show(element: React.ReactNode): Promise<void> {
 }
 
 const named = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('button, [role=menuitem]')].find((item) => item.textContent?.trim() === text || item.getAttribute('aria-label') === text)
-const takes = () => calls.filter((call) => call.method === 'POST' && call.url.startsWith('/api/immich/photos/'))
+const takes = () => calls.filter((call) => call.method === 'POST' && call.url.endsWith('/take'))
+/** Chooses the photo in the dialog "Aus Immich" and takes it. */
+async function pick(id: string): Promise<void> {
+  await act(async () => document.querySelector<HTMLButtonElement>(`[data-testid="immich-asset-${id}"]`)!.click())
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="immich-take"]')!.click())
+  await idle()
+}
 
 beforeAll(() => {
   Element.prototype.scrollTo = vi.fn()
@@ -94,6 +104,7 @@ beforeAll(() => {
 beforeEach(async () => {
   await changeLanguage('de', false)
   connected = true
+  forgetImmich()
   ownPhotos = []
   uploadGate = null
   serve()
@@ -108,8 +119,8 @@ afterEach(() => {
 describe('the photos of today', () => {
   it('shows what was uploaded lately, under the name "Vorschläge aus Immich", each with the day and hour it was shot', async () => {
     await show(<TodayPage now={new Date(2026, 9, 6, 19, 30)} />)
-    expect(calls.some((call) => call.url.startsWith('/api/immich/recent?'))).toBe(true)
-    expect(calls.some((call) => call.url.startsWith('/api/immich/photos?'))).toBe(false)
+    expect(calls.some((call) => call.url.startsWith('/api/immich/lately?'))).toBe(true)
+    expect(calls.some((call) => call.url.startsWith('/api/immich/day?'))).toBe(false)
     expect(box.textContent).toContain('Vorschläge aus Immich')
     const shots = [...box.querySelectorAll('[data-shot]')].map((item) => item.textContent)
     expect(shots).toHaveLength(2)
@@ -123,7 +134,7 @@ describe('the photos of today', () => {
     const tile = box.querySelector<HTMLButtonElement>('[data-photo-suggestions] button')!
     await act(async () => tile.click())
     await idle()
-    expect(takes().map((call) => [call.url, call.body])).toEqual([[`/api/immich/photos/${NEW1}`, { date: '2026-10-06', anywhen: true }]])
+    expect(takes().map((call) => [call.url, call.body])).toEqual([[`/api/immich/assets/${NEW1}/take`, { form: 'original', target: { date: '2026-10-06', note: false, text: false } }]])
     expect(box.querySelector(`[data-photos-today] img[src="/api/photos/${KEPT}/preview"]`)).toBeTruthy()
   })
 
@@ -131,10 +142,10 @@ describe('the photos of today', () => {
     await show(<TodayPage now={new Date(2026, 9, 6, 19, 30)} />)
     await act(async () => named('Alle Fotos')!.click())
     await idle()
-    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Aus Immich wählen')
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-immich-tiles] button:has(img)')!.click())
-    await idle()
-    expect(takes().map((call) => [call.url, call.body])).toEqual([[`/api/immich/photos/${OLD}`, { date: '2026-10-06', anywhen: true }]])
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Aus Immich')
+    expect(document.querySelector('[data-testid="immich-copies"]')?.textContent).toBe('Wird als Foto dieses Tages kopiert, so wie ein hochgeladenes.')
+    await pick(OLD)
+    expect(takes().map((call) => [call.url, call.body])).toEqual([[`/api/immich/assets/${OLD}/take`, { form: 'original', target: { date: '2026-10-06', note: false, text: false } }]])
     expect(document.querySelector('[role=dialog]')).toBeNull()
     expect(box.querySelector(`img[src="/api/photos/${KEPT}/preview"]`)).toBeTruthy()
   })
@@ -144,7 +155,7 @@ describe('the photos of today', () => {
     await show(<TodayPage now={new Date(2026, 9, 6, 19, 30)} />)
     expect(named('Alle Fotos')).toBeUndefined()
     expect(box.textContent).not.toContain('Vorschläge aus Immich')
-    expect(calls.some((call) => call.url.startsWith('/api/immich/recent'))).toBe(false)
+    expect(calls.some((call) => call.url.startsWith('/api/immich/lately'))).toBe(false)
   })
 })
 
@@ -174,9 +185,8 @@ describe('the camera button of a note', () => {
     await act(async () => camera('Foto anhängen').click())
     await act(async () => named('Aus Immich')!.click())
     await idle()
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-immich-tiles] button:has(img)')!.click())
-    await idle()
-    expect(takes().map((call) => [call.url, call.body])).toEqual([[`/api/immich/photos/${OLD}`, { date: '2026-10-06', note: true, anywhen: true }]])
+    await pick(OLD)
+    expect(takes().map((call) => [call.url, call.body])).toEqual([[`/api/immich/assets/${OLD}/take`, { form: 'original', target: { date: '2026-10-06', note: true, text: false } }]])
     expect(box.querySelector(`img[alt="Foto"][src="/api/photos/${KEPT}/preview"]`)).toBeTruthy()
     const field = box.querySelector<HTMLTextAreaElement>('textarea')!
     await act(async () => {
@@ -194,9 +204,8 @@ describe('the camera button of a note', () => {
     expect(document.querySelector('[data-photo-menu]')).toBeTruthy()
     await act(async () => named('Aus Immich')!.click())
     await idle()
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-immich-tiles] button:has(img)')!.click())
-    await idle()
-    expect(takes()[0].body).toEqual({ date: '2026-10-06', note: true, anywhen: true })
+    await pick(OLD)
+    expect(takes()[0].body).toEqual({ form: 'original', target: { date: '2026-10-06', note: true, text: false } })
   })
 })
 
@@ -208,6 +217,7 @@ describe('the two rows of the photos of today', () => {
   it('keeps "Hochladen" in the header, out of the rows that are swiped, with and without Immich', async () => {
     for (const withImmich of [true, false]) {
       connected = withImmich
+      forgetImmich()
       ownPhotos = [photo({ id: 'b'.repeat(32), source: 'upload' })]
       await show(<TodayPage now={new Date(2026, 9, 6, 19, 30)} />)
       expect(upload()).toBeTruthy()
@@ -258,6 +268,7 @@ describe('the two rows of the photos of today', () => {
     act(() => root.unmount())
     box.remove()
     connected = false
+    forgetImmich()
     await show(<TodayPage now={new Date(2026, 9, 6, 19, 30)} />)
     expect(box.querySelector('[data-photos-empty]')?.textContent).toBe('Noch kein Foto für heute.')
     expect(box.querySelector('[data-photo-suggestions]')).toBeNull()

@@ -14,13 +14,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { ApiError, diaryApi, familyApi, immichApi, journalApi, photosApi, photoUrl, sharingApi, type CoverCropValue, type DayPage, type DayShares, type FamilyCard, type ImmichEntry, type ImmichPhoto, type JournalDay, type Note, type Photo, type ValueDef } from '../api/client'
+import { ApiError, diaryApi, familyApi, journalApi, photosApi, photoUrl, sharingApi, type CoverCropValue, type DayPage, type DayShares, type FamilyCard, type ImmichPhoto, type JournalDay, type Note, type Photo, type ValueDef } from '../api/client'
 import { Attachments } from '../components/Attachments'
 import { Avatar } from '../components/Avatar'
 import { CoverCropDialog } from '../components/CropEditor'
 import { DeletePageDialog } from '../components/DeletePage'
 import { LockDialog, LockedMark } from '../components/LockDay'
-import { ImmichPicker } from '../components/ImmichPicker'
 import { Markdown } from '../components/Markdown'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { useDeletePhotos } from '../components/PhotoDelete'
@@ -37,7 +36,9 @@ import { textPhotoIds } from '../lib/markdown'
 import { useMentionLink } from '../lib/mentions'
 import { useAuth } from '../state/auth'
 import { useDayAttachments } from '../state/attachments'
-import { useImmichDay, useImmichReady } from '../state/immich'
+import { useImmichReady } from '../immich/api'
+import { DiaryImmichPicker } from '../immich/Picker'
+import { useImmichDay } from '../state/immich'
 
 type Loaded = { day: DayPage; notes: Note[]; photos: Photo[]; values: ValueDef[]; shares: DayShares }
 
@@ -157,10 +158,10 @@ export function EntryPage() {
     }
   }
 
-  /** A photo of the own Immich, whenever it was shot, laid onto this day (copied now); the cover stays. */
-  const addFromImmich = async (entry: ImmichEntry) => {
-    keepPhoto(await immichApi.take(entry.id, date, false, true))
-    say(t('attachments.photos.added', { count: 1 }))
+  /** Photos of the own Immich, whenever they were shot, laid onto this day (copied by the dialog); the cover stays. */
+  const addedFromImmich = (made: Photo[]) => {
+    made.forEach(keepPhoto)
+    say(t('attachments.photos.added', { count: made.length }))
   }
 
   /** A photo of Immich becomes a photo of this day (copied now), then its cover. */
@@ -171,9 +172,10 @@ export function EntryPage() {
     return photo.id
   }
 
-  /** A photo of the whole collection, whenever it was shot, becomes a photo of this day and its cover. */
-  const takeAny = async (entry: ImmichEntry) => {
-    const photo = await immichApi.take(entry.id, date, false, true)
+  /** A photo of the whole collection, whenever it was shot, becomes a photo of this day (copied by the dialog) and its
+   * cover. */
+  const coverFromImmich = async ([photo]: Photo[]) => {
+    if (!photo) return
     setData((current) => (current ? { ...current, photos: current.photos.some((item) => item.id === photo.id) ? current.photos : [...current.photos, photo] } : current))
     await setCover(`photo:${photo.id}`)
   }
@@ -449,8 +451,12 @@ export function EntryPage() {
           }}
         />
       )}
-      {collection && !day.locked && <ImmichPicker date={date} onClose={() => setCollection(false)} onPick={takeAny} />}
-      {addingImmich && !day.locked && <ImmichPicker date={date} onClose={() => setAddingImmich(false)} onPick={addFromImmich} />}
+      {collection && !day.locked && (
+        <DiaryImmichPicker target={{ date }} single onTaken={(made) => void coverFromImmich(made)} onRefused={say} onClose={() => setCollection(false)} />
+      )}
+      {addingImmich && !day.locked && (
+        <DiaryImmichPicker target={{ date }} onTaken={addedFromImmich} onRefused={say} onClose={() => setAddingImmich(false)} />
+      )}
     </div>
   )
 }

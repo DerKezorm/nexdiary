@@ -892,6 +892,9 @@ PROFILE: dict[str, tuple[Any, ...]] = {
     #: The mail "X shared a day with you" (module teilen 0.1.3, decision 8): on until the person switches it off under
     #: My account › Notifications; read by ``TeilenStore.share_mail``.
     "share_mail": (True, False),
+    #: The photos of the own Immich suggested on "Today" and where a cover is chosen (``services/immich_days.py``);
+    #: under My account › Connections beside the card "Immich". Before 0.15.0 a choice of the connection itself.
+    "immich_suggest": (True, False),
 }
 
 
