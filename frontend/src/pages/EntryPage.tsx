@@ -85,6 +85,12 @@ export function EntryPage() {
     }
   }, [date])
 
+  /** Who sees the day, after the dialog "Teilen" changed it (a failure leaves the line as it was). */
+  const refreshShares = useCallback(async () => {
+    const shares = await sharingApi.ofDay(date).catch(() => null)
+    if (shares) setData((current) => (current ? { ...current, shares } : current))
+  }, [date])
+
   useEffect(() => {
     setData(null)
     setRaw(false)
@@ -378,17 +384,16 @@ export function EntryPage() {
           }}
         />
       )}
-      {share && (
+      {share && me && (
         <ShareDialog
+          owner={me.id}
           date={date}
-          shares={shares}
           coverFromNotes={coverFromNotes}
-          onClose={() => setShare(false)}
-          onShared={(next, notice) => {
-            setData((current) => (current ? { ...current, shares: next } : current))
+          onClose={() => {
             setShare(false)
-            say(notice)
+            void refreshShares()
           }}
+          onChange={() => void refreshShares()}
         />
       )}
       {locking && (

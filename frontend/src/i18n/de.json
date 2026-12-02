@@ -1474,23 +1474,8 @@
     "write": "Den Tag aufschreiben"
   },
   "share": {
-    "title": "Diesen Tag teilen",
-    "intro": "Nur dieser eine Tag. Du kannst das jederzeit zurücknehmen.",
-    "search": "Person suchen",
-    "whatSees": "Was sieht {{name}}?",
-    "whatSeesFamily": "Was sieht die Familie?",
-    "textPhotos": "Text, Fotos und Anhänge",
-    "always": "immer",
-    "values": "Deine Werte (Stimmung, Gesundheit …)",
-    "valuesLabel": "Werte mit teilen",
-    "notes": "Deine Notizen von dem Tag",
-    "notesLabel": "Notizen mit teilen",
-    "coverFromNotes": "Das Titelbild ist ein Foto aus deinen Notizen und wird mitgezeigt.",
-    "share": "Teilen",
-    "stop": "Teilen beenden",
-    "done": "Geteilt mit {{names}}.",
-    "stopped": "Nicht mehr geteilt.",
-    "nobody": "Außer dir nutzt noch niemand nexdiary auf diesem Server. Lade jemanden ein, dann kannst du Tage teilen."
+    "hint": "Nur dieser eine Tag, nur zum Lesen. Text, Fotos und Anhänge sehen alle, mit denen du ihn teilst, Werte und Notizen nur mit Haken. Zurücknehmen geht jederzeit.",
+    "coverFromNotes": "Das Titelbild ist ein Foto aus deinen Notizen und wird mitgezeigt."
   },
   "ready": {
     "title": "Bereit fürs Internet?",

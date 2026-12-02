@@ -1474,23 +1474,8 @@
     "write": "Write the day down"
   },
   "share": {
-    "title": "Share this day",
-    "intro": "Only this one day. You can take it back at any time.",
-    "search": "Find a person",
-    "whatSees": "What does {{name}} see?",
-    "whatSeesFamily": "What does the family see?",
-    "textPhotos": "Text, photos and attachments",
-    "always": "always",
-    "values": "Your values (mood, health …)",
-    "valuesLabel": "Share values too",
-    "notes": "Your notes from that day",
-    "notesLabel": "Share notes too",
-    "coverFromNotes": "The cover is a photo from your notes and is shown too.",
-    "share": "Share",
-    "stop": "Stop sharing",
-    "done": "Shared with {{names}}.",
-    "stopped": "No longer shared.",
-    "nobody": "Nobody but you uses nexdiary on this server yet. Invite someone, then you can share days."
+    "hint": "Only this one day, to read only. Everyone you share it with sees the text, photos and attachments, values and notes only when ticked. You can take it back at any time.",
+    "coverFromNotes": "The cover is a photo from your notes and is shown too."
   },
   "ready": {
     "title": "Ready for the internet?",

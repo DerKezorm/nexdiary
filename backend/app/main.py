@@ -47,6 +47,7 @@ from .routers import (
     review,
     sharing,
     stats,
+    teilen,
     templates,
     verbinden,
 )
@@ -75,6 +76,7 @@ from .services import (
     post_store,
     reminders,
     settings_service,
+    teilen_store,
     totp,
     vault,
 )
@@ -90,8 +92,8 @@ logger = logging.getLogger("nexdiary")
 
 ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, oidc, invites, settings_router, backups_router,
-    avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, ai, prompts, immich, push, passkeys,
-    stats, resets, templates, capsules, family, review, book, server_router, mail_router,
+    avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, teilen, ai, prompts, immich, push,
+    passkeys, stats, resets, templates, capsules, family, review, book, server_router, mail_router,
     connections_router, mcp, ki, verbinden, elsewhere,
 ]
 
@@ -318,6 +320,8 @@ app.include_router(wasneu_api.router(viewer=whats_new_viewer))
 
 # The shared sign-in module learns who it runs in before the first request (vendor/nexoidc).
 oidc_store.configure()
+# The shared module teilen: the dialog "Share" of a day (since 0.14.0).
+teilen_store.configure()
 
 
 #: Files a browser asks the server about again each time: the service worker (an old one would keep its old ways for a

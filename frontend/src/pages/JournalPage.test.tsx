@@ -1,7 +1,7 @@
 /**
  * The journal: a blog or a timeline as the account chose, the next page when asked, a tag as a filter, the search in
  * the body of a request (never in the address) with its hits marked, hostile titles as text. And one own day read, its
- * share dialog sending exactly whom and what.
+ * share dialog (the shared module teilen) sending whom and, per person, what.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -14,7 +14,7 @@ import { EntryPage } from './EntryPage'
 import { JournalPage, searchEntries } from './JournalPage'
 import { idle, until } from '../test/wait'
 
-const me: { profile: Partial<Profile> } = { profile: { journal: 'blog', timezone: 'Europe/Berlin' } }
+const me: { id: number; profile: Partial<Profile> } = { id: 1, profile: { journal: 'blog', timezone: 'Europe/Berlin' } }
 vi.mock('../state/auth', () => ({ useAuth: () => ({ me }) }))
 
 function day(date: string, title: string, extra: Partial<JournalDay> = {}): JournalDay {
@@ -36,6 +36,12 @@ const DAY_PHOTO = 'e'.repeat(32)
 let photoInText = false
 let immichOn = false
 const COLLECTION = 'a1a1a1a1-0000-4000-8000-000000000001'
+/** The day of 4 October in the routes of the shared module teilen, and who sees it there. */
+const SHARING = '/api/sharing/day/1-2026-10-04'
+const TOM = { id: 2, name: 'Tom', picture: null, letter: 'T', hue: 80, color: null }
+const MIA = { id: 3, name: 'Mia', picture: null, letter: 'M', hue: 120, color: null }
+type SharedRow = { person: typeof TOM; level: string; since: null; options: Record<string, boolean> }
+let sharedRows: SharedRow[] = []
 const TAKEN = '7'.repeat(32)
 
 function serve(): void {
@@ -82,6 +88,28 @@ function serve(): void {
       if (url === '/api/days/2026-10-04/shares' && method === 'GET') return json({ date: '2026-10-04', people: [{ id: 2, name: 'tom', display_name: 'Tom', avatar: null, with_values: false, with_notes: false, heart: '2026-10-05T08:00:00+00:00' }], with_values: false, with_notes: false })
       if (url === '/api/days/2026-10-04/shares' && method === 'PUT') return json({ date: '2026-10-04', people: [], with_values: body.with_values, with_notes: body.with_notes })
       if (url === '/api/people') return json([{ id: 2, name: 'tom', display_name: 'Tom', avatar: null }, { id: 3, name: 'mia', display_name: 'Mia', avatar: null }])
+      if (url === '/api/sharing/people') return json({ people: [TOM, MIA] })
+      if (url.startsWith(SHARING)) {
+        const id = Number(url.split('/').pop())
+        if (method === 'PUT') {
+          const options = { with_values: false, with_notes: false, ...(sharedRows.find((row) => row.person.id === id)?.options ?? {}), ...(body.options ?? {}) }
+          sharedRows = [...sharedRows.filter((row) => row.person.id !== id), { person: id === 2 ? TOM : MIA, level: 'read', since: null, options }]
+        }
+        if (method === 'DELETE') sharedRows = sharedRows.filter((row) => row.person.id !== id)
+        return json({
+          thing: { kind: 'day', id: '1-2026-10-04', name: '4. Oktober 2026' },
+          levels: ['read'],
+          default_level: 'read',
+          options: [
+            { key: 'with_values', words: { de: 'Werte', en: 'Values' }, default: false },
+            { key: 'with_notes', words: { de: 'Notizen', en: 'Notes' }, default: false },
+          ],
+          owner: { id: 1, name: 'Ich', picture: null, letter: 'I', hue: 10, color: null },
+          people: sharedRows,
+          me: { id: 1, level: 'owner', operator: false, may_leave: false, leave_refused: 'share_owner' },
+          guest: { offered: false, allowed: false, link: null },
+        })
+      }
       return json([])
     }),
   )
@@ -119,6 +147,7 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  sharedRows = [{ person: TOM, level: 'read', since: null, options: { with_values: false, with_notes: false } }]
   coverOnNote = false
   photoInText = false
   immichOn = false
@@ -235,22 +264,26 @@ describe('a day read', () => {
     expect(box.querySelector('a[href="/tag/2027-02-20"]')).toBeNull()
   })
 
-  it('shares with exactly whom was chosen, and what', async () => {
+  it('shares with a tapped person to read and sets what each person sees', async () => {
     await show('/tag/2026-10-04')
     await click([...box.querySelectorAll('button')].find((button) => button.textContent?.includes('Teilen')))
     const dialog = box.querySelector('[role=dialog]')!
-    expect(dialog.textContent).toContain('Diesen Tag teilen')
-    const person = (name: string) => [...dialog.querySelectorAll('button[aria-pressed]')].find((button) => button.textContent?.includes(name))!
-    expect(person('Tom').getAttribute('aria-pressed')).toBe('true')
-    expect(dialog.textContent).toContain('Was sieht Tom?')
-    await click(person('Mia'))
-    expect(dialog.textContent).toContain('Was sieht die Familie?')
-    await click(person('Tom'))
-    await click(dialog.querySelector('[aria-label="Notizen mit teilen"]'))
-    await click([...dialog.querySelectorAll('button')].find((button) => button.textContent === 'Teilen'))
-    const put = calls.find((call) => call.method === 'PUT' && call.url === '/api/days/2026-10-04/shares')
-    expect(put?.body).toEqual({ to: [3], with_values: false, with_notes: true })
+    expect(dialog.textContent).toContain('„4. Oktober 2026“ teilen')
+    expect(calls.some((call) => call.method === 'GET' && call.url === SHARING)).toBe(true)
+    const tile = (name: string) => [...dialog.querySelectorAll<HTMLButtonElement>('[data-testid="share-person"]')].find((button) => button.textContent?.includes(name))!
+    expect(tile('Tom').disabled).toBe(true)
+    await click(tile('Mia'))
+    expect(calls.filter((call) => call.method === 'PUT').map((call) => [call.url, call.body])).toEqual([[`${SHARING}/people/3`, { level: 'read' }]])
+    const tom = [...dialog.querySelectorAll('[data-testid="share-row"]')].find((row) => row.textContent?.includes('Tom'))!
+    await click(tom.querySelector('[data-testid="share-option-with_notes"]'))
+    expect(calls.filter((call) => call.method === 'PUT').slice(-1)[0]?.body).toEqual({ level: 'read', options: { with_notes: true } })
+    expect(sharedRows.find((row) => row.person.id === 2)?.options).toEqual({ with_values: false, with_notes: true })
+    // Nothing goes over the way of before, and "Fertig" closes and asks again who sees the day.
+    expect(calls.some((call) => call.method === 'PUT' && call.url === '/api/days/2026-10-04/shares')).toBe(false)
+    const asked = calls.filter((call) => call.url === '/api/days/2026-10-04/shares').length
+    await click(dialog.querySelector('[data-testid="share-done"]'))
     expect(box.querySelector('[role=dialog]')).toBeNull()
+    expect(calls.filter((call) => call.url === '/api/days/2026-10-04/shares').length).toBeGreaterThan(asked)
   })
 
   it('says in the dialog when the cover comes from the notes, and lists no photo of a note among those of the day', async () => {
@@ -299,14 +332,12 @@ describe('a day read', () => {
     expect(box.querySelector('[role=dialog]')?.textContent).not.toContain('Titelbild ist ein Foto')
   })
 
-  it('ends sharing when nobody is chosen', async () => {
+  it('takes a share back with "Entfernen"', async () => {
     await show('/tag/2026-10-04')
     await click([...box.querySelectorAll('button')].find((button) => button.textContent?.includes('Teilen')))
     const dialog = box.querySelector('[role=dialog]')!
-    await click([...dialog.querySelectorAll('button[aria-pressed]')].find((button) => button.textContent?.includes('Tom')))
-    const end = [...dialog.querySelectorAll('button')].find((button) => button.textContent === 'Teilen beenden')
-    expect(end).toBeDefined()
-    await click(end)
-    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ to: [], with_values: false, with_notes: false })
+    await click(dialog.querySelector('[data-testid="share-remove"]'))
+    expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.url)).toEqual([`${SHARING}/people/2`])
+    expect(dialog.querySelector('[data-testid="share-only-you"]')).not.toBeNull()
   })
 })

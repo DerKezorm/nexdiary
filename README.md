@@ -75,9 +75,10 @@ More, in light and dark and on the phone, are in [docs/screenshots](docs/screens
   and a year can be set as a print-ready PDF book.
 - **A family question.** One question a day for those who join; the others' answers open once you have answered,
   and stay readable on that day later. An answer is final.
-- **Sharing a day.** With chosen people of the family. They read the page, the photos and the attachments; values and raw notes only if
-  you tick them. A shared day is read-only and cannot be passed on; you take it back at any time. The only reaction is a
-  heart.
+- **Sharing a day.** With chosen people of the family, picked by their profile pictures as in every nex app. They read
+  the page, the photos and the attachments; values and raw notes only if you tick them, per person. A shared day is
+  read-only and cannot be passed on; you take it back at any time. A mail tells the person, naming only the date. The
+  only reaction is a heart.
 - **Photos.** Upload them, or take them from your own [Immich](https://immich.app) (see below). Place and camera data
   are removed; every photo is drawn anew from its pixels and stored sealed. Older days take photos too.
 - **Attachments.** Videos, voice recordings, PDFs and links go with a day, beside its photos. Videos and recordings are
