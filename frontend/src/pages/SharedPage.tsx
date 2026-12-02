@@ -1,6 +1,6 @@
 /**
  * Shared: the days others in the family gave to me, and the ones I gave. A shared day
- * is read only; the one who shared it can take it back at any time, and then it is gone here too. Values and notes
+ * is read only; the one who shared it can stop sharing at any time, and then it is gone here too. Values and notes
  * show only when the day was shared with them: the server sends nothing else. Attachments always come along, read only,
  * their files through the share's own routes.
  */
@@ -68,7 +68,7 @@ export function SharedPage() {
         label={t('shared.title')}
         tabs={[
           { value: 'mit-mir', label: unseen ? t('shared.withMeNew', { label: terms.sharedWithMe, count: unseen }) : terms.sharedWithMe, icon: Heart },
-          { value: 'von-mir', label: t('shared.byMe'), icon: Share2 },
+          { value: 'von-mir', label: terms.sharedByMe, icon: Share2 },
         ]}
         active={tab}
         onChange={(value: Tab) => setParams(value === 'mit-mir' ? {} : { tab: value }, { replace: true })}
@@ -76,7 +76,7 @@ export function SharedPage() {
       {problem && <p className="text-sm text-bad">{errorText(problem)}</p>}
       {tab === 'mit-mir' ? (
         withMe === null ? null : withMe.length === 0 ? (
-          <p className="card p-8 text-center text-ink-2">{t('shared.noneWithMe')}</p>
+          <p className="card p-8 text-center text-ink-2">{terms.sharedWithMeNone}</p>
         ) : (
           <div className="grid gap-5 md:grid-cols-2">
             {withMe.map((item) => (
@@ -104,7 +104,7 @@ export function SharedPage() {
           </div>
         )
       ) : byMe === null ? null : byMe.length === 0 ? (
-        <p className="card p-8 text-center text-ink-2">{t('shared.noneByMe')}</p>
+        <p className="card p-8 text-center text-ink-2">{terms.sharedByMeNone} {t('shared.howToShare')}</p>
       ) : (
         <div className="card divide-y divide-line overflow-hidden">
           {byMe.map((item) => (

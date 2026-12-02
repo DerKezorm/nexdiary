@@ -265,14 +265,12 @@
     "title": "Geteilt",
     "intro": "Einzelne Tage, die ihr euch in der Familie zeigt. Alles andere bleibt bei jedem selbst.",
     "withMeNew": "{{label}} ({{count}} neu)",
-    "byMe": "Von mir geteilt",
     "new": "neu",
     "heartSent": "Du hast ein Herz geschickt",
-    "noneByMe": "Du hast noch keinen Tag geteilt. Öffne einen Tag und tippe auf „Teilen“.",
-    "noneWithMe": "Noch hat niemand einen Tag mit dir geteilt.",
+    "howToShare": "Öffne einen Tag und tippe auf „Teilen“.",
     "stop": "Teilen beenden",
     "stopped": "„{{title}}“ ist nicht mehr geteilt.",
-    "note": "Geteilt wird immer nur ein einzelner Tag an bestimmte Personen. Weiterteilen geht nicht, und wer geteilt hat, kann es jederzeit zurücknehmen.",
+    "note": "Geteilt wird immer nur ein einzelner Tag an bestimmte Personen. Weiterteilen geht nicht, und wer geteilt hat, kann das Teilen jederzeit beenden.",
     "back": "Geteilt",
     "onlyForYou": "nur für dich geteilt",
     "gone": "Dieser Tag ist nicht (mehr) mit dir geteilt.",
@@ -1477,7 +1475,7 @@
     "write": "Den Tag aufschreiben"
   },
   "share": {
-    "hint": "Nur dieser eine Tag, nur zum Lesen. Text, Fotos und Anhänge sehen alle, mit denen du ihn teilst, Werte und Notizen nur mit Haken. Zurücknehmen geht jederzeit.",
+    "hint": "Nur dieser eine Tag, nur zum Lesen. Text, Fotos und Anhänge sehen alle, mit denen du ihn teilst, Werte und Notizen nur mit Haken. Teilen beenden geht jederzeit.",
     "coverFromNotes": "Das Titelbild ist ein Foto aus deinen Notizen und wird mitgezeigt."
   },
   "ready": {

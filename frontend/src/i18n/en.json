@@ -265,14 +265,12 @@
     "title": "Shared",
     "intro": "Single days you show each other in the family. Everything else stays with each of you.",
     "withMeNew": "{{label}} ({{count}} new)",
-    "byMe": "Shared by me",
     "new": "new",
     "heartSent": "You sent a heart",
-    "noneByMe": "You have not shared a day yet. Open a day and tap “Share”.",
-    "noneWithMe": "Nobody has shared a day with you yet.",
+    "howToShare": "Open a day and tap “Share”.",
     "stop": "Stop sharing",
     "stopped": "“{{title}}” is no longer shared.",
-    "note": "Only ever a single day is shared, with particular people. It cannot be passed on, and whoever shared it can take it back at any time.",
+    "note": "Only ever a single day is shared, with particular people. It cannot be passed on, and whoever shared it can stop sharing at any time.",
     "back": "Shared",
     "onlyForYou": "shared only with you",
     "gone": "This day is not (or no longer) shared with you.",
@@ -1477,7 +1475,7 @@
     "write": "Write the day down"
   },
   "share": {
-    "hint": "Only this one day, to read only. Everyone you share it with sees the text, photos and attachments, values and notes only when ticked. You can take it back at any time.",
+    "hint": "Only this one day, to read only. Everyone you share it with sees the text, photos and attachments, values and notes only when ticked. You can stop sharing at any time.",
     "coverFromNotes": "The cover is a photo from your notes and is shown too."
   },
   "ready": {

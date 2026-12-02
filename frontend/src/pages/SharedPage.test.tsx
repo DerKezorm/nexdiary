@@ -171,7 +171,7 @@ describe('the page of shared days', () => {
     expect(box.textContent).toContain('neu')
     expect(box.querySelector('a[href="/geteilt/7/2026-10-04"]')).not.toBeNull()
     expect(box.querySelectorAll('script')).toHaveLength(0)
-    await click([...box.querySelectorAll('[role=tab]')].find((tab) => tab.textContent?.includes('Von mir geteilt')))
+    await click([...box.querySelectorAll('[role=tab]')].find((tab) => tab.textContent?.includes('Was du teilst')))
     expect(box.textContent).toContain('Markt und Regen')
     expect(box.querySelector('[aria-label="Oma Ruth hat ein Herz geschickt"]')).not.toBeNull()
     const stop = [...box.querySelectorAll('button')].find((button) => button.textContent === 'Teilen beenden')!
@@ -180,6 +180,6 @@ describe('the page of shared days', () => {
     expect(stop.parentElement!.className.split(' ')).not.toContain('hidden')
     await click(stop)
     expect(calls.some((call) => call.method === 'DELETE' && call.url === '/api/days/2026-10-02/shares')).toBe(true)
-    expect(box.textContent).toContain('Du hast noch keinen Tag geteilt.')
+    expect(box.textContent).toContain('Du teilst gerade nichts. Öffne einen Tag und tippe auf „Teilen“.')
   })
 })
