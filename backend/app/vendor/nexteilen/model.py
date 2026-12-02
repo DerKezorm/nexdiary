@@ -172,9 +172,17 @@ class Store(Protocol):
         """The server's address as the request reached it, without a slash at the end (``https://time.example.com``):
         guest addresses and the button of the mail start with it."""
 
+    def share_mail(self, account: AccountId) -> bool:
+        """Whether the account wants the mail "X shared Y with you" (decision 8, since 0.1.3): True until the person
+        switched it off. The app keeps this one choice of the person where it keeps the account's other notification
+        choices (My account › Notifications: nexlore ``Account.notify``, nextasks ``notify_routes``, nexfolk
+        ``preferences``), a missing choice is True. The module asks it before ``notify`` for every new share; a store
+        without this method counts as True."""
+
     def notify(self, account: AccountId) -> Any:
         """Where a mail to this account goes: ``nexpost.app_letters.recipient(<the app's post store>, <account>)``,
-        a ``nexpost`` ``Recipient`` or None (no address, or the app sends no mail about shares)."""
+        a ``nexpost`` ``Recipient`` or None (no address, no mail server). Since 0.1.3 the person's choice is
+        ``share_mail``'s, not this method's: an app that asked its notification choices here asks them there."""
 
     def send(self, letter: Any) -> None:
         """Put the mail into the outbox: ``nexpost.outbox.queue(<the app's post store>, letter)``."""

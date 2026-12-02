@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next'
  * close it, focus starts inside and comes back afterwards. `above`: over everything, also over the big view of a photo
  * (drawn into the body, outside the page behind, which stands still while that view is open). `full`: the whole screen
  * on a phone (a letter written in the editor), as usual from the size of a tablet on. While the big view of a photo
- * stands over the dialog, Escape is that view's. */
+ * stands over the dialog, Escape is that view's. Escape in a search field with words (ui `SearchField`) empties the
+ * field and leaves the dialog open; the next Escape closes it. */
 export function Dialog({ title, onClose, children, wide = false, above = false, full = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; above?: boolean; full?: boolean }) {
   const { t } = useTranslation()
   const panel = useRef<HTMLDivElement>(null)
@@ -18,6 +19,9 @@ export function Dialog({ title, onClose, children, wide = false, above = false, 
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (!above && document.querySelector('[data-lightbox]')) return
+        // The kit's search field with words empties itself first (ui 1.5.0); the next Escape closes the dialog.
+        const target = e.target
+        if (target instanceof HTMLInputElement && target.value && target.closest('[data-part="search-field"]')) return
         e.stopPropagation()
         onClose()
       }

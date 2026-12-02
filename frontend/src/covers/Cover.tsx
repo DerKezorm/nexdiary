@@ -3,7 +3,7 @@
  * Every day has a cover: its own photo, or one of the illustrations (`drawings.tsx`): the
  * picture itself, and the picker with the day's photos, what fits the day, a search and filters over all of them.
  */
-import { Check, Crop, ImageIcon, ImagePlus, Images, Loader2, Search, Trash2 } from 'lucide-react'
+import { Check, Crop, ImageIcon, ImagePlus, Images, Loader2, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,6 +12,7 @@ import { Dialog } from '../components/Dialog'
 import { errorText } from '../lib/errors'
 import { coverCropOf, coverStyle, isCoverMiddle, type CoverCrop } from '../lib/textPhoto'
 import { PHOTO_ACCEPT } from '../lib/upload'
+import { SearchField } from '../vendor/nexui'
 import { Illustration, useIlluName } from './drawings'
 import { ALL_ILLUS, GROUPS, ILLU, isIllustration, MOTIFS, PHOTO, photoOf, SEASONS, seasonOf, suggestIllus, TIMES, type Season, type Time } from './suggest'
 
@@ -259,18 +260,16 @@ export function CoverPicker({
         ))}
       </div>
       <div className="sticky -top-6 z-10 -mx-6 space-y-2 border-y border-line bg-sheet px-6 py-3">
-        <label className="flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5">
-          <Search size={15} className="text-muted" aria-hidden />
-          <input
-            value={query}
-            maxLength={60}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('covers.search')}
-            aria-label={t('covers.searchLabel')}
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
-          />
-          <span className="text-xs whitespace-nowrap text-muted">{t('covers.count', { count: list.length })}</span>
-        </label>
+        {/* The kit's search field (ui 1.5.0): X and Escape empty it; Escape on an empty one closes the picker. */}
+        <SearchField
+          value={query}
+          onValue={setQuery}
+          label={t('covers.searchLabel')}
+          placeholder={t('covers.search')}
+          maxLength={60}
+          testId="cover-search"
+          end={<span className="shrink-0 text-xs whitespace-nowrap text-muted">{t('covers.count', { count: list.length })}</span>}
+        />
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={chip(!group)} onClick={() => setGroup(null)} aria-pressed={!group}>
             {t('covers.allMotifs')}

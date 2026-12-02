@@ -885,6 +885,9 @@ PROFILE: dict[str, tuple[Any, ...]] = {
     "family": (False, True),
     #: The quiet hint on "Today" that others take part in the family question; put away for good with false.
     "family_hint": (True, False),
+    #: The mail "X shared a day with you" (module teilen 0.1.3, decision 8): on until the person switches it off under
+    #: My account › Notifications; read by ``TeilenStore.share_mail``.
+    "share_mail": (True, False),
 }
 
 

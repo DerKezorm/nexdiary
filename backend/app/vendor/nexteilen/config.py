@@ -100,8 +100,10 @@ class AppConfig:
     """``app_name`` as the app calls itself (in the mail: "… in nextime"). ``kinds`` its kinds of things.
     ``guest_path(kind, token)`` the path of a guest's page (nextime ``/abo/<token>``), ``guest_feed(kind, token)`` a
     second address for programs (nextime the subscription ``/abo/<token>.ics``), None for none. ``mail``: whether a
-    person gets a mail when something is shared with it (decision 4, default on). ``account_id`` turns the id of a
-    route back into the app's (default ``int``). ``error_codes`` maps the module's codes to older ones of the app."""
+    person gets a mail when something is shared with it (decision 4, default on; decision 8: every app keeps it on, the
+    person switches it off for itself, ``Store.share_mail``; off only for a test or a server that sends no mail).
+    ``account_id`` turns the id of a route back into the app's (default ``int``). ``error_codes`` maps the module's
+    codes to older ones of the app."""
 
     app_name: str
     kinds: tuple[Kind, ...]

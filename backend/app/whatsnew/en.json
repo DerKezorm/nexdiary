@@ -10,11 +10,12 @@
       {
         "title": "A mail, without the content",
         "where": "Mail to the person",
-        "body": "When you newly share a day with somebody, they get a mail if their account has a confirmed address. The mail names only the date and leads to the shared day, never the title, text, values or notes: your diary stays encrypted with your key. When only values or notes change, no mail goes out."
+        "body": "When you newly share a day with somebody, they get a mail if their account has a confirmed address. The mail names only the date and leads to the shared day, never the title, text, values or notes: your diary stays encrypted with your key. When only values or notes change, no mail goes out. The mail is on from the start; whoever does not want it unticks “When somebody shares something with you” under My account › Notifications."
       }
     ],
     "smallTitle": "Also",
     "small": [
+      "The search of the journal and the search for a cover have an X that empties them. Escape empties them too; for a cover, the next Escape closes the window.",
       "Nothing to do for the update. What you shared already stays shared, with values and notes as before."
     ]
   },

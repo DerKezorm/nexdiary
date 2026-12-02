@@ -3,16 +3,20 @@
  * "Auf welchem Weg" (`NotifyWays`) with the ways nexdiary has: the mail address (notices of the account go there),
  * this browser (Web Push on and off, a test), the browsers with notifications (each one signed up on its own, renamed,
  * removed; the push devices of before, which come here). Then nexdiary's own "Wann erinnern" (`PushCards.tsx`).
- * nexdiary has no iPhone app: no row "iPhone and iPad".
+ * nexdiary has no iPhone app: no row "iPhone and iPad". Last the mail when somebody shares a day with the person (the
+ * module teilen's `ShareMailRow`, 0.1.3: on until switched off, kept in `profile.share_mail`).
  */
+import { Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
-import { ApiError, pushApi, type Me, type PushDevice } from '../../api/client'
+import { ApiError, authApi, pushApi, type Me, type PushDevice } from '../../api/client'
 import { dayOfMoment } from '../../lib/dates'
 import { currentSubscription, installed, readiness, subscribe, unsubscribe, type PushReadiness } from '../../lib/push'
-import { Button, Buttons, Field, NotifyWays, useNexuiTexts, type NotifyBrowser } from '../../vendor/nexui'
+import { useAuth } from '../../state/auth'
+import { ShareMailRow, useShareTexts } from '../../vendor/nexteilen'
+import { Button, Buttons, Card, Field, NotifyWays, useNexuiTexts, type NotifyBrowser } from '../../vendor/nexui'
 import { Outcome, useAction } from './kitParts'
 import { WhenCard } from './PushCards'
 
@@ -21,7 +25,31 @@ export function NotificationsArea({ me }: { me: Me }) {
     <>
       <WaysCard me={me} />
       <WhenCard me={me} />
+      <ShareMailCard me={me} />
     </>
+  )
+}
+
+/** The mail when somebody shares a day with the person (teilen 0.1.3, decision 8): on until switched off. It names
+ * the date and who shared it, never anything of the page (D3). */
+function ShareMailCard({ me }: { me: Me }) {
+  const { t } = useTranslation()
+  const { terms } = useShareTexts()
+  const { setMe } = useAuth()
+  const action = useAction()
+  const on = me.profile.share_mail !== false
+  const change = (next: boolean) => {
+    void action.run(async () => {
+      const profile = await authApi.preferences({ share_mail: next })
+      setMe({ ...me, profile })
+    })
+  }
+  const hint = me.mail === false ? t('me.shareMail.noServer') : !me.email || !me.email_confirmed ? t('me.shareMail.noAddress') : undefined
+  return (
+    <Card id="sharing" icon={Share2} title={terms.sharing}>
+      <ShareMailRow checked={on} disabled={action.busy} hint={hint} onChange={change} />
+      <Outcome problem={action.problem} values={action.values} />
+    </Card>
   )
 }
 

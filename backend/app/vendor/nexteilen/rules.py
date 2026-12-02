@@ -226,9 +226,17 @@ def share(store: Store, viewer: Viewer, kind: str, thing_id: ThingId, account: A
     if before == level and wanted == current_options:
         return False
     store.set_share(kind, thing.id, person.id, level, Change(by=viewer.id, before=before, options=wanted))
-    if before is None and config.mail:
+    if before is None and config.mail and wants_mail(store, person.id):
         _mail(store, config, found_kind, thing, level, viewer, person)
     return True
+
+
+def wants_mail(store: Store, account: AccountId) -> bool:
+    """Whether the account gets the mail "X shared Y with you" (decision 8, since 0.1.3): yes until the person switches
+    it off. The app keeps the choice where it keeps the account's other notification choices and says it in
+    ``Store.share_mail``; a store without that method (0.1.2) counts as yes."""
+    ask = getattr(store, "share_mail", None)
+    return True if ask is None else bool(ask(account))
 
 
 def _mail(store: Store, config: AppConfig, kind: Kind, thing: Thing, level: str, viewer: Viewer,

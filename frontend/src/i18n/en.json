@@ -264,8 +264,7 @@
   "shared": {
     "title": "Shared",
     "intro": "Single days you show each other in the family. Everything else stays with each of you.",
-    "withMe": "Shared with me",
-    "withMeNew": "Shared with me ({{count}} new)",
+    "withMeNew": "{{label}} ({{count}} new)",
     "byMe": "Shared by me",
     "new": "new",
     "heartSent": "You sent a heart",
@@ -689,6 +688,10 @@
     }
   },
   "me": {
+    "shareMail": {
+      "noServer": "This server has no mail server yet; until then no mail goes out.",
+      "noAddress": "Your account has no confirmed mail address yet (Profile); until then no mail goes out."
+    },
     "profile": {
       "text": "How the others in the family see you when you share a day with them.",
       "saved": "Picture saved.",

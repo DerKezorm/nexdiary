@@ -1,6 +1,8 @@
 /** nexteilen in the browser (bauplaene/teilen). Changed only in bauplaene, copied unchanged into each app. */
 export { ADDRESS_DELAY, ShareDialog } from './ShareDialog'
 export type { ShareDialogProps } from './ShareDialog'
+export { ShareMailRow } from './ShareMailRow'
+export type { ShareMailRowProps } from './ShareMailRow'
 export {
   LEVELS,
   SHARE_TEXTS,

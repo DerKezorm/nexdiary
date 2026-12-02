@@ -264,8 +264,7 @@
   "shared": {
     "title": "Geteilt",
     "intro": "Einzelne Tage, die ihr euch in der Familie zeigt. Alles andere bleibt bei jedem selbst.",
-    "withMe": "Mit mir geteilt",
-    "withMeNew": "Mit mir geteilt ({{count}} neu)",
+    "withMeNew": "{{label}} ({{count}} neu)",
     "byMe": "Von mir geteilt",
     "new": "neu",
     "heartSent": "Du hast ein Herz geschickt",
@@ -689,6 +688,10 @@
     }
   },
   "me": {
+    "shareMail": {
+      "noServer": "Auf diesem Server ist noch kein Mailserver eingetragen; bis dahin geht keine Mail hinaus.",
+      "noAddress": "Dein Konto hat noch keine bestätigte Mailadresse (Profil); bis dahin geht keine Mail hinaus."
+    },
     "profile": {
       "text": "So sehen dich die anderen in der Familie, wenn du einen Tag mit ihnen teilst.",
       "saved": "Bild gespeichert.",

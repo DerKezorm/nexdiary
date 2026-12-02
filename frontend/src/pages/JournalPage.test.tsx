@@ -217,6 +217,34 @@ describe('the journal', () => {
     expect(box.querySelector('a[href="/tag/2026-10-06/schreiben"]')?.textContent).toContain('Nur Notizen, noch keine Seite')
   })
 
+  it("empties the search with the kit's X and with Escape, the journal back and the focus in the field (ui 1.5.0)", async () => {
+    await show('/tagebuch')
+    const input = box.querySelector<HTMLInputElement>('[data-testid="journal-search"]')!
+    const type = async (text: string) => {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      await until(() => box.querySelector('[data-testid="journal-hits"]') !== null, 'the hits')
+    }
+    const titles = () => [...box.querySelectorAll('h2, h3')].map((heading) => heading.textContent)
+    const journal = titles()
+    await type('kastanien')
+    expect(box.textContent).toContain('2 Treffer')
+    input.focus()
+    await click(box.querySelector('[data-part="search-clear"]'))
+    expect(input.value).toBe('')
+    expect(document.activeElement).toBe(input)
+    expect(box.querySelector('[data-testid="journal-hits"]')).toBeNull()
+    expect(titles()).toEqual(journal)
+    await type('kastanien')
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+    expect(input.value).toBe('')
+    expect(titles()).toEqual(journal)
+  })
+
   it('puts the hits of a search in the order of their days, a page once', () => {
     const entries = searchEntries({ results: [{ date: '2026-10-04', kind: 'title', snippet: 'Sonntag' }, { date: '2026-10-04', kind: 'note', snippet: 'notiz' }, { date: '2026-10-01', kind: 'note', snippet: 'nur notiz' }], more: false, days: { '2026-10-04': FIRST[1] } })
     expect(entries.map((entry) => [entry.date, entry.excerpt, entry.onlyNotes ?? false])).toEqual([

@@ -6,7 +6,7 @@
  * The server sends the days a page at a time and opens only those; the next page comes when the end of the list
  * comes into view, or with the button below it.
  */
-import { LayoutGrid, List, Lock, Search, Sparkles, Users } from 'lucide-react'
+import { LayoutGrid, List, Lock, Sparkles, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -21,6 +21,7 @@ import { CoverImage } from '../covers/Cover'
 import { longDate } from '../lib/dates'
 import { errorText } from '../lib/errors'
 import { useAuth } from '../state/auth'
+import { SearchField } from '../vendor/nexui'
 
 /** How long typing rests before the search goes out: a search opens every page, so not one per letter. */
 const SEARCH_PAUSE_MS = 350
@@ -243,19 +244,16 @@ export function JournalPage() {
       ) : (
         <>
           <div className="sticky top-0 z-20 -mx-4 mb-6 space-y-3 bg-paper/90 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
-            <label className="card flex items-center gap-3 px-4 py-2.5">
-              <Search size={18} className="text-muted" aria-hidden />
-              <input
-                value={q}
-                maxLength={100}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={t('journal.search')}
-                aria-label={t('journal.search')}
-                type="search"
-                className="flex-1 bg-transparent text-ink placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query && found && !searching && <span className="text-sm whitespace-nowrap text-muted">{found.more ? t('journal.hitsMore', { count: list.length }) : t('journal.hits', { count: list.length })}</span>}
-            </label>
+            {/* The kit's search field (ui 1.5.0): its X and Escape empty it and the journal is back; the count of
+                hits stands at its end. */}
+            <SearchField
+              value={q}
+              onValue={setQ}
+              label={t('journal.search')}
+              maxLength={100}
+              testId="journal-search"
+              end={query && found && !searching ? <span className="shrink-0 text-sm whitespace-nowrap text-muted" data-testid="journal-hits">{found.more ? t('journal.hitsMore', { count: list.length }) : t('journal.hits', { count: list.length })}</span> : null}
+            />
             {overview && overview.tags.length > 0 && (
               <div className="scroll-x flex gap-2 overflow-x-auto" role="group" aria-label={t('journal.tagFilter')}>
                 <Chip active={!tag} onClick={() => setTag(null)}>

@@ -140,6 +140,8 @@ export type Profile = {
   ai: boolean
   /** A push and a mail when the account signs in from a new device. */
   notify_login?: boolean
+  /** The mail "X shared a day with you" (teilen 0.1.3); on until switched off under My account › Notifications. */
+  share_mail?: boolean
   /** Pages a week the person wants to write, 1 to 7 (7: every day). */
   goal?: number
   /** When and how to be reminded (changed with `pushApi.reminder`). */

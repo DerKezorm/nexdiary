@@ -57,6 +57,27 @@
   "done": "Done",
   "cancel": "Cancel",
   "loading": "Loading …",
+  "terms": {
+    "sharing": "Sharing",
+    "sharingText": "What you share with whom, and what others share with you.",
+    "share": "Share",
+    "shareMenu": "Share …",
+    "sharedByMe": "What you share",
+    "sharedByMeNone": "You are not sharing anything right now.",
+    "sharedWithMe": "Shared with me",
+    "sharedWithMeNone": "Nobody is sharing anything with you right now.",
+    "guestLinks": "Links for guests",
+    "guestLinksText": "Links with which somebody without an account can read what you share.",
+    "guestLinksNone": "You have no links for guests.",
+    "guestLinksAllowed": "Links for guests",
+    "guestLinksAllowedHint": "Accounts may make links with which people without an account can read what is shared.",
+    "leave": "Leave",
+    "leaveMenu": "Leave …"
+  },
+  "mail": {
+    "label": "When somebody shares something with you",
+    "hint": "A mail with the name, your access and a button to it."
+  },
   "error": {
     "share_not_found": "This is no longer there, or you do not see it.",
     "share_not_allowed": "Only who owns or manages it can share it.",

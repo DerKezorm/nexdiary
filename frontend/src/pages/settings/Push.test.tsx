@@ -354,3 +354,33 @@ describe("the operator's card", () => {
     expect(box.textContent).toContain('Bereit · 0 Geräte in der Familie angemeldet')
   })
 })
+
+describe('the mail of a share (teilen 0.1.3)', () => {
+  const ready: Me = { ...me, mail: true, email_confirmed: true }
+  const mailBox = () => box.querySelector<HTMLInputElement>('[data-testid="share-mail"]')!
+
+  it('is on until switched off, in a card "Teilen", and saves the choice with the profile', async () => {
+    browserPush()
+    await show(<NotificationsArea me={ready} />)
+    const card = mailBox().closest('#sharing')!
+    expect(card.textContent).toContain('Teilen')
+    expect(card.textContent).toContain('Wenn jemand etwas mit dir teilt')
+    expect(card.textContent).toContain('Eine Mail mit dem Namen, deinem Recht und einem Knopf dorthin.')
+    expect(mailBox().checked).toBe(true)
+    await click(mailBox())
+    expect(calls.filter((call) => call.url === '/api/me/preferences')).toEqual([{ method: 'PUT', url: '/api/me/preferences', body: { share_mail: false } }])
+    expect(setMe).toHaveBeenLastCalledWith(expect.objectContaining({ profile: expect.objectContaining({ share_mail: false }) }))
+  })
+
+  it('shows a choice switched off, and says when no mail can go out', async () => {
+    browserPush()
+    await show(<NotificationsArea me={{ ...ready, profile: { ...ready.profile, share_mail: false } }} />)
+    expect(mailBox().checked).toBe(false)
+    act(() => root.unmount())
+    await show(<NotificationsArea me={{ ...ready, mail: false }} />)
+    expect(mailBox().closest('#sharing')!.textContent).toContain('Auf diesem Server ist noch kein Mailserver eingetragen')
+    act(() => root.unmount())
+    await show(<NotificationsArea me={{ ...ready, email_confirmed: false }} />)
+    expect(mailBox().closest('#sharing')!.textContent).toContain('Dein Konto hat noch keine bestätigte Mailadresse')
+  })
+})

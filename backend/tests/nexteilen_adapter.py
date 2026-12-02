@@ -118,6 +118,12 @@ class Adapter(StandardAdapter):
     def allow_guest_links(self, allowed: bool) -> None:
         return None
 
+    def switch_share_mail(self, role: str, on: bool) -> None:
+        # The person's own switch on My account › Notifications, through nexdiary's route of the profile choices.
+        answer = self.client(role).put("/api/me/preferences", json={"share_mail": on})
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["share_mail"] is on
+
     def block(self, role: str) -> None:
         from app.db import SessionLocal
         from app.models import Account, utcnow

@@ -21,6 +21,7 @@ import { errorText } from '../lib/errors'
 import { nameOf } from '../lib/people'
 import { useAuth } from '../state/auth'
 import { useShared } from '../state/shared'
+import { useShareTexts } from '../vendor/nexteilen'
 import { TabRow } from './settings/ui'
 
 type Tab = 'mit-mir' | 'von-mir'
@@ -35,6 +36,8 @@ export function SharedPage() {
   const [byMe, setByMe] = useState<SharedByMe[] | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const { refresh } = useShared()
+  // The list's name is the module's word (teilen 0.1.3, decision 10): "Mit mir geteilt" in every nex app.
+  const { terms } = useShareTexts()
 
   const load = useCallback(() => {
     sharingApi.withMe().then(setWithMe, (error) => setProblem(error instanceof ApiError ? error.code : 'internal_error'))
@@ -64,7 +67,7 @@ export function SharedPage() {
       <TabRow
         label={t('shared.title')}
         tabs={[
-          { value: 'mit-mir', label: unseen ? t('shared.withMeNew', { count: unseen }) : t('shared.withMe'), icon: Heart },
+          { value: 'mit-mir', label: unseen ? t('shared.withMeNew', { label: terms.sharedWithMe, count: unseen }) : terms.sharedWithMe, icon: Heart },
           { value: 'von-mir', label: t('shared.byMe'), icon: Share2 },
         ]}
         active={tab}

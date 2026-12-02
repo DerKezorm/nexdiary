@@ -14,7 +14,9 @@ thing, ``shares`` holds who sees it and with what, the accounts are the people.
   anything of the page.
 - **No guest link** (decision 7: never for a diary). The store still answers the module's questions about one.
 - **Mail** "X shared the diary page of 5 October 2026 with you" over ``post`` when a day is newly shared with somebody
-  who has a confirmed address; nothing on a changed switch, a share taken back or a person leaving.
+  who has a confirmed address; nothing on a changed switch, a share taken back or a person leaving. On until the
+  person switches it off (teilen 0.1.3, decision 8): ``profile["share_mail"]``, beside the reminder and the mail at a
+  new sign-in, read by ``share_mail``.
 
 Writing a share is one statement that checks what the old route checked in the same breath (the person is another
 active account, the page stands): a block, a deletion or a page deleted in between cannot slip through.
@@ -229,6 +231,14 @@ class TeilenStore:
         return self.base
 
     # --- Mail ---------------------------------------------------------------------------------------------------
+
+    def share_mail(self, account: Any) -> bool:
+        """The person's choice of the mail "X shared a day with you" (teilen 0.1.3, decision 8), kept with the other
+        notification choices in ``Account.profile["share_mail"]`` (My account › Notifications): on unless switched
+        off, only a stored ``false`` counts as off."""
+        row = self.db.get(Account, int(account)) if str(account).isdigit() else None
+        profile = row.profile if row is not None else None
+        return not (isinstance(profile, dict) and profile.get("share_mail") is False)
 
     def notify(self, account: Any) -> Any:
         # Its confirmed address in its language (else the first operator's), as every letter of nexdiary.

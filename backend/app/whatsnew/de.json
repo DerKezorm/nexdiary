@@ -10,11 +10,12 @@
       {
         "title": "Bescheid per Mail, ohne Inhalt",
         "where": "Mail an die Person",
-        "body": "Teilst du einen Tag neu mit jemandem, bekommt die Person eine Mail, wenn ihr Konto eine bestätigte Adresse hat. Die Mail nennt nur das Datum und führt zum geteilten Tag, nie Titel, Text, Werte oder Notizen: Dein Tagebuch bleibt mit deinem Schlüssel verschlüsselt. Ändern sich nur Werte oder Notizen, kommt keine Mail."
+        "body": "Teilst du einen Tag neu mit jemandem, bekommt die Person eine Mail, wenn ihr Konto eine bestätigte Adresse hat. Die Mail nennt nur das Datum und führt zum geteilten Tag, nie Titel, Text, Werte oder Notizen: Dein Tagebuch bleibt mit deinem Schlüssel verschlüsselt. Ändern sich nur Werte oder Notizen, kommt keine Mail. Die Mail ist ab Werk an; wer sie nicht möchte, nimmt unter Mein Konto › Benachrichtigungen den Haken bei „Wenn jemand etwas mit dir teilt“ heraus."
       }
     ],
     "smallTitle": "Außerdem",
     "small": [
+      "Die Suche im Tagebuch und die Suche beim Titelbild haben ein X, das sie leert. Escape leert sie ebenso; beim Titelbild schließt erst das nächste Escape das Fenster.",
       "Nichts zu tun für das Update. Was du schon geteilt hast, bleibt geteilt, mit Werten und Notizen wie vorher."
     ]
   },
