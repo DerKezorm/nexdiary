@@ -62,9 +62,17 @@ def drop_accounts(connection: sqlite3.Connection) -> None:
             connection.execute(f'ALTER TABLE "{table}" DROP COLUMN {column}')
 
 
+def drop_geraete(connection: sqlite3.Connection) -> None:
+    """Takes away what the device module geraete added on top of version 18 without a new number (``db.ADDITIONS``):
+    paired devices, their pairings and one-time codes, the moments of disconnected devices."""
+    for table in ("app_gone_siblings", "app_codes", "app_pairings", "app_devices"):
+        connection.execute(f"DROP TABLE IF EXISTS {table}")
+
+
 def drop_v18(connection: sqlite3.Connection) -> None:
-    """Takes away what version 18 added (the attachments of a day, with the triggers of a locked day), and what the
-    account module added on top of it."""
+    """Takes away what version 18 and everything after it added (the attachments of a day, with the triggers of a
+    locked day), and what the account and device modules added on top of it."""
+    drop_geraete(connection)
     drop_accounts(connection)
     connection.execute("DROP TABLE attachments")
 

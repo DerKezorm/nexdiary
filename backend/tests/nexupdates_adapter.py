@@ -8,11 +8,14 @@ every test); accounts are made when a test asks for a client, so the setup route
 
 nexdiary has no bell (U19): nothing looks in the background, and nobody is ever told in a bell (``has_bell = False``,
 updates 0.1.2: the contract then holds that the background asks nothing and that an operator's visit of "Über"
-asks once). Nor does it pair devices (``has_devices = False``, updates 0.1.3, U24: no module geraete yet).
+asks once). Since the module geraete it pairs devices: an operator's device that wants "Neue Version" makes the
+background look at most once a day and hear each version once (``has_devices``, updates 0.1.3, U24); the relay is
+a recorder (``geraete.Hooks.send``).
 """
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from updates_contract import StandardAdapter
@@ -25,15 +28,23 @@ class Adapter(StandardAdapter):
     prefix = "/api/about"
     also: tuple[str, ...] = ()
     has_bell = False
-    has_devices = False
+    has_devices = True
 
     def start(self) -> None:
+        from app.services.geraete import Hooks
+
         self._clients: list[Any] = []
+        self.relayed: list[dict[str, Any]] = []
+        self.phone: tuple[Any, str] | None = None
+        Hooks.send = lambda _url, body: self.relayed.append(body) or 200
         self.restart()
 
     def stop(self) -> None:
+        from app.services.geraete import Hooks
+
         for client in self._clients:
             client.close()
+        Hooks.send = None
 
     def restart(self) -> None:
         """nexdiary's configuration of the module, as at its start (``services/updates.configure_updates``)."""
@@ -83,3 +94,42 @@ class Adapter(StandardAdapter):
                 "password": "a long enough password", "language": "de", "update_check": on,
             })
         assert answer.status_code == 200, answer.text
+
+    def want_on_device(self, on: bool) -> None:
+        """The operator's iPhone, paired once and signed up for ``update``; the kind switched on or off."""
+        from app.db import SessionLocal
+        from app.models import OPERATOR, Account
+        from app.services import geraete
+        from app.vendor import nexgeraete
+        from app.vendor.nexgeraete import seal
+        from tests.conftest import make_account
+
+        with SessionLocal() as db:
+            row = db.query(Account).filter_by(name=OPERATOR_NAME).one_or_none()
+            operator_id = row.id if row is not None else make_account(OPERATOR_NAME, OPERATOR).id
+        with SessionLocal() as db:
+            store = geraete.GeraeteStore(db)
+            if self.phone is None:
+                holder = store.holder(operator_id)
+                assert holder is not None
+                device, _key = nexgeraete.devices.add(store, geraete.CONFIG, holder, name="Anna's iPhone", kind="ios",
+                                                      via=nexgeraete.VIA_QR, now=geraete.clock())
+                private, public = seal.key_pair()
+                store.set_push(device.id, nexgeraete.PushState("anna-phone", public, ("update",)))
+                self.phone = (device.id, private)
+            store.set_kinds(self.phone[0], {"update": on})
+            store.commit()
+
+    def devices_told(self) -> list[str]:
+        """The versions the relay carried to the operator's iPhone, unsealed with its key."""
+        from app.services.geraete import CONFIG
+        from app.vendor.nexgeraete import seal
+
+        if self.phone is None:
+            return []
+        told = []
+        for body in self.relayed:
+            message = json.loads(seal.unseal(body["enc"], self.phone[1], CONFIG.push_info))
+            if message.get("type") == "update":
+                told.append("v" + str(message["version"]))
+        return told

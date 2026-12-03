@@ -1006,6 +1006,82 @@ class Attachment(Base):
     queued_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
 
+# --- Paired devices (module geraete, an addition on top of schema 18) ----------------------------------------------
+
+
+class AppDevice(Base):
+    """A paired iPhone, iPad or Mac (module geraete, ``services/geraete.py``): its key (``ndd_…``) opens
+    ``/api/app/1`` and nothing else. Only the SHA-256 of the whole key is kept, never the key."""
+
+    __tablename__ = "app_devices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    last_seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: ``ios``, ``ipados``, ``mac``.
+    kind: Mapped[str] = mapped_column(String(16), default="ios")
+    #: What ``X-Nex-App`` names: "iPhone 16 Pro", "iOS 26.1", the app's version.
+    model: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    system: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    app_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    #: How it came in: ``qr``, ``code``, ``browser``, ``icloud``.
+    via: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: Where its notifications go (``PUT /api/app/1/push``): the relay's ticket and the device's public X25519 key,
+    #: base64; empty: none.
+    push_ticket: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    push_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: The kinds of notification the device understands (JSON list); ``NULL``: it named none.
+    push_understands: Mapped[Any] = mapped_column(JSON, nullable=True)
+    #: The kinds switched on or off on this device (JSON object); ``NULL``: as they come.
+    push_kinds: Mapped[Any] = mapped_column(JSON, nullable=True)
+
+
+class AppPairing(Base):
+    """A pairing started in the browser (QR code and the code to type): ten minutes, one device. Secret and code are
+    kept as SHA-256 only."""
+
+    __tablename__ = "app_pairings"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    secret_hash: Mapped[str] = mapped_column(String(64))
+    code_hash: Mapped[str] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: The device that used it; empty while it waits.
+    device_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class AppCode(Base):
+    """The one-time code the sign-in in the browser (``/app-connect?state=…``) hands to the app: five minutes, once,
+    only its SHA-256 kept."""
+
+    __tablename__ = "app_codes"
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    state: Mapped[str] = mapped_column(String(200), default="")
+    challenge: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+
+
+class AppGoneSibling(Base):
+    """When a disconnected device that came in over iCloud was made: the limit of new devices per hour counts it on
+    after it was disconnected (module geraete, G33). Rows older than an hour go at the next disconnect."""
+
+    __tablename__ = "app_gone_siblings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
 #: A locked day takes no attachment and gives none away, whatever code asks; the cascade of a deleted account (its row
 #: is gone by then) still takes them.
 for _statement in (
@@ -1044,6 +1120,10 @@ __all__ = [
     "AiEvent",
     "AiOwnAccess",
     "ApiToken",
+    "AppCode",
+    "AppDevice",
+    "AppGoneSibling",
+    "AppPairing",
     "Attachment",
     "AuthSession",
     "Base",

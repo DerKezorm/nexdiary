@@ -161,6 +161,12 @@ CLIENT_HEADER = b"x-nexdiary-client"
 CLIENT_PATTERN = re.compile(rb"^[A-Za-z0-9_-]{8,64}$")
 #: The API for programs: a token in ``Authorization``, no tab, an ``Origin`` refused (``routers/v1.py``).
 API_PREFIX = "/api/v1/"
+#: The routes of the iPhone and iPad app (module geraete): a device key in ``Authorization``, never a cookie, so no
+#: page elsewhere can make a browser send one; the two pickups of a pairing carry their own secret.
+APP_PREFIX = "/api/app/1/"
+#: The browser routes of the device module (``routers/geraete.py``).
+DEVICE_BROWSER_PREFIXES = ("/api/app-pairing", "/api/app-devices", "/api/app-connect")
+DEVICE_BROWSER_OPERATOR = re.compile(r"^/api/server/accounts/[^/]+/devices(/[^/]+)?$")
 #: The routes of programs, without a tab of nexdiary's pages: AI tools (``routers/mcp.py``: ``/api/mcp`` with a key,
 #: the program's side of OAuth) and the other nex apps (``routers/verbinden.py``: token, revoke, retire). The consents
 #: (``/api/oauth/authorize``, ``/api/connect/consent``) and the starts are a page's and need the tab.
@@ -219,7 +225,12 @@ class GuardMiddleware:
             return
         headers = dict(scope.get("headers") or [])
         # The API for programs needs a token in ``Authorization`` instead, and refuses a request with an ``Origin``.
-        exempt = scope["path"].startswith(API_PREFIX) or scope["path"] in PROGRAM_PATHS
+        exempt = (scope["path"].startswith((API_PREFIX, APP_PREFIX)) or scope["path"] in PROGRAM_PATHS
+                  # A device's key at the browser routes of the device module: the module itself answers
+                  # ``403 browser_only`` (a key carries no tab, and a cookie never rides along with it there).
+                  or ((scope["path"].startswith(DEVICE_BROWSER_PREFIXES)
+                       or DEVICE_BROWSER_OPERATOR.match(scope["path"]) is not None)
+                      and headers.get(b"authorization", b"")[:7].lower() == b"bearer "))
         if scope.get("method") in CHANGING and not exempt and not CLIENT_PATTERN.match(headers.get(CLIENT_HEADER, b"")):
             for message in _refuse(400, "client_required", "Changes need the header X-Nexdiary-Client."):
                 await send(message)

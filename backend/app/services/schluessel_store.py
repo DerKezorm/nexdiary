@@ -47,14 +47,15 @@ CONFIG = AppConfig(
         KeyKind(id="mcp", prefix=MCP_PREFIX, rights=("read", "write"), options=(ENTRIES,), default_days=None,
                 switch="mcp", programs_count=True),
     ),
-    switches=("api", "mcp"),
+    switches=("api", "mcp", "app", "pairing"),
     programs=True,
     mcp_path="/api/mcp",
     error_status={"api_off": 401},
 )
 
-#: The operator's switches under nexdiary's names.
-SWITCHES = {"api": "api_tokens_allowed", "mcp": "mcp_enabled"}
+#: The operator's switches under nexdiary's names; ``app`` ("iPhone-App erlauben") and ``pairing`` ("Neue Geräte
+#: verbinden") are the ones the module geraete reads (``services/geraete.SETTINGS``), both on from the start.
+SWITCHES = {"api": "api_tokens_allowed", "mcp": "mcp_enabled", "app": "app_enabled", "pairing": "app_pairing_allowed"}
 
 
 def _aware(moment: datetime | None) -> datetime | None:

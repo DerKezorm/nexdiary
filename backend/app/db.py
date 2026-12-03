@@ -14,10 +14,10 @@ Whoever changes a table in ``models.py`` raises ``SCHEMA_VERSION``, writes the s
 One exception, ``ADDITIONS`` (as nexpaper has them): new tables and new columns with a default that the released
 version before opens without knowing them. They are made at every start when missing (a backup first, the first time)
 and do not raise the version, so that version can still start on this database (it refuses one of a higher version):
-the way back for one version (the shared account module, back to 0.12.0). The record of the current version holds
-them; ``tests/schema/released/`` keeps what the released version made. Like a step, each is written out as its tables
-stood, not taken from the models; from ``ADDITIONS_ON`` on they run before every later step too, so that a step finds
-their tables.
+the way back for one version (the shared account module, back to 0.12.0; the device module geraete, back to 0.15.0).
+The record of the current version holds them; ``tests/schema/released/`` keeps what the released version made. Like a
+step, each is written out as its tables stood, not taken from the models; from ``ADDITIONS_ON`` on they run before
+every later step too, so that a step finds their tables.
 """
 
 from __future__ import annotations
@@ -685,7 +685,57 @@ def _additions_mcp(connection: Connection) -> None:
         connection.exec_driver_sql(statement)
 
 
-ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts, _additions_mcp]
+#: The shared module geraete (``models.AppDevice`` and the others): paired iPhones, iPads and Macs, the pairings started
+#: in the browser, the one-time codes of the sign-in in the browser and the moments of disconnected devices that came
+#: in over iCloud. Written out as they stood then, not taken from the models.
+_GERAETE_TABLES: tuple[str, ...] = (
+    (
+        "CREATE TABLE IF NOT EXISTS app_devices ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, "
+        "name VARCHAR(80) NOT NULL, key_hash VARCHAR(64) NOT NULL, created_at DATETIME NOT NULL, "
+        "last_seen_at DATETIME, kind VARCHAR(16) NOT NULL, model VARCHAR(64), system VARCHAR(64), "
+        "app_version VARCHAR(32), via VARCHAR(16), push_ticket VARCHAR(1024), push_key VARCHAR(64), "
+        "push_understands JSON, push_kinds JSON, PRIMARY KEY (id), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE, UNIQUE (key_hash) )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_app_devices_account_id ON app_devices (account_id)",
+    (
+        "CREATE TABLE IF NOT EXISTS app_pairings ( id VARCHAR(32) NOT NULL, account_id INTEGER NOT NULL, "
+        "secret_hash VARCHAR(64) NOT NULL, code_hash VARCHAR(64) NOT NULL, created_at DATETIME NOT NULL, "
+        "expires_at DATETIME NOT NULL, used_at DATETIME, device_id INTEGER, PRIMARY KEY (id), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_app_pairings_code_hash ON app_pairings (code_hash)",
+    "CREATE INDEX IF NOT EXISTS ix_app_pairings_account_id ON app_pairings (account_id)",
+    (
+        "CREATE TABLE IF NOT EXISTS app_codes ( code_hash VARCHAR(64) NOT NULL, account_id INTEGER NOT NULL, "
+        "state VARCHAR(200) NOT NULL, challenge VARCHAR(200), created_at DATETIME NOT NULL, "
+        "expires_at DATETIME NOT NULL, used_at DATETIME, PRIMARY KEY (code_hash), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_app_codes_account_id ON app_codes (account_id)",
+    (
+        "CREATE TABLE IF NOT EXISTS app_gone_siblings ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, "
+        "created_at DATETIME NOT NULL, PRIMARY KEY (id), "
+        "FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_app_gone_siblings_account_id ON app_gone_siblings (account_id)",
+)
+
+
+def geraete_missing(connection: Connection) -> bool:
+    """The database still lacks the tables of the paired devices (made by 0.15.0 or before)."""
+    found = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
+    tables = ("app_devices", "app_pairings", "app_codes", "app_gone_siblings")
+    return any(connection.exec_driver_sql(found, (name,)).first() is None for name in tables)
+
+
+def _additions_geraete(connection: Connection) -> None:
+    """The shared module geraete: its tables. Nothing else changes; no device is paired before somebody pairs one."""
+    for statement in _GERAETE_TABLES:
+        connection.exec_driver_sql(statement)
+
+
+ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts, _additions_mcp, _additions_geraete]
 
 #: The schema the additions are made on: the one of 0.12.0. From there on they run before every later step too.
 ADDITIONS_ON = 18
@@ -809,12 +859,14 @@ def _init(schema: Engine) -> None:
         return
     check_version(current)
     with schema.begin() as connection:
-        missing = accounts_missing(connection) or mcp_missing(connection)
+        accounts = accounts_missing(connection)
+        missing = accounts or mcp_missing(connection) or geraete_missing(connection)
     if missing and current >= SCHEMA_VERSION:
         # The additions change the database of the version before: the backup is the way back, as before a step.
         from .services import backups
 
-        backups.create(kind=backups.UPDATE, note="before the account module")
+        backups.create(kind=backups.UPDATE,
+                       note="before the account module" if accounts else "before the shared modules")
     if current < SCHEMA_VERSION:
         # A schema change is the moment a backup is worth most: the way back if the new version goes wrong.
         from .services import backups

@@ -40,6 +40,9 @@ from ..models import (
     STAGE_FULL,
     Account,
     ApiToken,
+    AppCode,
+    AppDevice,
+    AppPairing,
     AuthSession,
     EmailChange,
     FailedUnknown,
@@ -83,6 +86,8 @@ logger = logging.getLogger("nexdiary.auth")
 PROVIDER = "provider"
 #: The operator's switches of part 2: "Require a second factor" was nexdiary's ``two_factor_required`` already (on in
 #: every installation of 0.12.0, which keeps it through ``db._additions_accounts``); "Passkeys allowed" is new and on.
+#: How a paired iPhone or iPad (``app_devices``, module geraete) is named in the lists of the account module.
+DEVICE_UID = "device-"
 SWITCH_FACTOR_REQUIRED = "two_factor_required"
 SWITCH_PASSKEYS = "passkeys_allowed"
 #: The authenticator being set up is sealed apart from a confirmed one.
@@ -457,13 +462,16 @@ class KontenStore:
         self.renew_device_key(account_id)
 
     def list_access(self, account_id: AccountId) -> list[Access]:
-        """"These devices still have access": API tokens (their names are sealed with the owner's data key, so they
-        show by their prefix) and passkeys. Devices for web push read nothing and stay under Reminders."""
+        """"These devices still have access": paired iPhones and iPads (module geraete, named as it names them), API
+        tokens (their names are sealed with the owner's data key, so they show by their prefix) and passkeys. Devices
+        for web push read nothing and stay under Reminders."""
+        from . import geraete
+
         devices = self.db.scalars(
-            select(AuthSession).where(AuthSession.account_id == int(account_id), AuthSession.kind == KIND_DEVICE)
-            .order_by(AuthSession.created_at)
+            select(AppDevice).where(AppDevice.account_id == int(account_id)).order_by(AppDevice.created_at)
         )
-        found = [Access(row.uid, nexkonten.ACCESS_DEVICE, row.user_agent or "", row.last_seen_at) for row in devices]
+        found = [Access(f"{DEVICE_UID}{row.id}", nexkonten.ACCESS_DEVICE, geraete.describe(row), row.last_seen_at)
+                 for row in devices]
         tokens = self.db.scalars(
             select(ApiToken).where(ApiToken.account_id == int(account_id), ApiToken.blocked_at.is_(None))
             .order_by(ApiToken.created_at)
@@ -475,10 +483,12 @@ class KontenStore:
         return found
 
     def revoke_access(self, account_id: AccountId) -> int:
-        gone = int(self.db.execute(delete(AuthSession).where(AuthSession.account_id == int(account_id),
-                                                             AuthSession.kind == KIND_DEVICE)).rowcount or 0)  # type: ignore[attr-defined]
+        gone = int(self.db.execute(delete(AppDevice).where(AppDevice.account_id == int(account_id))).rowcount or 0)  # type: ignore[attr-defined]
         gone += int(self.db.execute(delete(ApiToken).where(ApiToken.account_id == int(account_id))).rowcount or 0)  # type: ignore[attr-defined]
         gone += self.remove_passkeys(account_id)
+        # A QR code nobody scanned yet, or a code of the sign-in in the browser, would bring a device right back.
+        self.db.execute(delete(AppPairing).where(AppPairing.account_id == int(account_id)))
+        self.db.execute(delete(AppCode).where(AppCode.account_id == int(account_id)))
         return gone
 
     def second_factor(self, account_id: AccountId) -> str:
@@ -814,6 +824,23 @@ class KontenStore:
             address=row.ip or "",
         )
 
+    @staticmethod
+    def _device(row: AppDevice) -> SessionData:
+        """A paired iPhone or iPad in the list of signed-in devices: it has no end of its own (it goes after a year
+        unused, module geraete), named as the module names it."""
+        from . import geraete
+
+        created = _aware(row.created_at)
+        return SessionData(
+            uid=f"{DEVICE_UID}{row.id}",
+            account_id=row.account_id,
+            kind=KIND_DEVICE,
+            created_at=created,
+            expires_at=created + timedelta(days=36500),
+            last_seen_at=_aware(row.last_seen_at) if row.last_seen_at else None,
+            label=geraete.describe(row),
+        )
+
     def add_session(self, session: SessionData, token_hash: str) -> None:
         self.db.add(
             AuthSession(
@@ -843,6 +870,8 @@ class KontenStore:
         return self.db.scalar(select(AuthSession).where(AuthSession.uid == uid))
 
     def touch_session(self, uid: str, last_seen_at: datetime, expires_at: datetime) -> None:
+        if uid.startswith(DEVICE_UID):
+            return
         row = self._by_uid(uid)
         if row is not None:
             row.last_seen_at = last_seen_at
@@ -860,9 +889,17 @@ class KontenStore:
             select(AuthSession).where(AuthSession.account_id == int(account_id), AuthSession.expires_at > utcnow(),
                                       AuthSession.stage == STAGE_FULL, AuthSession.kind != KIND_WAITING)
         )
-        return [self._session(row) for row in rows]
+        devices = self.db.scalars(select(AppDevice).where(AppDevice.account_id == int(account_id)))
+        return [self._session(row) for row in rows] + [self._device(row) for row in devices]
 
     def end_session(self, account_id: AccountId, uid: str) -> bool:
+        if uid.startswith(DEVICE_UID):
+            number = uid[len(DEVICE_UID):]
+            if not number.isdigit():
+                return False
+            result = self.db.execute(delete(AppDevice).where(AppDevice.id == int(number),
+                                                             AppDevice.account_id == int(account_id)))
+            return int(result.rowcount or 0) == 1  # type: ignore[attr-defined]
         row = self._by_uid(uid)
         if row is None or row.account_id != int(account_id):
             return False
@@ -871,7 +908,8 @@ class KontenStore:
         return True
 
     def end_everywhere(self, account_id: AccountId, keep_uid: str | None) -> int:
-        """Browsers and waiting sign-ins; API tokens, passkeys and the devices for web push stay."""
+        """Browsers, waiting sign-ins and paired iPhones and iPads (module geraete, K6); API tokens, passkeys and the
+        devices for web push stay."""
         from ..vendor.nexkonten import factor
         from . import totp
 
@@ -880,6 +918,7 @@ class KontenStore:
         if keep is not None:
             statement = statement.where(AuthSession.id != keep.id)
         gone = int(self.db.execute(statement).rowcount or 0)  # type: ignore[attr-defined]
+        gone += int(self.db.execute(delete(AppDevice).where(AppDevice.account_id == int(account_id))).rowcount or 0)  # type: ignore[attr-defined]
         totp.forget_account(int(account_id))
         factor.drop_waiting(int(account_id))
         return gone

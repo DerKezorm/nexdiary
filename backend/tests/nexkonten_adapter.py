@@ -10,8 +10,9 @@ The database is the one of the test session (``tests/conftest.py`` empties it be
 ⚠️ **What nexdiary does not have is said, not faked:** nexdiary's invitations are used by one person each
 (``reusable_invites``), and a second factor is required only by the operator's switch for everybody
 (``two_factor_required``, the contract's ``switch``), never of one account alone (``required_second_factor``). An
-invitation that fixes a username is skipped with its reason (0.12.0 never made one). nexdiary has no paired devices:
-what stays on "sign out everywhere" is an API token.
+invitation that fixes a username is skipped with its reason (0.12.0 never made one). Paired devices (the iPhone and
+iPad app) live in ``app_devices`` (the module geraete, since 0.16.0); a session of ``kind='device'`` in
+``auth_sessions`` is no longer made.
 """
 
 from __future__ import annotations
@@ -38,8 +39,8 @@ class Adapter(StandardAdapter):
     lock_after: int | None = 10
     #: What nexdiary has (the contract passes over the rest instead of skipping it).
     blocking: bool = True
-    #: konten 1.1.5: no paired devices yet (they come with the iPhone app and the module geraete).
-    paired_devices: bool = False
+    #: konten 1.1.5: paired devices since the module geraete (the iPhone and iPad app, the module geraete).
+    paired_devices: bool = True
     required_second_factor: bool = False
     reusable_invites: bool = False
 
@@ -143,7 +144,7 @@ class Adapter(StandardAdapter):
 
     def open_session(self, account_id: Any, kind: str = "browser") -> Any:
         """``browser`` a browser session, ``waiting`` a sign-in waiting for its code (``totp.start_pending``),
-        ``device`` a session of the module's kind for a paired device (nexdiary pairs none, the store keeps the kind),
+        ``device`` a paired device (``app_devices``, the module geraete),
         ``program`` an API token, ``known_browser`` the mark in the device
         cookie."""
         from app.db import SessionLocal
@@ -161,11 +162,7 @@ class Adapter(StandardAdapter):
             if kind == "waiting":
                 return ("waiting", totp.start_pending(row.id))
             if kind == "device":
-                # nexdiary pairs no devices; the store keeps the module's kind of session all the same.
-                started = sessions.start(KontenStore(db), row.id, cookie_name="probe", secure=True,
-                                         kind=sessions.model2.KIND_DEVICE, label="Probe")
-                db.commit()
-                return ("device", started.token)
+                return ("device", self.pair_device(row.id))
             if kind == "program":
                 token_row, _token = apitokens.make(db, row, "Probe", "read")
                 return ("token", token_row.id)
@@ -269,7 +266,6 @@ class Adapter(StandardAdapter):
         from app.models import Account, ApiToken
         from app.security import server_key, session_account
         from app.services import totp
-        from app.services.konten_store import KontenStore
         from app.vendor.nexkonten import sessions
 
         with SessionLocal() as db:
@@ -278,7 +274,7 @@ class Adapter(StandardAdapter):
             if handle[0] == "waiting":
                 return totp.get_pending(handle[1]) is not None
             if handle[0] == "device":
-                return sessions.current(KontenStore(db), handle[1]) is not None
+                return self.device_kept(handle[1])
             if handle[0] == "token":
                 return db.get(ApiToken, handle[1]) is not None
             if handle[0] == "known":
@@ -546,3 +542,36 @@ class Adapter(StandardAdapter):
 
         with SessionLocal() as db:
             return kontenpost.language_for(db, db.get(Account, int(account_id)))
+
+    def pair_device(self, account_id: Any) -> Any:
+        """Through the device module, as a pairing makes one (``nexgeraete.devices.add``): its key."""
+        from app.db import SessionLocal
+        from app.services import geraete
+        from app.vendor import nexgeraete
+
+        with SessionLocal() as db:
+            store = geraete.GeraeteStore(db)
+            holder = store.holder(account_id)
+            assert holder is not None
+            _device, key = nexgeraete.devices.add(store, geraete.CONFIG, holder, name="Contract iPhone", kind="ios",
+                                                  via=nexgeraete.VIA_QR, now=geraete.clock())
+            store.commit()
+        return key
+
+    def device_works(self, handle: Any) -> bool:
+        """``GET /api/app/1/me`` with the device's key."""
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+
+        with TestClient(app) as client:
+            answer = client.get("/api/app/1/me", headers={"Authorization": f"Bearer {handle}"})
+        return answer.status_code == 200
+
+    def device_kept(self, handle: Any) -> bool:
+        from app.db import SessionLocal
+        from app.services import geraete
+        from app.vendor.nexgeraete import tokens
+
+        with SessionLocal() as db:
+            return geraete.GeraeteStore(db).device_by_hash(tokens.digest(str(handle))) is not None

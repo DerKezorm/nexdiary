@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     #: them nexdiary still runs; videos and sound are then not taken.
     ffmpeg: str = ""
     ffprobe: str = ""
+    #: The push relay the iPhone and iPad app's notifications go through (module geraete): it sees only what is sealed
+    #: for the device. Empty: nothing goes to iPhones and iPads.
+    push_relay: str = "https://push.nexapps.dev"
 
     @field_validator("data_dir", "frontend_dist", "media_dir", "locales_dir", "master_key_file")
     @classmethod
@@ -86,6 +89,15 @@ class Settings(BaseSettings):
         if value is None or value == Path(""):
             return None
         return value if value.is_absolute() else PROJECT_DIR / value
+
+    @field_validator("push_relay")
+    @classmethod
+    def _push_relay(cls, value: str) -> str:
+        found = value.strip()
+        if found and (not found.startswith("https://") or len(found) <= len("https://") or any(
+                ch.isspace() for ch in found)):
+            raise ValueError("empty, or an address with https:// such as https://push.nexapps.dev")
+        return value
 
     @model_validator(mode="after")
     def _defaults_inside_data(self) -> Settings:

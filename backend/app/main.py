@@ -33,6 +33,7 @@ from .routers import (
     diary,
     elsewhere,
     family,
+    geraete,
     health,
     immich,
     invites,
@@ -84,6 +85,7 @@ from .services import (
 from .services import apitokens as apitokens_service
 from .services import book as book_service
 from .services import capsules as capsules_service
+from .services import geraete as geraete_service
 from .services import passkeys as passkeys_service
 from .vendor import nexoidc, nexwasneu
 from .vendor.nexkonten import factor as konten_factor
@@ -95,7 +97,7 @@ ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, oidc, invites, settings_router, backups_router,
     avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, teilen, ai, prompts, immich, push,
     passkeys, stats, resets, templates, capsules, family, review, book, server_router, mail_router,
-    connections_router, mcp, ki, verbinden, elsewhere,
+    connections_router, mcp, ki, verbinden, elsewhere, geraete,
 ]
 
 
@@ -139,6 +141,10 @@ def _purge_deleted() -> None:
         manage.purge_due(KontenStore(db))
 
 
+#: The rounds of a minute between two sweeps of unused paired devices: a day.
+DEVICE_SWEEP_ROUNDS = 24 * 60
+
+
 async def _sweep_forever(stop: asyncio.Event) -> None:
     """Enrolments and sign-ins waiting for their second factor run out; what ran out goes from memory, ended
     sessions from the database once an hour (they stayed until someone showed them again)."""
@@ -164,6 +170,12 @@ async def _sweep_forever(stop: asyncio.Event) -> None:
                 await asyncio.to_thread(_purge_deleted)
             except Exception:
                 logger.exception("Removing deleted accounts failed")
+        if rounds % DEVICE_SWEEP_ROUNDS == 0:
+            # Paired devices unused for a year are disconnected, once a day (module geraete, G27).
+            try:
+                await asyncio.to_thread(geraete_service.sweep)
+            except Exception:
+                logger.exception("Disconnecting unused devices failed")
         rounds += 1
         try:
             await asyncio.wait_for(stop.wait(), 60)

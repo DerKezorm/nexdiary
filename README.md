@@ -270,6 +270,7 @@ it is; it is not sealed with your password.
 | `NEXDIARY_DECODE_SLOTS` | `1` | How many pictures are unpacked at the same moment (each takes some 150 MB while open) |
 | `NEXDIARY_FFMPEG`, `NEXDIARY_FFPROBE` | from the `PATH` | Where ffmpeg and ffprobe are, for videos and sounds attached to a day (the image has both) |
 | `NEXDIARY_UPDATE_URL` | GitHub | Where the update check asks for the newest release |
+| `NEXDIARY_PUSH_RELAY` | `https://push.nexapps.dev` | The relay that hands notifications to Apple for the iPhone and iPad app. It sees only what is encrypted for the device. Empty: nothing goes out |
 | `NEXDIARY_ARGON2_TIME`, `NEXDIARY_ARGON2_MEMORY_KIB`, `NEXDIARY_ARGON2_PARALLELISM` | `3`, `65536`, `2` | Cost of the password hash; only the tests lower it |
 | `NEXDIARY_FRONTEND_DIST` | `/app/static` | Where the built interface lies (set by the image) |
 | `NEXDIARY_DISABLE_BACKGROUND` | `false` | Switches off the background jobs (reminders, backups, mail); for tests |
