@@ -2,8 +2,9 @@
  * My account › Notifications (plan "Einstellungen", Benachrichtigungen; before "Erinnerungen", E1): first the kit's
  * "Auf welchem Weg" (`NotifyWays`) with the ways nexdiary has: the mail address (notices of the account go there),
  * this browser (Web Push on and off, a test), the browsers with notifications (each one signed up on its own, renamed,
- * removed; the push devices of before, which come here). Then nexdiary's own "Wann erinnern" (`PushCards.tsx`).
- * nexdiary has no iPhone app: no row "iPhone and iPad". Last the mail when somebody shares a day with the person (the
+ * removed; the push devices of before, which come here) and "iPhone und iPad" (the paired devices, the shared module
+ * geraete). Then what each paired device hears (`DevicePushCard`), nexdiary's own "Wann erinnern" (`PushCards.tsx`).
+ * Last the mail when somebody shares a day with the person (the
  * module teilen's `ShareMailRow`, 0.1.3: on until switched off, kept in `profile.share_mail`).
  */
 import { Share2 } from 'lucide-react'
@@ -15,8 +16,11 @@ import { ApiError, authApi, pushApi, type Me, type PushDevice } from '../../api/
 import { dayOfMoment } from '../../lib/dates'
 import { currentSubscription, installed, readiness, subscribe, unsubscribe, type PushReadiness } from '../../lib/push'
 import { useAuth } from '../../state/auth'
+import { useDevicesWay } from '../../vendor/nexgeraete'
 import { ShareMailRow, useShareTexts } from '../../vendor/nexteilen'
 import { Button, Buttons, Card, Field, NotifyWays, useNexuiTexts, type NotifyBrowser } from '../../vendor/nexui'
+import { DevicesPush } from './DeviceParts'
+import { CONNECTIONS, deviceRequest } from './deviceRequest'
 import { Outcome, useAction } from './kitParts'
 import { WhenCard } from './PushCards'
 
@@ -24,6 +28,7 @@ export function NotificationsArea({ me }: { me: Me }) {
   return (
     <>
       <WaysCard me={me} />
+      <DevicesPush />
       <WhenCard me={me} />
       <ShareMailCard me={me} />
     </>
@@ -55,6 +60,7 @@ function ShareMailCard({ me }: { me: Me }) {
 
 function WaysCard({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
+  const devicesWay = useDevicesWay(deviceRequest, { href: CONNECTIONS, language: i18n.language })
   const navigate = useNavigate()
   const kit = useNexuiTexts()
   const [devices, setDevices] = useState<PushDevice[] | null>(null)
@@ -189,6 +195,7 @@ function WaysCard({ me }: { me: Me }) {
           : undefined
       }
       browsers={devices ? { items, onRemove: (id) => { const device = byId.get(id); if (device) remove(device) }, busy: action.busy } : undefined}
+      devices={devicesWay}
     >
       {naming && (
         <form

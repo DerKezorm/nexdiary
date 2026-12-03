@@ -38,6 +38,7 @@ vi.mock('./settings/SignInArea', async (original) => ({ ...(await original()), .
 vi.mock('./settings/KeysCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ConnectionKeys', 'Interfaces', 'AllKeys') }))
 vi.mock('./settings/McpCards', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ConnectionTools') }))
 vi.mock('./settings/VerbindenParts', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('OtherApps', 'OtherAppsOperator') }))
+vi.mock('./settings/DeviceParts', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('ConnectionDevices', 'DevicesPush') }))
 vi.mock('./settings/InstallCard', async (original) => ({ ...(await original()), ...(await import('../test/cardStubs')).cardStubs('InstallCard') }))
 vi.mock('./settings/AppearanceArea', async () => {
   const { createElement, Fragment } = await import('react')
@@ -191,7 +192,8 @@ describe('nothing got lost', () => {
       writing: ['GoalCard', 'ValuesCard', 'PromptsCard', 'TemplatesCard', 'FamilyCard'],
       ai: ['AiAccountSettings'],
       notifications: ['NotifyWays', 'WhenCard'],
-      connections: ['InstallCard', 'OtherApps', 'ImmichAccountCard', 'ConnectionKeys', 'ConnectionTools'],
+      // The iPhone and iPad app first (the shared module geraete, place 1).
+      connections: ['ConnectionDevices', 'InstallCard', 'OtherApps', 'ImmichAccountCard', 'ConnectionKeys', 'ConnectionTools'],
       // "Web Push", an area of its own before, is a card under General (plan E13).
       general: ['AttachmentsCard', 'PushServerCard', 'LanguagesArea'],
       // "Andere nex-Apps" and "Schnittstellen" stood under General before (E67); "Immich" had an area of its own

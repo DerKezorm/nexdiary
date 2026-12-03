@@ -56,6 +56,8 @@ import {
 } from '../../vendor/nexkonten/konten'
 import { Avatar, Badge, Button, ButtonGroup, Buttons, Card, CheckboxRow, ConfirmDialog, Dialog, Facts, Field, formatDay, Notice, Row, Rows, SelectField, type IconName } from '../../vendor/nexui'
 import { formatBytes } from '../../lib/bytes'
+import { AccountDevicesPart } from '../../vendor/nexgeraete'
+import { DEVICES_BASE, deviceRequest } from './deviceRequest'
 import { APP_CAPS, listedOf, manageActions, PERMISSIONS, type Permission } from './accountList'
 import { Outcome as Feedback, useAction } from './kitParts'
 
@@ -278,6 +280,8 @@ function ManageDialog({ row, ownId, operatorHasPassword, mailLinks, onPermit, on
             <Row lead={<Picture row={listed} size={48} />} name={name} badge={<Badges shown={accountBadges(listed)} />} sub={accountLine(listed)} />
           </Rows>
           <Facts items={facts} label={t(MANAGE_DIALOG.title, { name })} testId="manage-facts" />
+          {/* Its iPhones and iPads: how many, which, last seen, "Geräte trennen" (the shared module geraete, G28). */}
+          <AccountDevicesPart request={deviceRequest} base={DEVICES_BASE} accountId={row.id} name={name} blocked={Boolean(listed.blocked || listed.deletedAt)} language={lang} />
           {groups.map((group) => (
             <ButtonGroup key={group.group} title={t(group.title)} layout={group.layout} testId={`manage-${group.group}`}>
               {group.actions.map((act) =>

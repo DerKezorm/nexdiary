@@ -11,6 +11,7 @@ import { LibraryPage } from './pages/LibraryPage'
 import { QuickPage } from './pages/QuickPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { FormerAboutAddress, FormerAccountAddress, FormerSettingsAddress, SettingsPage } from './pages/SettingsPage'
+import { AppConnectRoute } from './pages/settings/DeviceParts'
 import { ConsentRoute, RequestRoute } from './pages/settings/McpCards'
 import { ConnectRoute, ReturnRoute } from './pages/settings/VerbindenParts'
 import { SharedEntryPage, SharedPage } from './pages/SharedPage'
@@ -76,6 +77,15 @@ export default function App() {
         element={
           <SignedIn>
             <ConsentRoute />
+          </SignedIn>
+        }
+      />
+      {/* The iPhone app's sign-in sheet (the shared module geraete): signs in, then hands the app a one-time code. */}
+      <Route
+        path="app-connect"
+        element={
+          <SignedIn>
+            <AppConnectRoute />
           </SignedIn>
         }
       />

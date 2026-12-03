@@ -5,6 +5,7 @@
  * (nexmail Issue #24). ⚠️ Every such module belongs here: `nexsprachen.module.test.ts` reads `vendor/` and finds one
  * that is missing. Its own file, so that only the settings load the tables.
  */
+import { DEVICE_TEXTS } from '../vendor/nexgeraete/geraete'
 import { KI_TEXTS } from '../vendor/nexki/ki'
 import { LOG_TEXTS } from '../vendor/nexlog/log'
 import { MCP_TEXTS } from '../vendor/nexmcp/mcp'
@@ -22,6 +23,7 @@ import { ENGLISH } from '.'
 /** The English table of each module, by its name in `ownTexts`. */
 export const MODULE_TABLES: Record<string, unknown> = {
   ui: NEXUI_TEXTS.en,
+  geraete: DEVICE_TEXTS.en,
   ki: KI_TEXTS.en,
   immich: IMMICH_TEXTS.en,
   log: LOG_TEXTS.en,
