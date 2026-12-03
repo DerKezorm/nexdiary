@@ -1,0 +1,139 @@
+"""The lean ways of the app (``/api/app/1``, contract 7): each calls the web's route with the device's account, so the
+web's rules hold; these tests see that every way answers with its form and refuses what the web refuses."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.models import Account
+
+from .app1_helpers import fixed, phone
+from .conftest import make_account, new_client
+from .test_sharing import png
+
+DAY = "2026-12-02"
+
+
+@pytest.fixture(autouse=True)
+def december(monkeypatch: pytest.MonkeyPatch) -> None:
+    fixed(monkeypatch)
+
+
+@pytest.fixture
+def mila(client: TestClient, account: Account) -> TestClient:
+    assert client.put("/api/me/preferences", json={"timezone": "UTC"}).status_code == 200
+    assert client.put(f"/api/days/{DAY}", json={"title": "Schnee", "text": "Heute lag Schnee."}).status_code == 200
+    return client
+
+
+def code(answer: Any) -> str:
+    return str(answer.json()["detail"]["code"])
+
+
+def test_the_ai_answers_like_the_web(mila: TestClient) -> None:
+    with phone(mila) as device:
+        state = device.get("/api/app/1/ai")
+        assert state.status_code == 200 and state.json()["provider"] == "none" and state.json()["available"] is False
+        refused = device.post("/api/app/1/ai/formulate", json={"date": DAY, "length": "short"})
+        assert refused.status_code == 403
+        assert device.post("/api/app/1/ai/followups", json={"date": DAY}).status_code == 403
+
+
+def test_looking_back_statistics_and_the_streak(mila: TestClient) -> None:
+    with phone(mila) as device:
+        assert device.get("/api/app/1/review/teaser").status_code == 200
+        week = device.get("/api/app/1/review/week", params={"start": "2026-11-30"})
+        assert week.status_code == 404 and code(week) == "not_found", "a week that is not over"
+        last = device.get("/api/app/1/review/week")
+        assert last.status_code == 200 and last.json()["kind"] == "week"
+        assert device.post("/api/app/1/review/week/summary", json={"start": last.json()["start"]}).status_code == 403
+        stats = device.get("/api/app/1/stats")
+        assert stats.status_code == 200 and stats.json()["pages"] == 1
+        streak = device.get("/api/app/1/streak")
+        assert streak.status_code == 200 and streak.json()["current"] == 1 and streak.json()["goal"] == 7
+
+
+def test_the_book_of_a_year(mila: TestClient) -> None:
+    with phone(mila) as device:
+        empty = device.post("/api/app/1/book", json={"year": 2019})
+        assert empty.status_code == 409 and code(empty) == "book_empty"
+        assert device.get("/api/app/1/book/" + "0" * 32).status_code == 404
+
+
+def test_time_capsules_and_moving_the_app_s_own(mila: TestClient, account: Account) -> None:
+    with phone(mila) as device:
+        assert device.get("/api/app/1/capsules").json()["for_me"] == []
+        body = {"id": str(uuid.uuid4()), "to": [account.id], "opens_on": "2027-12-03", "title": "Für später",
+                "text": "Hallo du."}
+        made = device.post("/api/app/1/capsules", json=body)
+        assert made.status_code == 201, made.text
+        assert device.post("/api/app/1/capsules", json=body).status_code == 200
+        assert device.get(f"/api/app/1/capsules/{made.json()['id']}").status_code == 200
+        # Moving a capsule the app kept for its own person: the day it was written comes along, and one whose day
+        # has come is open at once.
+        moved = device.post("/api/app/1/capsules", json={**body, "id": str(uuid.uuid4()), "opens_on": "2026-11-01",
+                                                        "written_on": "2025-11-01"})
+        assert moved.status_code == 201, moved.text
+        assert moved.json()["written_on"] == "2025-11-01"
+        opened = device.get(f"/api/app/1/capsules/{moved.json()['id']}").json()
+        assert opened["text"] == "Hallo du."
+        later = device.post("/api/app/1/capsules", json={**body, "id": str(uuid.uuid4()), "written_on": "2026-12-09"})
+        assert later.status_code == 422 and code(later) == "date_in_future"
+        ben = make_account("ben")
+        past = device.post("/api/app/1/capsules", json={**body, "id": str(uuid.uuid4()), "to": [ben.id],
+                                                       "opens_on": "2026-11-01", "written_on": "2025-11-01"})
+        assert past.status_code == 422 and code(past) == "capsule_date_past", "only to oneself"
+        upload = device.post("/api/app/1/capsules/photos", params={"upload_id": str(uuid.uuid4())},
+                             content=png((9, 9, 9)))
+        assert upload.status_code == 201, upload.text
+        assert device.delete(f"/api/app/1/capsules/photos/{upload.json()['id']}").status_code == 204
+
+
+def test_the_family_question_wants_the_person_to_have_joined(mila: TestClient) -> None:
+    with phone(mila) as device:
+        assert code(device.get("/api/app/1/family")) == "family_not_joined"
+        assert device.put("/api/app/1/me", json={"family": True}).status_code == 200
+        today = device.get("/api/app/1/family")
+        assert today.status_code == 200 and today.json()["mine"] is None
+        answered = device.put("/api/app/1/family/answer", json={"date": today.json()["date"], "text": "Gut.",
+                                                                 "note_id": str(uuid.uuid4())})
+        assert answered.status_code == 200, answered.text
+        assert device.get(f"/api/app/1/family/day/{today.json()['date']}").json()["mine"]["text"] == "Gut."
+
+
+def test_a_day_shared_with_the_person(mila: TestClient, account: Account) -> None:
+    ben_row = make_account("ben")
+    with new_client(ben_row) as ben:
+        assert ben.put("/api/me/preferences", json={"timezone": "UTC"}).status_code == 200
+        assert ben.put(f"/api/days/{DAY}", json={"title": "Bens Tag", "text": "See."}).status_code == 200
+        photo = ben.post("/api/photos", params={"upload_id": str(uuid.uuid4()), "date": DAY},
+                         content=png((1, 100, 200))).json()["id"]
+        assert ben.put(f"/api/days/{DAY}/shares", json={"to": [account.id], "with_values": False,
+                                                         "with_notes": False}).status_code == 200
+    with phone(mila) as device:
+        [entry] = device.get("/api/app/1/shared").json()
+        assert entry["title"] == "Bens Tag" and entry["new"] is True
+        day = device.get(f"/api/app/1/shared/{ben_row.id}/{DAY}")
+        assert day.status_code == 200 and day.json()["text"] == "See."
+        assert device.post(f"/api/app/1/shared/{ben_row.id}/{DAY}/seen").status_code == 204
+        assert device.put(f"/api/app/1/shared/{ben_row.id}/{DAY}/heart").json()["heart"] is not None
+        assert device.delete(f"/api/app/1/shared/{ben_row.id}/{DAY}/heart").json()["heart"] is None
+        assert device.get(f"/api/app/1/shared/{ben_row.id}/{DAY}/photos/{photo}/preview").status_code == 200
+        assert device.get(f"/api/app/1/shared/{ben_row.id}/2026-12-01").status_code == 404
+        # The module teilen for the app: the people of the server, an own day shared through it.
+        people = device.get("/api/app/1/sharing/people")
+        assert people.status_code == 200, people.text
+        shared = device.put(f"/api/app/1/sharing/day/{account.id}-{DAY}/people/{ben_row.id}", json={"level": "read"})
+        assert shared.status_code == 200, shared.text
+        assert mila.get("/api/app/1/sharing/people").status_code == 401
+
+
+def test_the_question_of_the_day_and_pictures_of_people(mila: TestClient, account: Account) -> None:
+    with phone(mila) as device:
+        asked = device.get("/api/app/1/question", params={"date": "2026-12-03"})
+        assert asked.status_code == 200 and asked.json()["question"]["id"] and asked.json()["pool"]
+        assert device.get(f"/api/app/1/avatars/{account.id}").status_code == 404

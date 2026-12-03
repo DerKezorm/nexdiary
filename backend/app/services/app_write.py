@@ -68,19 +68,17 @@ def _moment_words(account: Account, lang: str, moment: datetime) -> str:
     return f"{_day_words(lang, local.date().isoformat())}, {local:%H:%M}"
 
 
-def conflict_prompt(account: Account, *, what: str, day: str, saved: datetime | None) -> str:
-    """The line above a note that holds another version: of ``what`` (``page`` or ``note``), saved at ``saved``; or,
-    with ``saved`` None, one that came for a day that was locked already."""
+def conflict_prompt(account: Account, *, what: str, saved: datetime, locked: bool = False) -> str:
+    """The line above a note that holds another version of ``what`` (``page`` or ``note``), saved at ``saved``; with
+    ``locked``, one that came when its day was locked already."""
     lang = language_of(account)
     if lang == "de":
         thing = "dieser Seite" if what == "page" else "dieser Notiz"
-        if saved is None:
-            return f"Andere Fassung {thing} für den {_day_words(lang, day)}, der Tag war schon verschlossen"
-        return f"Andere Fassung {thing}, gespeichert am {_moment_words(account, lang, saved)}"
+        line = f"Andere Fassung {thing}, gespeichert am {_moment_words(account, lang, saved)}"
+        return f"{line}, der Tag war schon verschlossen" if locked else line
     thing = "this page" if what == "page" else "this note"
-    if saved is None:
-        return f"Other version of {thing} for {_day_words(lang, day)}, the day was already locked"
-    return f"Other version of {thing}, saved on {_moment_words(account, lang, saved)}"
+    line = f"Other version of {thing}, saved on {_moment_words(account, lang, saved)}"
+    return f"{line}, the day was already locked" if locked else line
 
 
 def page_as_note(version: dict[str, Any]) -> str:
@@ -208,8 +206,8 @@ def _save_day_once(db: Session, account: Account, dek: bytes, day: str, patch: d
     mine = diary.merge(standing or diary.empty_day(), patch)
 
     def keep(version: dict[str, Any], saved: datetime | None) -> list[str]:
-        return add_conflict_notes(db, account.id, dek, day, page_as_note(version),
-                                  conflict_prompt(account, what="page", day=day, saved=saved), day, key)
+        line = conflict_prompt(account, what="page", saved=saved or edited, locked=saved is None)
+        return add_conflict_notes(db, account.id, dek, day, page_as_note(version), line, day, key)
 
     if row is not None and row.locked_at is not None:
         if not (page_sent or "tags" in patch):
@@ -362,7 +360,7 @@ def put_note(db: Session, account: Account, dek: bytes, uid: str, day: str, note
             # A change to a note of a locked day becomes a note of its own there.
             try:
                 made = add_conflict_notes(db, account.id, dek, row.date, note_text,
-                                          conflict_prompt(account, what="note", day=row.date, saved=None), uid, key)
+                                          conflict_prompt(account, what="note", saved=edited, locked=True), uid, key)
                 db.commit()
             except Exception:
                 db.rollback()
@@ -379,7 +377,7 @@ def put_note(db: Session, account: Account, dek: bytes, uid: str, day: str, note
                     continue
                 if not base_matches and view["text"]:
                     made = add_conflict_notes(db, account.id, dek, day, view["text"],
-                                              conflict_prompt(account, what="note", day=day, saved=theirs), uid, key)
+                                              conflict_prompt(account, what="note", saved=theirs), uid, key)
                 db.commit()
             except Exception:
                 db.rollback()
@@ -387,7 +385,7 @@ def put_note(db: Session, account: Account, dek: bytes, uid: str, day: str, note
             return ("saved" if base_matches else "won"), False, made
         try:
             made = add_conflict_notes(db, account.id, dek, row.date, note_text,
-                                      conflict_prompt(account, what="note", day=row.date, saved=edited), uid, key)
+                                      conflict_prompt(account, what="note", saved=edited), uid, key)
             db.commit()
         except Exception:
             db.rollback()

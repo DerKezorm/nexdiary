@@ -109,8 +109,8 @@ def test_a_locked_day_keeps_its_page_and_takes_the_app_s_version_as_a_note(mila:
         locked = write(device, 0, NOW, title="Nachtrag", text="Noch etwas.")
         assert locked["outcome"] == "locked" and locked["day"]["page"]["text"] == "Geschlossen."
         assert locked["notes"][0]["date"] == DAY
-        assert locked["notes"][0]["prompt"] == ("Other version of this page for 2 December 2026, the day was already "
-                                                "locked")
+        assert locked["notes"][0]["prompt"] == ("Other version of this page, saved on 3 December 2026, 12:00, the day "
+                                                "was already locked")
         # The web stays strict.
         refused = mila.post("/api/notes", json={"id": str(uuid.uuid4()), "text": "nein", "date": DAY})
         assert refused.status_code == 409 and refused.json()["detail"]["code"] == "day_locked"
@@ -344,7 +344,7 @@ def test_writing_prompts_by_the_app_s_ids(mila: TestClient) -> None:
 def test_the_conflict_line_speaks_the_account_s_language(account: Account) -> None:
     account.language = "de"
     moment = datetime(2026, 12, 2, 21, 2, tzinfo=UTC)
-    assert app_write.conflict_prompt(account, what="page", day=DAY, saved=moment).startswith(
+    assert app_write.conflict_prompt(account, what="page", saved=moment).startswith(
         "Andere Fassung dieser Seite, gespeichert am 2. Dezember 2026, ")
-    assert app_write.conflict_prompt(account, what="page", day=DAY, saved=None) == (
-        "Andere Fassung dieser Seite für den 2. Dezember 2026, der Tag war schon verschlossen")
+    assert app_write.conflict_prompt(account, what="note", saved=moment, locked=True).endswith(
+        ", der Tag war schon verschlossen")

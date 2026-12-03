@@ -793,20 +793,20 @@ def mark_read(db: Session, viewer: Account, uid: str) -> None:
 
 
 def _insert_key(db: Session, capsule_id: int, sender_id: int, person: int, recipient: bool, sealed: bytes,
-                zone: str) -> None:
+                zone: str, opened: bool = False) -> None:
     """One copy of the key, only for an account that is there and not blocked (the sender's own always): checked in the
     statement that writes, so a block or a deletion in between cannot slip through."""
     written = db.execute(
         text(
             "INSERT INTO capsule_keys (capsule_id, user_id, recipient, zone, key_enc, arrival_sent, open_sent) "
-            "SELECT :capsule, users.id, :recipient, :zone, :key, :arrived, 0 FROM users "
+            "SELECT :capsule, users.id, :recipient, :zone, :key, :arrived, :opened FROM users "
             "WHERE users.id = :person "
             "AND ((users.blocked_at IS NULL AND users.deleted_at IS NULL) OR users.id = :sender)"
         ),
         {"capsule": capsule_id, "recipient": recipient, "zone": zone, "key": sealed, "person": person,
          "sender": sender_id,
          # Nobody tells the sender that their own capsule came.
-         "arrived": person == sender_id},
+         "arrived": person == sender_id, "opened": opened},
     )
     if written.rowcount != 1:  # type: ignore[attr-defined]
         raise error("person_unknown", "There is no such person.", 422)
@@ -835,10 +835,46 @@ def _again(db: Session, account: Account, client_id: str, mac: str) -> dict[str,
 
 
 @photos.writes
+def check_written_on(sender: Account, value: str) -> str:
+    """The day a capsule was written on, as the app brings it along when it moves its own capsules to the server: a
+    real date, not after today in the sender's zone."""
+    if not isinstance(value, str) or not diary.DATE_PATTERN.match(value):
+        raise error("date_invalid", "Not a date of the form YYYY-MM-DD.", 422)
+    try:
+        day = date.fromisoformat(value)
+    except ValueError as exc:
+        raise error("date_invalid", "Not a date of the form YYYY-MM-DD.", 422) from exc
+    if day < diary.EARLIEST:
+        raise error("date_invalid", "Not a date of the form YYYY-MM-DD.", 422)
+    if day > diary.today_of(sender):
+        raise error("date_in_future", "This date is still to come.", 422)
+    return value
+
+
+def _check_moved_opens(written_on: str, value: str) -> str:
+    """The day a capsule of the app to its own sender opens on, when it moves to the server: after the day it was
+    written, within ``YEARS_MAX`` years of it; it may have come already (the capsule is open then)."""
+    if not isinstance(value, str) or not diary.DATE_PATTERN.match(value):
+        raise error("date_invalid", "Not a date of the form YYYY-MM-DD.", 422)
+    try:
+        day = date.fromisoformat(value)
+    except ValueError as exc:
+        raise error("date_invalid", "Not a date of the form YYYY-MM-DD.", 422) from exc
+    written = date.fromisoformat(written_on)
+    if day <= written:
+        raise error("capsule_date_past", "A time capsule opens on a day still to come.", 422)
+    if day > _years_later(written, YEARS_MAX):
+        raise error("capsule_date_far", "A time capsule opens within 50 years.", 422, max=YEARS_MAX)
+    return value
+
+
 def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on: str, title: str, body: str,
-           photo_ids: list[str] | None = None) -> tuple[dict[str, Any], bool]:
+           photo_ids: list[str] | None = None, written_on: str | None = None) -> tuple[dict[str, Any], bool]:
     """Closes a new capsule with the photos chosen for it, in that order; the capsule as its sender sees it, and whether
-    it is new."""
+    it is new. ``written_on``: the day the app wrote it, when it moves its own capsules to the server; a capsule only
+    to its sender may then open on a day that has come (it is open at once, without a push)."""
+    if written_on is not None:
+        written_on = check_written_on(sender, written_on)
     if not diary.NOTE_ID.match(client_id or ""):
         raise error("invalid_input", "The input is not valid.", 422, fields=["id"])
     title, body = _clean(title, body)
@@ -850,8 +886,12 @@ def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on
     recipients = _chosen(db, sender, to)
     zones = {person.id: zone_name(person) for person in recipients}
     zones.setdefault(sender.id, zone_name(sender))
-    check_opens(sender, [zones[person.id] for person in recipients], opens_on)
     only_me = [person.id for person in recipients] == [sender.id]
+    if written_on is not None and only_me:
+        _check_moved_opens(written_on, opens_on)
+    else:
+        check_opens(sender, [zones[person.id] for person in recipients], opens_on)
+    opened = is_open_in(zones[sender.id], opens_on)
     key = secrets.token_bytes(KEY_BYTES)
     uid = secrets.token_hex(16)
     sealed_keys = {person.id: _seal_key(person.id, uid, key) for person in recipients}
@@ -883,7 +923,8 @@ def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on
                 "ON CONFLICT DO NOTHING"
             ).bindparams(bindparam("now", type_=UtcDateTime())),
             {"uid": uid, "sender": sender.id, "client": client_id, "mac": mac, "opens": opens_on,
-             "written": diary.today_of(sender).isoformat(), "sealed": only_me, "title": title_enc, "text": text_enc,
+             "written": written_on or diary.today_of(sender).isoformat(), "sealed": only_me, "title": title_enc,
+             "text": text_enc,
              "now": moment, "max": CAPSULES_MAX, "quota": limit, "growth": growth},
         )
         if inserted.rowcount != 1:  # type: ignore[attr-defined]
@@ -902,7 +943,7 @@ def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on
         assert capsule_id is not None
         recipient_ids = {person.id for person in recipients}
         for person, sealed in sealed_keys.items():
-            _insert_key(db, capsule_id, sender.id, person, person in recipient_ids, sealed, zones[person])
+            _insert_key(db, capsule_id, sender.id, person, person in recipient_ids, sealed, zones[person], opened)
         _store_photos(db, sender.id, capsule_id, chosen)
         db.commit()
     except Exception:

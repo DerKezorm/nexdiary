@@ -27,6 +27,7 @@ from .routers import (
     ai,
     apitokens,
     app1,
+    app1_more,
     app1_write,
     attachments,
     auth,
@@ -99,7 +100,7 @@ ROUTERS = [
     health, about, locales_router, logs_router, auth, totp_router, oidc, invites, settings_router, backups_router,
     avatars_router, apitokens, v1_router, diary, photos, attachments, sharing, teilen, ai, prompts, immich, push,
     passkeys, stats, resets, templates, capsules, family, review, book, server_router, mail_router,
-    connections_router, mcp, ki, verbinden, elsewhere, geraete, app1, app1_write,
+    connections_router, mcp, ki, verbinden, elsewhere, geraete, app1, app1_write, app1_more,
 ]
 
 
@@ -328,6 +329,8 @@ app.add_exception_handler(Exception, unhandled_error)
 
 for module in ROUTERS:
     app.include_router(module.router)
+# Sharing an own day from the app: the module teilen a second time, for paired devices.
+app.include_router(app1_more.sharing_router)
 
 # "What's new" from the shared module (vendor/nexwasneu): the texts of every version in the package (whatsnew/), so the
 # image carries them; the banner after an update, the row on "About" and the history ask these routes.
