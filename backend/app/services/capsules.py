@@ -820,14 +820,18 @@ def request_mac(account_id: int, to: list[int], opens_on: str, title: str, body:
     return hmac.new(vault.dek_for(account_id), b"capsule-request|" + asked.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def _again(db: Session, account: Account, client_id: str, mac: str) -> dict[str, Any] | None:
+def _again(db: Session, account: Account, client_id: str, mac: str | None) -> dict[str, Any] | None:
     """The capsule closed before under this id of the browser (a double click, a retry after a lost answer): it, when
     the request asks for the same; ``capsule_id_taken`` when it asks for another. A letter only to oneself is answered
-    so only for a short while after closing: later the difference would confirm a guess of its sealed words."""
+    so only for a short while after closing: later the difference would confirm a guess of its sealed words.
+    ``mac`` None: the id alone decides (the app's way), the capsule as it stands, whatever the request asks; nothing is
+    compared, so nothing is confirmed."""
     found = db.execute(select(Capsule).where(Capsule.sender_id == account.id,
                                              Capsule.client_id == client_id)).scalar_one_or_none()
     if found is None:
         return None
+    if mac is None:
+        return one(db, account, found.uid)
     late = found.sealed and diary.now() - found.created_at > RETRY_WINDOW
     if late or not hmac.compare_digest(found.request_mac, mac):
         raise error("capsule_id_taken", "A time capsule with this id holds something else.", 409)
@@ -869,18 +873,26 @@ def _check_moved_opens(written_on: str, value: str) -> str:
 
 
 def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on: str, title: str, body: str,
-           photo_ids: list[str] | None = None, written_on: str | None = None) -> tuple[dict[str, Any], bool]:
+           photo_ids: list[str] | None = None, written_on: str | None = None,
+           by_id: bool = False) -> tuple[dict[str, Any], bool]:
     """Closes a new capsule with the photos chosen for it, in that order; the capsule as its sender sees it, and whether
     it is new. ``written_on``: the day the app wrote it, when it moves its own capsules to the server; a capsule only
-    to its sender may then open on a day that has come (it is open at once, without a push)."""
-    if written_on is not None:
-        written_on = check_written_on(sender, written_on)
+    to its sender may then open on a day that has come (it is open at once, without a push). ``by_id`` (the app): a
+    capsule the sender closed before under this id is the answer as it stands, without looking at the request again;
+    its photos were taken from the uploads then, so a retry after a lost answer could not name them anew."""
     if not diary.NOTE_ID.match(client_id or ""):
         raise error("invalid_input", "The input is not valid.", 422, fields=["id"])
+    if by_id:
+        same = _again(db, sender, client_id, None)
+        if same is not None:
+            return same, False
+    if written_on is not None:
+        written_on = check_written_on(sender, written_on)
     title, body = _clean(title, body)
     wanted = wanted_photos(photo_ids) or []
     mac = request_mac(sender.id, to, opens_on, title, body, wanted)
-    same = _again(db, sender, client_id, mac)
+    asked = None if by_id else mac
+    same = _again(db, sender, client_id, asked)
     if same is not None:
         return same, False
     recipients = _chosen(db, sender, to)
@@ -903,7 +915,7 @@ def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on
         chosen = _gather(db, sender, uid, None, [], wanted, key, opens_on, only_me)
     except Exception:
         # Taken by a request with the same id a moment ago (a double click): that capsule is the answer.
-        same = _again(db, sender, client_id, mac)
+        same = _again(db, sender, client_id, asked)
         if same is not None:
             return same, False
         raise
@@ -931,7 +943,7 @@ def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on
             db.rollback()
             photos.remove_files(written)
             written = []
-            same = _again(db, sender, client_id, mac)
+            same = _again(db, sender, client_id, asked)
             if same is not None:
                 return same, False
             count = len(db.scalars(select(Capsule.id).where(Capsule.sender_id == sender.id)).all())

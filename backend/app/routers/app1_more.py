@@ -205,7 +205,7 @@ def capsule_create(payload: CapsuleAppIn, response: Response, caller: Device, db
 
     brakes.take("capsule", account.id)
     capsule, new = capsules.create(db, account, payload.id.lower(), payload.to, payload.opens_on, payload.title,
-                                   payload.text, payload.photos, written_on=payload.written_on)
+                                   payload.text, payload.photos, written_on=payload.written_on, by_id=True)
     response.status_code = 201 if new else 200
     return capsule
 

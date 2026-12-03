@@ -93,6 +93,36 @@ def test_time_capsules_and_moving_the_app_s_own(mila: TestClient, account: Accou
         assert device.delete(f"/api/app/1/capsules/photos/{upload.json()['id']}").status_code == 204
 
 
+def test_a_capsule_sent_again_after_a_lost_answer_is_the_one_closed(mila: TestClient) -> None:
+    """Contract 7.4: the same id of the same sender answers 200 with the capsule as it stands. The photos went from the
+    uploads into the capsule, so the app's retry uploads them anew and names other ids: the capsule all the same."""
+    ben = make_account("ben")
+    with phone(mila) as device:
+        upload_id = str(uuid.uuid4())
+        first = device.post("/api/app/1/capsules/photos", params={"upload_id": upload_id}, content=png((9, 9, 9)))
+        assert first.status_code == 201, first.text
+        body = {"id": str(uuid.uuid4()), "to": [ben.id], "opens_on": "2027-12-03", "title": "Für Ben",
+                "text": "Hallo Ben.", "photos": [first.json()["id"]]}
+        made = device.post("/api/app/1/capsules", json=body)
+        assert made.status_code == 201, made.text
+        # The answer got lost: the app uploads its photo again (the upload was taken) and closes once more.
+        again = device.post("/api/app/1/capsules/photos", params={"upload_id": upload_id}, content=png((9, 9, 9)))
+        assert again.status_code == 201 and again.json()["id"] != first.json()["id"]
+        retried = device.post("/api/app/1/capsules", json={**body, "photos": [again.json()["id"]]})
+        assert retried.status_code == 200, retried.text
+        assert retried.json()["id"] == made.json()["id"]
+        # The id alone decides; what the request asks is not looked at again, the capsule stays as it is.
+        other = device.post("/api/app/1/capsules", json={**body, "text": "Anders.", "photos": []})
+        assert other.status_code == 200 and other.json()["id"] == made.json()["id"]
+        stands = device.get(f"/api/app/1/capsules/{made.json()['id']}").json()
+        assert stands["text"] == "Hallo Ben." and len(stands["photos"]) == 1
+        assert len(device.get("/api/app/1/capsules").json()["from_me"]) == 1
+        # Ben's own id is his own: the same UUID from another sender closes another capsule.
+        with new_client(ben) as browser, phone(browser) as bens:
+            his = bens.post("/api/app/1/capsules", json={**body, "to": [ben.id], "photos": []})
+            assert his.status_code == 201 and his.json()["id"] != made.json()["id"]
+
+
 def test_the_family_question_wants_the_person_to_have_joined(mila: TestClient) -> None:
     with phone(mila) as device:
         assert code(device.get("/api/app/1/family")) == "family_not_joined"
