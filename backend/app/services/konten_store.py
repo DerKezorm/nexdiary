@@ -992,12 +992,16 @@ class KontenStore:
 
     def shut_out(self, account_id: AccountId) -> None:
         """Blocked or deleted: every session ends (browsers, devices for web push stay registered but nothing signs
-        in), sign-ins waiting for their code go, known browsers are known no more. API tokens are refused while the
-        account is out (``services/apitokens.authenticate``)."""
+        in), sign-ins waiting for their code go, known browsers are known no more, and so do the QR codes and the
+        one-time codes of the app nobody used yet (as nextasks). Paired iPhones and iPads rest: they stay and are
+        refused while the account is out (``nexgeraete`` answers ``account_blocked``), and work again once it is
+        back. API tokens are refused while the account is out (``services/apitokens.authenticate``)."""
         from ..vendor.nexkonten import factor
         from . import totp
 
         self.db.execute(delete(AuthSession).where(AuthSession.account_id == int(account_id)))
+        self.db.execute(delete(AppPairing).where(AppPairing.account_id == int(account_id)))
+        self.db.execute(delete(AppCode).where(AppCode.account_id == int(account_id)))
         totp.forget_account(int(account_id))
         factor.drop_waiting(int(account_id))
         self.renew_device_key(account_id)

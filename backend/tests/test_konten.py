@@ -235,3 +235,30 @@ def test_the_answers_keep_the_fields_of_0_12_0(client: TestClient) -> None:
         assert key in me, key
     with TestClient(app, base_url="http://testserver", headers=TAB) as fresh:
         assert set(fresh.get("/api/auth/methods").json()) == {"password", "providers", "passkeys", "forgot"}
+
+
+def _waiting_for_the_app(account_id: int) -> tuple[int, int]:
+    from app.models import AppCode, AppPairing
+
+    with SessionLocal() as db:
+        return (len(db.scalars(select(AppPairing.id).where(AppPairing.account_id == account_id)).all()),
+                len(db.scalars(select(AppCode.code_hash).where(AppCode.account_id == account_id)).all()))
+
+
+@pytest.mark.parametrize("way", ["block", "delete"])
+def test_an_account_shut_out_leaves_no_code_for_the_app_waiting(client: TestClient, operator: Account,
+                                                                 way: str) -> None:
+    """As nextasks: blocking or deleting takes the QR codes and the one-time codes of the sign-in nobody used yet;
+    they would only be refused, but nothing of the account waits for a device while it is out."""
+    anna = make_account("anna")
+    with new_client(anna) as browser:
+        assert browser.post("/api/app-pairing", json={}).status_code == 201
+        connected = browser.post("/api/app-connect", json={"state": "s" * 32, "challenge": "c" * 43})
+        assert connected.status_code == 200, connected.text
+    assert _waiting_for_the_app(anna.id) == (1, 1)
+    if way == "block":
+        shut = client.post(f"/api/accounts/{anna.id}/block", json={"current_password": PASSWORD})
+    else:
+        shut = client.request("DELETE", f"/api/accounts/{anna.id}", json={"current_password": PASSWORD})
+    assert shut.status_code == 204, shut.text
+    assert _waiting_for_the_app(anna.id) == (0, 0)
