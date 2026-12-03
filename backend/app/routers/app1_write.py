@@ -171,20 +171,20 @@ def delete_draft(date: str, caller: Device, db: DbSession) -> None:
                                            diary.check_date(account, date)))
 
 
-class NightIn(Strict):
+class NightAppIn(Strict):
     choice: Literal["yesterday", "today"]
 
 
-class NightShape(Shape):
+class NightAnswerShape(Shape):
     active: bool
     today: str
     yesterday: str
     choice: str | None = None
 
 
-@router.put("/night", response_model=NightShape,
+@router.put("/night", response_model=NightAnswerShape,
             summary="Which day the notes written after midnight belong to, for the rest of the night")
-def put_night(payload: NightIn, caller: Device, db: DbSession) -> dict[str, Any]:
+def put_night(payload: NightAppIn, caller: Device, db: DbSession) -> dict[str, Any]:
     account = account_of(db, caller)
     return diary.choose_night(db, account, payload.choice).view()
 
@@ -342,12 +342,12 @@ class ValueShape(Shape):
     unreadable: bool
 
 
-class OrderIn(Strict):
+class OrderAppIn(Strict):
     ids: list[Annotated[str, Field(max_length=32)]] = Field(max_length=diary.VALUE_DEFS_MAX * 2)
 
 
 @router.put("/values/order", response_model=list[ValueShape], summary="The own values in this order; each once")
-def order_values(payload: OrderIn, caller: Device, request: Request, db: DbSession) -> list[dict[str, Any]]:
+def order_values(payload: OrderAppIn, caller: Device, request: Request, db: DbSession) -> list[dict[str, Any]]:
     account = account_of(db, caller)
     return diary.order_values(db, account.id, ready(db, account, request), payload.ids)
 
@@ -382,7 +382,7 @@ def delete_value(value_id: str, caller: Device, db: DbSession) -> None:
 # --- Templates and writing prompts ------------------------------------------------------------------------------------
 
 
-class TemplatesIn(Strict):
+class TemplatesAppIn(Strict):
     templates: list[dict[str, Any]] = Field(max_length=writing_templates.MAX_TEMPLATES * 2)
     default: str | None = Field(default=None, max_length=12)
     revision: int = Field(ge=writing_templates.NO_ROW)
@@ -395,7 +395,7 @@ class TemplatesShape(Shape):
 
 
 @router.put("/templates", response_model=TemplatesShape, summary="Replace the own templates onto their revision")
-def put_templates(payload: TemplatesIn, caller: Device, db: DbSession) -> dict[str, Any]:
+def put_templates(payload: TemplatesAppIn, caller: Device, db: DbSession) -> dict[str, Any]:
     """As ``PUT /api/templates``; a new template may bring an id the app made (12 hex)."""
     account = account_of(db, caller)
     return writing_templates.save(db, account.id, vault.dek_for(account.id), payload.templates, payload.default,
@@ -410,15 +410,15 @@ class PromptsShape(Shape):
     shift: int
 
 
-class OnIn(Strict):
+class OnAppIn(Strict):
     on: bool
 
 
-class QuestionIn(Strict):
+class QuestionAppIn(Strict):
     text: str = Field(max_length=prompts.QUESTION_MAX * 4)
 
 
-class ShiftIn(Strict):
+class ShiftAppIn(Strict):
     date: str = Field(max_length=10)
     shift: int = Field(ge=0, le=10_000)
 
@@ -428,14 +428,14 @@ def _prompts(db: Any, account_id: int) -> dict[str, Any]:
 
 
 @router.put("/prompts", response_model=PromptsShape, summary="Writing prompts on or off")
-def put_prompts(payload: OnIn, caller: Device, db: DbSession) -> dict[str, Any]:
+def put_prompts(payload: OnAppIn, caller: Device, db: DbSession) -> dict[str, Any]:
     account = account_of(db, caller)
     prompts.switch(db, account.id, vault.dek_for(account.id), payload.on)
     return _prompts(db, account.id)
 
 
 @router.put("/prompts/shift", response_model=PromptsShape, summary="How often the question of a day was moved on")
-def put_shift(payload: ShiftIn, caller: Device, db: DbSession) -> dict[str, Any]:
+def put_shift(payload: ShiftAppIn, caller: Device, db: DbSession) -> dict[str, Any]:
     account = account_of(db, caller)
     key = diary.check_date(account, payload.date)
     prompts.set_shift(db, account.id, vault.dek_for(account.id), key, payload.shift)
@@ -443,14 +443,14 @@ def put_shift(payload: ShiftIn, caller: Device, db: DbSession) -> dict[str, Any]
 
 
 @router.put("/prompts/sets/{set_id}", response_model=PromptsShape, summary="One group of questions on or off")
-def put_set(set_id: str, payload: OnIn, caller: Device, db: DbSession) -> dict[str, Any]:
+def put_set(set_id: str, payload: OnAppIn, caller: Device, db: DbSession) -> dict[str, Any]:
     account = account_of(db, caller)
     prompts.switch_set(db, account.id, vault.dek_for(account.id), set_id, payload.on)
     return _prompts(db, account.id)
 
 
 @router.put("/prompts/own/{question_id}", response_model=PromptsShape, summary="An own question under the app's id")
-def put_own(question_id: str, payload: QuestionIn, caller: Device, db: DbSession) -> dict[str, Any]:
+def put_own(question_id: str, payload: QuestionAppIn, caller: Device, db: DbSession) -> dict[str, Any]:
     account = account_of(db, caller)
     prompts.put_own(db, account.id, vault.dek_for(account.id), question_id, payload.text)
     return _prompts(db, account.id)

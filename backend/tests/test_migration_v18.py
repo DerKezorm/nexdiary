@@ -52,7 +52,7 @@ def test_the_fixture_is_of_schema_17() -> None:
 
 def test_the_schema_comes_to_18_as_a_new_database_has_it(seen: dict[str, Any]) -> None:
     assert seen["version"] == SCHEMA_VERSION and seen["schema_as_new"] is True
-    assert seen["triggers_as_new"] is True
+    assert seen["triggers_as_new"] is True and seen["app_triggers"] is True
     assert {"trg_attachments_locked_insert", "trg_attachments_locked_delete", "trg_attachments_locked_move",
             "trg_days_locked_stays"} <= set(seen["triggers"])
     assert seen["indexes"] == ["ix_attachments_status", "ix_attachments_user_date"]

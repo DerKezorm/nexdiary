@@ -22,7 +22,7 @@ def main() -> int:
 
     from app import clock
     from app.config import get_settings
-    from app.db import SessionLocal, init_db
+    from app.db import APP_SYNC_TRIGGERS, SessionLocal, init_db
     from app.main import app
     from app.models import Account
     from app.security import SESSION_COOKIE, start_session
@@ -42,7 +42,9 @@ def main() -> int:
             wanted = sorted(row[0] for row in fresh.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'"))
         seen["triggers"] = sorted(row[0] for row in connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
-        seen["triggers_as_new"] = seen["triggers"] == wanted
+        # The stamps of the app's changes come on top of version 18 (db.ADDITIONS), in the new database as well.
+        seen["triggers_as_new"] = [name for name in seen["triggers"] if name not in APP_SYNC_TRIGGERS] == wanted
+        seen["app_triggers"] = set(APP_SYNC_TRIGGERS) <= set(seen["triggers"])
         seen["indexes"] = sorted(row[0] for row in connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'attachments' "
             "AND name NOT LIKE 'sqlite_%'"))
