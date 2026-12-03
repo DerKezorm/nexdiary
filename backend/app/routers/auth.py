@@ -922,6 +922,12 @@ def profile_of(stored: Any) -> dict[str, Any]:
 def set_preferences(payload: dict[str, Any], account: Account, db: DbSession) -> dict[str, Any]:
     row = db.get(AccountRow, account.id)
     assert row is not None
+    return apply_preferences(db, row, payload)
+
+
+def apply_preferences(db: Any, row: AccountRow, payload: dict[str, Any]) -> dict[str, Any]:
+    """The profile choices sent, checked against ``PROFILE``, onto the account; the profile as it stands then. The
+    web's ``PUT /api/me/preferences`` and the app's ``PUT /api/app/1/me``."""
     current = profile_of(row.profile)
     # A zone the browser reports does not overrule one the person chose: the rest of the change still counts.
     if payload.get("timezone_source") == "browser" and current["timezone_source"] == "manual":

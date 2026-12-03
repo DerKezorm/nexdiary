@@ -6,9 +6,9 @@ type), ``/app-connect`` (the page the app opens to sign in), ``/app-devices`` (l
 notification per device), ``/server/accounts/{id}/devices`` (the operator).
 
 App (``/api/app/1``, a device key in ``Authorization``): from the module ``hello``, ``pairing/{id}/key``,
-``pairing/code``, ``devices``, ``device``, ``push`` and ``push/kinds``; nexdiary's own ``me`` and the module teilen
-under ``/api/app/1/sharing`` (``hello.features`` ``shares``). An own route takes the module's check of a key
-(``Device``).
+``pairing/code``, ``devices``, ``device``, ``push`` and ``push/kinds``; nexdiary's own routes (``routers/app1.py``) and
+the module teilen under ``/api/app/1/sharing`` (``hello.features`` ``shares``). An own route takes the module's check of
+a key (``Device``).
 """
 
 from __future__ import annotations
@@ -34,8 +34,15 @@ from ..vendor.nexoidc import providers
 from ..vendor.nexteilen import api as teilen_api
 from .teilen import SCHEMA_NAMES
 
-#: What nexdiary offers the app under ``/api/app/1`` besides the module's routes, the same in ``hello`` and ``me``.
-FEATURES = (teilen_api.FEATURE,)
+#: What nexdiary offers the app under ``/api/app/1`` besides the module's routes, the same in ``hello`` and ``me``
+#: (contract ``vertrag-app1.md`` 2): the diary itself (``routers/app1.py``), waiting for changes, sharing (module
+#: teilen) and the lean ways to the AI, the review, the statistics, the book, the time capsules and the family question.
+FEATURES = ("diary", "wait", teilen_api.FEATURE, "ai", "review", "stats", "book", "capsules", "family")
+
+
+def features() -> list[str]:
+    """``FEATURES``, and ``push`` while a relay is named: only then can the server tell a device anything."""
+    return [*FEATURES, *(["push"] if geraete.relay_url() else [])]
 
 #: The dependency of nexdiary's own ``/api/app/1`` routes: the paired device and its account, or the module's
 #: refusal (``device_disconnected``, ``account_blocked``, ``app_disabled`` …).
@@ -63,7 +70,7 @@ def hello() -> api.NexgeraeteHello:
             ways.append("password")
         if providers.public_list(SqlStore(db)):
             ways.append("oidc")
-    return api.NexgeraeteHello(version=__version__, sign_in=ways, features=list(FEATURES))
+    return api.NexgeraeteHello(version=__version__, sign_in=ways, features=features())
 
 
 router = APIRouter()
@@ -75,21 +82,6 @@ router.include_router(api.app_router(
     config=geraete.CONFIG, store=geraete.store, brake=BRAKE, on_paired=_on_paired, sender=client_ip,
     send=geraete.send, clock=geraete.clock, hello=hello,
 ))
-
-
-@router.get("/api/app/1/me", tags=["app"], summary="The paired device's account and what this server offers")
-def me(caller: Device) -> dict[str, Any]:
-    with SessionLocal() as db:
-        row = db.get(AccountRow, int(caller.holder.id))
-        profile = row.profile if row is not None and isinstance(row.profile, dict) else {}
-        zone = profile.get("timezone") if isinstance(profile.get("timezone"), str) else ""
-    return {
-        **api.me_fields(geraete.CONFIG, caller),
-        "version": __version__,
-        "features": list(FEATURES),
-        # The person's own time zone (the days of the diary are calendar days in it); empty: the server's.
-        "time_zone": zone,
-    }
 
 
 def _device_viewer(caller: Device) -> Any:

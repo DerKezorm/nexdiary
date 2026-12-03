@@ -1082,6 +1082,37 @@ class AppGoneSibling(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 
+#: --- What changed, for the app (``/api/app/1/changes``, an addition on top of schema 18) ---------------------------
+
+
+class AppSeq(Base):
+    """The one counter of the server: every change that touches a day or a collection of a person takes the next number
+    (``services/app_sync.py``). ``floor``: numbers below it were given out before a restore and are not taken any more
+    (``410 cursor_expired``). One row, ``id`` 1."""
+
+    __tablename__ = "app_seq"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer, default=0)
+    floor: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+
+
+class AppStamp(Base):
+    """The last number a day (``key`` its date) or a collection of a person took, written by triggers on every table
+    that holds a part of it (``db._APP_SYNC_TRIGGERS``), whatever code writes. A day with nothing left keeps its stamp:
+    the app learns that it is gone."""
+
+    __tablename__ = "app_stamps"
+    __table_args__ = (Index("ix_app_stamps_user_seq", "user_id", "seq"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    #: ``day``, ``values``, ``templates``, ``prompts``, ``account``, ``signal``.
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    #: The date of a day, the name of a signal, empty for a collection.
+    key: Mapped[str] = mapped_column(String(16), primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer)
+
+
 #: A locked day takes no attachment and gives none away, whatever code asks; the cascade of a deleted account (its row
 #: is gone by then) still takes them.
 for _statement in (
@@ -1124,6 +1155,8 @@ __all__ = [
     "AppDevice",
     "AppGoneSibling",
     "AppPairing",
+    "AppSeq",
+    "AppStamp",
     "Attachment",
     "AuthSession",
     "Base",

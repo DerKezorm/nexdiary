@@ -14,7 +14,8 @@ Whoever changes a table in ``models.py`` raises ``SCHEMA_VERSION``, writes the s
 One exception, ``ADDITIONS`` (as nexpaper has them): new tables and new columns with a default that the released
 version before opens without knowing them. They are made at every start when missing (a backup first, the first time)
 and do not raise the version, so that version can still start on this database (it refuses one of a higher version):
-the way back for one version (the shared account module, back to 0.12.0; the device module geraete, back to 0.15.0).
+the way back for one version (the shared account module, back to 0.12.0; the device module geraete and the stamps of
+the app's ``changes``, back to 0.15.0).
 The record of the current version holds them; ``tests/schema/released/`` keeps what the released version made. Like a
 step, each is written out as its tables stood, not taken from the models; from ``ADDITIONS_ON`` on they run before
 every later step too, so that a step finds their tables.
@@ -735,7 +736,213 @@ def _additions_geraete(connection: Connection) -> None:
         connection.exec_driver_sql(statement)
 
 
-ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts, _additions_mcp, _additions_geraete]
+#: What changed, for the app (``services/app_sync.py``, ``models.AppSeq`` and ``models.AppStamp``): the counter of the
+#: server and the last number of every day and collection of a person. Written out as they stood then.
+_APP_SYNC_TABLES: tuple[str, ...] = (
+    (
+        "CREATE TABLE IF NOT EXISTS app_seq ( id INTEGER NOT NULL, seq INTEGER NOT NULL, "
+        "floor INTEGER DEFAULT 0 NOT NULL, PRIMARY KEY (id) )"
+    ),
+    (
+        "CREATE TABLE IF NOT EXISTS app_stamps ( user_id INTEGER NOT NULL, kind VARCHAR(16) NOT NULL, "
+        "key VARCHAR(16) NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (user_id, kind, key), "
+        "FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE )"
+    ),
+    "CREATE INDEX IF NOT EXISTS ix_app_stamps_user_seq ON app_stamps (user_id, seq)",
+)
+
+_UPSERT = "ON CONFLICT (user_id, kind, key) DO UPDATE SET seq = excluded.seq;"
+
+
+def _stamp(user: str, kind: str, key: str, when: str = "") -> str:
+    """The next number of the server for one day or collection of one person. Only while the person's row is there:
+    deleting an account deletes its days through the same triggers after the row is gone, and a stamp then would fail
+    its foreign key (the stamps go with the account)."""
+    extra = f" AND ({when})" if when else ""
+    return (
+        "UPDATE app_seq SET seq = seq + 1 WHERE id = 1; "  # noqa: S608 - constants
+        f"INSERT INTO app_stamps (user_id, kind, key, seq) SELECT {user}, '{kind}', {key}, seq FROM app_seq "
+        f"WHERE id = 1 AND EXISTS (SELECT 1 FROM users WHERE users.id = {user}){extra} {_UPSERT}"
+    )
+
+
+def _stamp_each(people: str, kind: str, key: str) -> str:
+    """The next number for each person ``people`` names (a select of ``u`` and ``k``, every person at most once):
+    they share it, which is no harm, since a number is read per person."""
+    return (
+        "UPDATE app_seq SET seq = seq + 1 WHERE id = 1; "  # noqa: S608 - constants
+        f"INSERT INTO app_stamps (user_id, kind, key, seq) SELECT them.u, '{kind}', {key}, "
+        f"(SELECT seq FROM app_seq WHERE id = 1) FROM ({people}) AS them "
+        f"WHERE EXISTS (SELECT 1 FROM users WHERE users.id = them.u) {_UPSERT}"
+    )
+
+
+def _day_rows(table: str, user: str = "user_id", day: str = "date") -> list[tuple[str, str, str]]:
+    """A table that holds a part of a day: every insert, change and delete stamps that day (both days when a row moves
+    to another one)."""
+    moved = f"NEW.{user} IS NOT OLD.{user} OR NEW.{day} IS NOT OLD.{day}"
+    return [
+        (f"trg_app_{table}_insert", f"AFTER INSERT ON {table}", _stamp(f"NEW.{user}", "day", f"NEW.{day}")),
+        (f"trg_app_{table}_update", f"AFTER UPDATE ON {table}",
+         _stamp(f"OLD.{user}", "day", f"OLD.{day}") + " " + _stamp(f"NEW.{user}", "day", f"NEW.{day}", moved)),
+        (f"trg_app_{table}_delete", f"AFTER DELETE ON {table}", _stamp(f"OLD.{user}", "day", f"OLD.{day}")),
+    ]
+
+
+def _collection(table: str, kind: str) -> list[tuple[str, str, str]]:
+    return [
+        (f"trg_app_{table}_{event}", f"AFTER {event.upper()} ON {table}",
+         _stamp(f"{row}.user_id", kind, "''"))
+        for event, row in (("insert", "NEW"), ("update", "NEW"), ("delete", "OLD"))
+    ]
+
+
+def _recipients(row: str) -> str:
+    return f"SELECT to_user_id AS u FROM shares WHERE owner_id = {row}.user_id AND day_date = {row}.date"  # noqa: S608
+
+
+def _holders(capsule: str) -> str:
+    return f"SELECT user_id AS u FROM capsule_keys WHERE capsule_id = {capsule}"  # noqa: S608 - constants
+
+
+#: The people who take part in the family question: an answer is news to each of them.
+_FAMILY = ("SELECT id AS u FROM users WHERE CASE WHEN json_valid(profile) THEN json_extract(profile, '$.family') END "
+           "= 1")
+
+_ACCOUNT_CHANGED = " OR ".join(f"NEW.{column} IS NOT OLD.{column}"
+                               for column in ("profile", "display_name", "name", "avatar_at", "language"))
+
+#: Every trigger that keeps the stamps: (name, when, body). Whatever writes (the web, the app, ``/api/v1``, MCP, the
+#: planners, raw SQL) gives the day or the collection it touched a new number.
+_APP_SYNC_TRIGGERS: tuple[tuple[str, str, str], ...] = (
+    (
+        "trg_app_days_insert", "AFTER INSERT ON days", _stamp("NEW.user_id", "day", "NEW.date"),
+    ),
+    (
+        # What the people a day is shared with read changes with it.
+        "trg_app_days_update", "AFTER UPDATE ON days",
+        _stamp("NEW.user_id", "day", "NEW.date") + " "
+        + _stamp_each(_recipients("NEW"), "signal", "'shared_with_me'"),
+    ),
+    (
+        "trg_app_days_delete", "AFTER DELETE ON days",
+        _stamp("OLD.user_id", "day", "OLD.date") + " " + _stamp_each(_recipients("OLD"), "signal", "'shared_with_me'"),
+    ),
+    *_day_rows("notes"),
+    *_day_rows("photos"),
+    *_day_rows("drafts"),
+    *_day_rows("attachments"),
+    *[
+        (f"trg_app_shares_{event}", f"AFTER {event.upper()} ON shares",
+         _stamp(f"{row}.owner_id", "day", f"{row}.day_date") + " "
+         + _stamp(f"{row}.to_user_id", "signal", "'shared_with_me'"))
+        for event, row in (("insert", "NEW"), ("update", "NEW"), ("delete", "OLD"))
+    ],
+    *[
+        # A heart is the owner's news: the day shows who sent one.
+        (f"trg_app_hearts_{event}", f"AFTER {event.upper()} ON hearts",
+         _stamp_each(f"SELECT owner_id AS u, day_date AS k FROM shares WHERE id = {row}.share_id",  # noqa: S608
+                     "day", "them.k"))
+        for event, row in (("insert", "NEW"), ("update", "NEW"), ("delete", "OLD"))
+    ],
+    *[
+        (f"trg_app_share_seen_{event}", f"AFTER {event.upper()} ON share_seen",
+         _stamp_each(f"SELECT to_user_id AS u FROM shares WHERE id = {row}.share_id",  # noqa: S608 - constants
+                     "signal", "'shared_with_me'"))
+        for event, row in (("insert", "NEW"), ("delete", "OLD"))
+    ],
+    *_collection("value_defs", "values"),
+    *_collection("writing_templates", "templates"),
+    *_collection("writing_prompts", "prompts"),
+    (
+        # Every collection of a new account has a stamp from the start: a full list names it, empty as it is.
+        "trg_app_users_insert", "AFTER INSERT ON users",
+        " ".join(_stamp("NEW.id", kind, "''") for kind in ("account", "values", "templates", "prompts")),
+    ),
+    (
+        "trg_app_users_update",
+        f"AFTER UPDATE OF profile, display_name, name, avatar_at, language ON users WHEN {_ACCOUNT_CHANGED}",
+        _stamp("NEW.id", "account", "''"),
+    ),
+    *[
+        (f"trg_app_capsule_keys_{event}", f"AFTER {what} ON capsule_keys",
+         _stamp(f"{row}.user_id", "signal", "'capsules'"))
+        for event, what, row in (("insert", "INSERT", "NEW"),
+                                 ("update", "UPDATE OF read_at, recipient, key_enc", "NEW"),
+                                 ("delete", "DELETE", "OLD"))
+    ],
+    ("trg_app_capsules_update", "AFTER UPDATE ON capsules", _stamp_each(_holders("NEW.id"), "signal", "'capsules'")),
+    *[
+        (f"trg_app_capsule_photos_{event}", f"AFTER {event.upper()} ON capsule_photos",
+         _stamp_each(_holders(f"{row}.capsule_id"), "signal", "'capsules'"))
+        for event, row in (("insert", "NEW"), ("delete", "OLD"))
+    ],
+    *[
+        (f"trg_app_family_answers_{event}", f"AFTER {event.upper()} ON family_answers",
+         _stamp_each(_FAMILY, "signal", "'family'"))
+        for event in ("insert", "update", "delete")
+    ],
+)
+
+APP_SYNC_TRIGGERS = tuple(name for name, _, _ in _APP_SYNC_TRIGGERS)
+
+#: The first numbers, in the same transaction as the triggers: every day of every account with anything on it, and
+#: every collection, so that a full list sees what was there before.
+_APP_SYNC_FILL: tuple[str, ...] = (
+    (
+        "INSERT INTO app_stamps (user_id, kind, key, seq) SELECT u, 'day', k, "  # noqa: S608 - constants
+        "(SELECT seq FROM app_seq WHERE id = 1) + row_number() OVER (ORDER BY u, k) FROM ("
+        "SELECT user_id AS u, date AS k FROM days UNION SELECT user_id, date FROM notes "
+        "UNION SELECT user_id, date FROM photos UNION SELECT user_id, date FROM drafts "
+        "UNION SELECT user_id, date FROM attachments UNION SELECT owner_id, day_date FROM shares) "
+        f"WHERE u IN (SELECT id FROM users) {_UPSERT}"
+    ),
+    "UPDATE app_seq SET seq = max(seq, (SELECT coalesce(max(seq), 0) FROM app_stamps)) WHERE id = 1",
+    (
+        "INSERT INTO app_stamps (user_id, kind, key, seq) SELECT users.id, kinds.k, '', "  # noqa: S608 - constants
+        "(SELECT seq FROM app_seq WHERE id = 1) + row_number() OVER (ORDER BY users.id, kinds.k) FROM users, "
+        "(SELECT 'account' AS k UNION ALL SELECT 'values' UNION ALL SELECT 'templates' UNION ALL SELECT 'prompts') "
+        f"AS kinds WHERE true {_UPSERT}"
+    ),
+    "UPDATE app_seq SET seq = max(seq, (SELECT coalesce(max(seq), 0) FROM app_stamps)) WHERE id = 1",
+)
+
+
+def _table_there(connection: Connection, name: str) -> bool:
+    found = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
+    return connection.exec_driver_sql(found, (name,)).first() is not None
+
+
+def app_sync_missing(connection: Connection) -> bool:
+    """The database still lacks the counter, the stamps or one of their triggers (made by 0.15.0 or before)."""
+    if not _table_there(connection, "app_seq") or not _table_there(connection, "app_stamps"):
+        return True
+    if connection.exec_driver_sql("SELECT 1 FROM app_seq WHERE id = 1").first() is None:
+        return True
+    there = {row[0] for row in connection.exec_driver_sql("SELECT name FROM sqlite_master WHERE type = 'trigger'")}
+    return not set(APP_SYNC_TRIGGERS) <= there
+
+
+def _additions_app_sync(connection: Connection) -> None:
+    """The counter and the stamps of the app's ``changes``, their triggers, and the first numbers for everything that
+    is there (only when the counter is new: a database made by 0.15.0, a new one, or a restored older backup)."""
+    first = not _table_there(connection, "app_stamps") or not _table_there(connection, "app_seq") or (
+        connection.exec_driver_sql("SELECT 1 FROM app_seq WHERE id = 1").first() is None)
+    for statement in _APP_SYNC_TABLES:
+        connection.exec_driver_sql(statement)
+    connection.exec_driver_sql("INSERT OR IGNORE INTO app_seq (id, seq, floor) VALUES (1, 0, 0)")
+    if first:
+        for statement in _APP_SYNC_FILL:
+            connection.exec_driver_sql(statement)
+    for name, when, body in _APP_SYNC_TRIGGERS:
+        event, _, condition = when.partition(" WHEN ")
+        condition = f" WHEN {condition}" if condition else ""
+        connection.exec_driver_sql(
+            f"CREATE TRIGGER IF NOT EXISTS {name} {event} FOR EACH ROW{condition} BEGIN {body} END")
+
+
+ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts, _additions_mcp, _additions_geraete,
+                                                 _additions_app_sync]
 
 #: The schema the additions are made on: the one of 0.12.0. From there on they run before every later step too.
 ADDITIONS_ON = 18
@@ -860,7 +1067,8 @@ def _init(schema: Engine) -> None:
     check_version(current)
     with schema.begin() as connection:
         accounts = accounts_missing(connection)
-        missing = accounts or mcp_missing(connection) or geraete_missing(connection)
+        missing = (accounts or mcp_missing(connection) or geraete_missing(connection)
+                   or app_sync_missing(connection))
     if missing and current >= SCHEMA_VERSION:
         # The additions change the database of the version before: the backup is the way back, as before a step.
         from .services import backups

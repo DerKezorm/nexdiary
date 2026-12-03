@@ -232,6 +232,32 @@ def _end_restored_sessions(database: Path) -> None:
         connection.close()
 
 
+def _counter_of(database: Path) -> int:
+    """The counter of the app's ``changes`` in the database about to be replaced (0 without one)."""
+    from . import app_sync
+
+    if not database.exists():
+        return 0
+    connection = sqlite3.connect(database)
+    try:
+        return app_sync.counter_of_file(connection)
+    finally:
+        connection.close()
+
+
+def _lift_counter(database: Path, before: int) -> None:
+    """The restored database counts on above every number given out before: an app with an older cursor hears
+    ``410 cursor_expired`` and starts again from 0, none takes a number twice."""
+    from . import app_sync
+
+    connection = sqlite3.connect(database)
+    try:
+        app_sync.lift_after_restore(before, connection)
+        connection.commit()
+    finally:
+        connection.close()
+
+
 class NexdiaryHooks(nexsicherung.AppHooks):
     # --- What goes in
 
@@ -373,6 +399,8 @@ class NexdiaryHooks(nexsicherung.AppHooks):
         database_aside = target.with_name(f"{target.name}.replaced-{stamp}")
         key_aside = key.with_name(f"{key.name}.replaced-{stamp}")
         moved = database_moved = key_moved = False
+        # The app's counter of what changed must not go back with the restore (``app_sync.lift_after_restore``).
+        counted = _counter_of(target)
         try:
             if root.exists():
                 os.rename(root, aside)
@@ -389,6 +417,7 @@ class NexdiaryHooks(nexsicherung.AppHooks):
                 database_moved = True
             shutil.copyfile(pending / "nexdiary.db", target)
             _end_restored_sessions(target)
+            _lift_counter(target, counted)
             if (pending / "secret.key").is_file():
                 if key.exists():
                     os.replace(key, key_aside)

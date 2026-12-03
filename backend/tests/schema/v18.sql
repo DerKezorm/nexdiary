@@ -5,6 +5,8 @@ CREATE TABLE app_codes ( code_hash VARCHAR(64) NOT NULL, account_id INTEGER NOT 
 CREATE TABLE app_devices ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, name VARCHAR(80) NOT NULL, key_hash VARCHAR(64) NOT NULL, created_at DATETIME NOT NULL, last_seen_at DATETIME, kind VARCHAR(16) NOT NULL, model VARCHAR(64), system VARCHAR(64), app_version VARCHAR(32), via VARCHAR(16), push_ticket VARCHAR(1024), push_key VARCHAR(64), push_understands JSON, push_kinds JSON, PRIMARY KEY (id), FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE, UNIQUE (key_hash) );
 CREATE TABLE app_gone_siblings ( id INTEGER NOT NULL, account_id INTEGER NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id), FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE );
 CREATE TABLE app_pairings ( id VARCHAR(32) NOT NULL, account_id INTEGER NOT NULL, secret_hash VARCHAR(64) NOT NULL, code_hash VARCHAR(64) NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL, used_at DATETIME, device_id INTEGER, PRIMARY KEY (id), FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE );
+CREATE TABLE app_seq ( id INTEGER NOT NULL, seq INTEGER NOT NULL, floor INTEGER DEFAULT 0 NOT NULL, PRIMARY KEY (id) );
+CREATE TABLE app_stamps ( user_id INTEGER NOT NULL, kind VARCHAR(16) NOT NULL, "key" VARCHAR(16) NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (user_id, kind, "key"), FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE );
 CREATE TABLE attachments ( id INTEGER NOT NULL, uid VARCHAR(32) NOT NULL, user_id INTEGER NOT NULL, date VARCHAR(10) NOT NULL, kind VARCHAR(8) NOT NULL, status VARCHAR(12) NOT NULL, file_id VARCHAR(32), size INTEGER NOT NULL, preview_size INTEGER NOT NULL, upload_id VARCHAR(36), meta_enc BLOB NOT NULL, created_at DATETIME NOT NULL, queued_at DATETIME, PRIMARY KEY (id), CONSTRAINT uq_attachments_uid UNIQUE (uid), CONSTRAINT uq_attachments_user_upload UNIQUE (user_id, upload_id), FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE );
 CREATE TABLE auth_sessions ( id INTEGER NOT NULL, token_hash VARCHAR(64) NOT NULL, account_id INTEGER NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL, last_seen_at DATETIME NOT NULL, ip VARCHAR(64) NOT NULL, user_agent VARCHAR(255) NOT NULL, uid VARCHAR(32) DEFAULT '' NOT NULL, remember BOOLEAN DEFAULT 1 NOT NULL, stage VARCHAR(8) DEFAULT 'full' NOT NULL, provider_checked BOOLEAN DEFAULT 0 NOT NULL, kind VARCHAR(8) DEFAULT 'browser' NOT NULL, PRIMARY KEY (id), UNIQUE (token_hash), FOREIGN KEY(account_id) REFERENCES users (id) ON DELETE CASCADE );
 CREATE TABLE auto_marks ( user_id INTEGER NOT NULL, tried_for VARCHAR(10) NOT NULL, PRIMARY KEY (user_id), FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE );
@@ -57,6 +59,7 @@ CREATE INDEX ix_app_devices_account_id ON app_devices (account_id);
 CREATE INDEX ix_app_gone_siblings_account_id ON app_gone_siblings (account_id);
 CREATE INDEX ix_app_pairings_account_id ON app_pairings (account_id);
 CREATE INDEX ix_app_pairings_code_hash ON app_pairings (code_hash);
+CREATE INDEX ix_app_stamps_user_seq ON app_stamps (user_id, seq);
 CREATE INDEX ix_attachments_status ON attachments (status);
 CREATE INDEX ix_attachments_user_date ON attachments (user_id, date);
 CREATE INDEX ix_auth_sessions_account_id ON auth_sessions (account_id);

@@ -31,7 +31,7 @@ from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import delete  # noqa: E402
+from sqlalchemy import delete, text  # noqa: E402
 
 from app.db import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
@@ -78,6 +78,10 @@ def clean_db(schema: None) -> Iterator[None]:
         for table in reversed(Base.metadata.sorted_tables):
             db.execute(delete(table))
         db.execute(delete(Setting))
+        # The counter of the app's ``changes`` is one row that must stay (the triggers count on it); its stamps went
+        # above, but deleting the rows stamped some again.
+        db.execute(text("DELETE FROM app_stamps"))
+        db.execute(text("INSERT OR REPLACE INTO app_seq (id, seq, floor) VALUES (1, 0, 0)"))
         # nexdiary asks every account for a second factor from the start. Most tests are about something else and
         # sign in with a password alone; the tests of the second factor turn it on (``require_second_factor``).
         db.add(Setting(key="two_factor_required", value=False))

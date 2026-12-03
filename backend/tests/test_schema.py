@@ -69,9 +69,19 @@ def drop_geraete(connection: sqlite3.Connection) -> None:
         connection.execute(f"DROP TABLE IF EXISTS {table}")
 
 
+def drop_app_sync(connection: sqlite3.Connection) -> None:
+    """Takes away what the stamps of the app's ``changes`` added on top of version 18 without a new number
+    (``db.ADDITIONS``): the triggers first, since they name the tables."""
+    for name in database.APP_SYNC_TRIGGERS:
+        connection.execute(f"DROP TRIGGER IF EXISTS {name}")
+    for table in ("app_stamps", "app_seq"):
+        connection.execute(f"DROP TABLE IF EXISTS {table}")
+
+
 def drop_v18(connection: sqlite3.Connection) -> None:
     """Takes away what version 18 and everything after it added (the attachments of a day, with the triggers of a
-    locked day), and what the account and device modules added on top of it."""
+    locked day), and what the account and device modules and the app's stamps added on top of it."""
+    drop_app_sync(connection)
     drop_geraete(connection)
     drop_accounts(connection)
     connection.execute("DROP TABLE attachments")

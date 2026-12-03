@@ -62,7 +62,7 @@ def test_a_database_of_0_15_0_gets_the_device_tables_keeps_its_number_and_pairs_
                              json={"secret": started.json()["secret"], "device_name": "Phone", "device_kind": "ios"})
         assert picked.status_code == 200, picked.text
         me = device.get("/api/app/1/me", headers={"Authorization": f"Bearer {picked.json()['token']}"})
-        assert me.status_code == 200 and me.json()["features"] == ["shares"]
+        assert me.status_code == 200 and {"diary", "shares"} <= set(me.json()["features"])
     # Made once: the next start finds the tables and makes no backup.
     database.init_db()
     assert made == ["before the shared modules"]
