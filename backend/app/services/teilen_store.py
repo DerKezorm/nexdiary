@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session
 from ..models import OPERATOR, Account, Share, UtcDateTime
 from ..security import decrypt_secret, encrypt_secret
 from ..vendor import nexpost, nexteilen
-from . import diary, notices, settings_service
+from . import diary, geraete, notices, settings_service
 from .post_store import PostStore
 
 KIND = "day"
@@ -106,6 +106,8 @@ class TeilenStore:
         self.base = base
         self.language = language
         self._post: PostStore | None = None
+        # New shares of this request, told to the paired devices of their people once they stand (``commit``).
+        self._told: list[tuple[int, str, int]] = []
 
     # --- Things and shares --------------------------------------------------------------------------------------
 
@@ -165,6 +167,8 @@ class TeilenStore:
             if not diary.day_exists(self.db, owner, day):
                 raise nexteilen.ShareError("share_not_found", "Not found.")
             raise nexteilen.ShareError("share_person_not_found", "This person does not exist.")
+        if change.before is None:
+            self._told.append((owner, day, int(account)))
 
     def remove_share(self, kind: str, thing_id: Any, account: Any, change: nexteilen.Change) -> None:
         owner, day = parse_day_id(str(thing_id))
@@ -251,6 +255,9 @@ class TeilenStore:
 
     def commit(self) -> None:
         self.db.commit()
+        told, self._told = self._told, []
+        for owner, day, person in told:
+            geraete.tell_shared_later(owner, day, [person])
 
 
 def request_store(request: Request) -> Iterator[TeilenStore]:

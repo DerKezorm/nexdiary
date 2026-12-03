@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from ..errors import error
 from ..models import Account, Day, Heart, Note, Photo, Share, ShareSeen, UtcDateTime
-from . import attachments, covers, diary, photos, vault
+from . import attachments, covers, diary, geraete, photos, vault
 
 #: The most people one day can be shared with in one go; a family is far smaller.
 RECIPIENTS_MAX = 50
@@ -112,6 +112,7 @@ def share_day(db: Session, owner_id: int, day: str, to: list[int], with_values: 
     try:
         if not diary.day_exists(db, owner_id, day):
             raise error("not_found", "Not found.", 404)
+        before = set(db.scalars(select(Share.to_user_id).where(Share.owner_id == owner_id, Share.day_date == day)))
         # Everybody not named loses the day: written as "not in", so that one named twice at once stays.
         db.execute(delete(Share).where(Share.owner_id == owner_id, Share.day_date == day,
                                        Share.to_user_id.not_in(recipients)))
@@ -139,6 +140,8 @@ def share_day(db: Session, owner_id: int, day: str, to: list[int], with_values: 
     except Exception:
         db.rollback()
         raise
+    # Who sees the day from now on hears it on a paired device; whoever saw it already does not hear it again.
+    geraete.tell_shared_later(owner_id, day, [person for person in recipients if person not in before])
     return shares_of_day(db, owner_id, day)
 
 

@@ -42,7 +42,7 @@ from sqlalchemy.orm import Session
 from .. import clock
 from ..errors import error
 from ..models import Account, FamilyAnswer, UtcDateTime
-from . import diary, vault
+from . import diary, geraete, vault
 
 #: The longest answer.
 ANSWER_MAX = 500
@@ -341,7 +341,8 @@ def answer(db: Session, account: Account, day: str, words: str, note_uid: str, l
             {"user": account.id, "day": day, "question": question, "sealed": sealed, "note": note_uid,
              "now": moment},
         )
-        if inserted.rowcount == 1:
+        new = inserted.rowcount == 1
+        if new:
             _note_for(db, account, dek, diary.note_day(account).isoformat(), words, note_uid, question, language)
         else:
             standing = db.execute(select(FamilyAnswer.text_enc, FamilyAnswer.note_uid)
@@ -360,6 +361,9 @@ def answer(db: Session, account: Account, day: str, words: str, note_uid: str, l
     except Exception:
         db.rollback()
         raise
+    if new:
+        # The others hear that an answer is there (never the answer: they read it only after answering themselves).
+        geraete.tell_family_later(account.id, day)
     db.expire_all()
     return view(db, account, language)
 

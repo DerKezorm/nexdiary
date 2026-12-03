@@ -57,7 +57,7 @@ from sqlalchemy.orm import Session
 from .. import clock
 from ..errors import error
 from ..models import Account, Capsule, CapsuleKey, CapsulePhoto, CapsuleUpload, UtcDateTime
-from . import diary, notices, photos, push, quota, vault
+from . import diary, geraete, notices, photos, push, quota, vault
 
 logger = logging.getLogger("nexdiary.capsules")
 
@@ -1069,7 +1069,7 @@ def announce(capsule_id: int) -> int:
         sender = db.get(Account, capsule.sender_id)
         if sender is None or sender.out:
             return 0
-        name, opens_on = name_of(sender), capsule.opens_on
+        name, opens_on, uid = name_of(sender), capsule.opens_on, capsule.uid
         waiting = list(db.scalars(
             select(CapsuleKey.user_id).join(Account, Account.id == CapsuleKey.user_id)
             .where(CapsuleKey.capsule_id == capsule_id, CapsuleKey.recipient.is_(True),
@@ -1090,6 +1090,10 @@ def announce(capsule_id: int) -> int:
 
         result = push.send_to_person(person, for_lang)
         logger.info("Time capsule arrival pushed devices=%s", result.sent)
+        # The paired devices as well: who sent it and the day it opens, never a word of the letter. ``id`` opens it in
+        # the app (contract app 1, section 8); ``capsule`` names the same.
+        geraete.tell(person, geraete.CAPSULE, "capsule_arrived", name=name, day=opens_on,
+                     collapse=f"capsule-{uid}", id=uid, capsule=uid, event="arrived", opens_on=opens_on)
         told += 1
     return told
 
@@ -1118,7 +1122,8 @@ def run_once(now: datetime | None = None) -> int:
     sent = 0
     with SessionLocal() as db:
         rows = db.execute(
-            select(CapsuleKey.capsule_id, CapsuleKey.user_id, CapsuleKey.zone, Capsule.opens_on, Capsule.sender_id)
+            select(CapsuleKey.capsule_id, CapsuleKey.user_id, CapsuleKey.zone, Capsule.opens_on, Capsule.sender_id,
+                   Capsule.uid)
             .join(Capsule, Capsule.id == CapsuleKey.capsule_id)
             .where(CapsuleKey.recipient.is_(True), CapsuleKey.open_sent.is_(False), Capsule.opens_on <= horizon)
         ).all()
@@ -1149,6 +1154,9 @@ def run_once(now: datetime | None = None) -> int:
 
             result = push.send_to_person(row.user_id, for_lang)
             logger.info("Time capsule opening pushed devices=%s", result.sent)
+            # ``event`` is ``opened`` for each of the three; the words tell from whom.
+            geraete.tell(row.user_id, geraete.CAPSULE, f"capsule_{kind}", name=name, collapse=f"capsule-{row.uid}",
+                         id=row.uid, capsule=row.uid, event="opened", opens_on=row.opens_on)
             sent += 1
         except Exception:
             # One person's trouble never stops the others.
