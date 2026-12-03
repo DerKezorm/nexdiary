@@ -611,18 +611,21 @@ def clean_value_fields(fields: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def create_value(db: Session, account_id: int, dek: bytes, fields: dict[str, Any]) -> dict[str, Any]:
+def create_value(db: Session, account_id: int, dek: bytes, fields: dict[str, Any],
+                 uid: str | None = None) -> dict[str, Any]:
+    """A new value at the end; ``uid`` is the id the app made for it (``VALUE_ID``), else one is made here."""
     data = {"name": "", "low": "", "high": "", "hint": "", "active": True, **clean_value_fields(fields)}
     if not data["name"]:
         raise error("value_name_missing", "A value needs a name.", 422)
-    uid = _new_value_id()
+    uid = uid or _new_value_id()
     sealed = vault.seal_json(dek, data, _value_aad(account_id, uid))
     # Counting and adding in one statement: two adds at the same moment cannot pass the limit together.
     inserted = db.execute(
         text(
             "INSERT INTO value_defs (uid, user_id, position, data_enc, created_at) "
             "SELECT :uid, :user, (SELECT coalesce(max(position), -1) + 1 FROM value_defs WHERE user_id = :user), "
-            ":data, :now WHERE (SELECT count(*) FROM value_defs WHERE user_id = :user) < :limit"
+            ":data, :now WHERE (SELECT count(*) FROM value_defs WHERE user_id = :user) < :limit "
+            "ON CONFLICT (user_id, uid) DO NOTHING"
         ).bindparams(bindparam("now", type_=UtcDateTime())),
         {"uid": uid, "user": account_id, "data": sealed, "now": now(), "limit": VALUE_DEFS_MAX},
     )
@@ -630,6 +633,9 @@ def create_value(db: Session, account_id: int, dek: bytes, fields: dict[str, Any
         quota.check_after_write(db, account_id, len(sealed))
     db.commit()
     if inserted.rowcount != 1:
+        if uid in _value_ids(db, account_id):
+            # The app sent the same new value twice at once: the other request made it.
+            return change_value(db, account_id, dek, uid, fields)
         raise error("too_many_values", "There are as many values as there may be.", 409, max=VALUE_DEFS_MAX)
     row = db.execute(select(ValueDef.uid, ValueDef.position, ValueDef.data_enc)
                      .where(ValueDef.user_id == account_id, ValueDef.uid == uid)).one()
@@ -1261,12 +1267,14 @@ def check_cover(db: Session, account_id: int, day: str, cover: Any) -> str | Non
     raise error("cover_unknown", "There is no such cover.", 422)
 
 
-def delete_day(db: Session, account_id: int, day: str) -> None:
+def delete_day(db: Session, account_id: int, day: str, revision: int | None = None) -> None:
     """The page of the day: its title, text, tags, ratings and the choice of its cover, and with it every share of the
     day (the foreign key cascades) and the draft of the day, in the same transaction, so that no old draft comes back
     over the empty day. The notes stay (the raw notes are always kept), and the photos of the day; the photos taken for
-    the text alone are the caller's to tidy (``tidy_text_photos``)."""
-    gone = db.execute(delete(Day).where(Day.user_id == account_id, Day.date == day, Day.locked_at.is_(None)))
+    the text alone are the caller's to tidy (``tidy_text_photos``). With ``revision`` only exactly that revision of the
+    page goes (``not_found`` else)."""
+    onto = (Day.revision == revision,) if revision is not None else ()
+    gone = db.execute(delete(Day).where(Day.user_id == account_id, Day.date == day, Day.locked_at.is_(None), *onto))
     if gone.rowcount == 1:
         db.execute(delete(Draft).where(Draft.user_id == account_id, Draft.date == day))
     db.commit()

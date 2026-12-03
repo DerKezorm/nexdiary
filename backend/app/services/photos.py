@@ -29,6 +29,7 @@ import re
 import secrets
 import threading
 import time
+import uuid
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -285,6 +286,22 @@ def check_upload_id(value: str) -> str:
     return value
 
 
+def app_upload_id(uid: str) -> str:
+    """The upload id of a photo the app named itself (32 hex): the same id written as a UUID, so that sending it again
+    finds the photo made the first time."""
+    return str(uuid.UUID(hex=uid))
+
+
+def by_upload(db: Session, account_id: int, upload_id: str) -> dict[str, Any] | None:
+    row = _by_upload(db, account_id, upload_id)
+    return view(row) if row is not None else None
+
+
+def taken(db: Session, uid: str) -> bool:
+    """Whether any account has a photo with this id (ids are the names of files, one for the whole server)."""
+    return db.scalar(select(Photo.id).where(Photo.uid == uid)) is not None
+
+
 def owned(db: Session, account_id: int, uid: str) -> bool:
     return db.scalar(select(Photo.id).where(Photo.user_id == account_id, Photo.uid == uid)) is not None
 
@@ -335,12 +352,16 @@ def chosen(db: Session, account_id: int, photo: dict[str, Any]) -> dict[str, Any
 @writes
 def add(db: Session, account_id: int, dek: bytes, day: str, upload_id: str | None, drawn: Drawn,
         moment: Any, on_note: bool = False, *, source: str = "upload",
-        asset_key: str | None = None, for_text: bool = False) -> tuple[dict[str, Any], bool]:
+        asset_key: str | None = None, for_text: bool = False, uid: str | None = None,
+        locked_ok: bool = False) -> tuple[dict[str, Any], bool]:
     """Keeps a drawn photo: files first, then the row; the photo and whether it is new. The same upload id again, or
     the same photo of Immich taken over again (``asset_key``), returns the photo that stands (a double tap, a retry
     after a lost answer, two tabs) and leaves no files behind; a photo of Immich taken for the text before and now
     chosen without ``for_text`` stays for good (``chosen``). The row is written only while the day has room and the
-    person's storage too (``quota``), checked in the same statement."""
+    person's storage too (``quota``), checked in the same statement.
+
+    The app names its photo itself (``uid``, contract 5.4); ``locked_ok`` lets a photo it took offline before the day
+    was locked onto that day (the one exception to the lock, decided by the caller)."""
     assert source in SOURCES and (upload_id is not None) != (asset_key is not None)
     assert not (on_note and for_text)
     existing = _by_upload(db, account_id, upload_id, asset_key)
@@ -348,8 +369,9 @@ def add(db: Session, account_id: int, dek: bytes, day: str, upload_id: str | Non
         return _again(db, account_id, existing, asset_key, for_text), False
     from .diary import ensure_open
 
-    ensure_open(db, account_id, day)
-    uid = secrets.token_hex(16)
+    if not locked_ok:
+        ensure_open(db, account_id, day)
+    uid = uid or secrets.token_hex(16)
     original = vault.seal(dek, drawn.original, _aad(account_id, uid, False))
     preview = vault.seal(dek, drawn.preview, _aad(account_id, uid, True))
     _write(_path(uid, False), original)
@@ -363,8 +385,8 @@ def add(db: Session, account_id: int, dek: bytes, day: str, upload_id: str | Non
                 ":width, :height, :size, :preview, :now, :on_note, :for_text "
                 "WHERE (SELECT count(*) FROM photos WHERE user_id = :user AND date = :date) < :limit "
                 # A day locked in between (a second device): decided in this statement.
-                "AND NOT EXISTS (SELECT 1 FROM days WHERE user_id = :user AND date = :date "
-                "AND locked_at IS NOT NULL) "
+                "AND (:locked_ok OR NOT EXISTS (SELECT 1 FROM days WHERE user_id = :user AND date = :date "
+                "AND locked_at IS NOT NULL)) "
                 f"AND (:quota IS NULL OR {quota.USED} + :size + :preview <= :quota) "
                 # The upload id, or the photo of Immich: whichever was there first stays.
                 "ON CONFLICT DO NOTHING"
@@ -372,7 +394,8 @@ def add(db: Session, account_id: int, dek: bytes, day: str, upload_id: str | Non
             {"uid": uid, "user": account_id, "date": day, "upload": upload_id, "asset": asset_key, "source": source,
              "width": drawn.width,
              "height": drawn.height, "size": len(original), "preview": len(preview), "now": moment,
-             "limit": PHOTOS_PER_DAY, "quota": limit, "on_note": bool(on_note), "for_text": bool(for_text)},
+             "limit": PHOTOS_PER_DAY, "quota": limit, "on_note": bool(on_note), "for_text": bool(for_text),
+             "locked_ok": bool(locked_ok)},
         )
         db.commit()
     except Exception:
@@ -384,7 +407,10 @@ def add(db: Session, account_id: int, dek: bytes, day: str, upload_id: str | Non
         found = _by_upload(db, account_id, upload_id, asset_key)
         if found is not None:
             return _again(db, account_id, found, asset_key, for_text), False
-        ensure_open(db, account_id, day)
+        if db.scalar(select(Photo.id).where(Photo.uid == uid)) is not None:
+            raise error("photo_id_taken", "This photo id is taken.", 409)
+        if not locked_ok:
+            ensure_open(db, account_id, day)
         if limit is not None and quota.used(db, account_id) + len(original) + len(preview) > limit:
             raise quota.full(db, limit)
         raise error("too_many_photos", "There are as many photos on this day as there may be.", 409,

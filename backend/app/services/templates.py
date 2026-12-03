@@ -170,7 +170,7 @@ def _heading(value: Any) -> str:
     return line
 
 
-def _template(raw: Any, known: set[str], taken: set[str]) -> dict[str, Any]:
+def _template(raw: Any, known: set[str], taken: set[str], app_ids: bool = False) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise error("invalid_input", "The input is not valid.", 422)
     name = raw.get("name")
@@ -206,7 +206,7 @@ def _template(raw: Any, known: set[str], taken: set[str]) -> dict[str, Any]:
         chosen = new_id()
         while chosen in taken:
             chosen = new_id()
-    elif not isinstance(chosen, str) or chosen not in known:
+    elif not isinstance(chosen, str) or (chosen not in known and not (app_ids and _ID.match(chosen))):
         # Ids are made here; a template the person never had under that id is not one to take.
         raise error("template_unknown", "There is no such template.", 422)
     if chosen in taken:
@@ -216,15 +216,16 @@ def _template(raw: Any, known: set[str], taken: set[str]) -> dict[str, Any]:
 
 
 def save(db: Session, account_id: int, dek: bytes, raw: list[Any], default: str | None,
-         revision: int) -> dict[str, Any]:
+         revision: int, *, app_ids: bool = False) -> dict[str, Any]:
     """Replaces the templates and the default, onto exactly the revision they were read at: ``409 templates_changed``
-    when another save came in between (nothing is written then)."""
+    when another save came in between (nothing is written then). ``app_ids``: a new template may come with an id the
+    app made (12 hex), so that it keeps its name while it waits offline."""
     if len(raw) > MAX_TEMPLATES:
         raise error("too_many_templates", "There are as many templates as there may be.", 422, max=MAX_TEMPLATES)
     row = _row(db, account_id)
     known = {entry["id"] for entry in _open(account_id, dek, row.content_enc)["templates"]} if row else set()
     taken: set[str] = set()
-    templates = [_template(entry, known, taken) for entry in raw]
+    templates = [_template(entry, known, taken, app_ids) for entry in raw]
     if default is not None and default not in taken:
         raise error("template_unknown", "There is no such template.", 422)
     content = {"templates": templates, "default": default}

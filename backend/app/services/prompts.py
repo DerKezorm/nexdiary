@@ -280,6 +280,45 @@ def remove_own(db: Session, account_id: int, dek: bytes, question_id: str) -> di
     return _change(db, account_id, dek, apply)
 
 
+def put_own(db: Session, account_id: int, dek: bytes, question_id: str, text: Any) -> dict[str, Any]:
+    """An own question under the id the app made for it (``own.<12 hex>``); the same id with the same words again
+    changes nothing, with other words it is ``409 prompt_id_taken``."""
+    if not isinstance(question_id, str) or not _OWN_ID.match(question_id):
+        raise error("prompt_id_invalid", "An own question has an id of the form own.<12 hex>.", 422)
+    if not isinstance(text, str):
+        raise error("invalid_input", "The input is not valid.", 422, fields=["text"])
+    line = diary.clean_line(text, QUESTION_MAX, "question_too_long")
+    if not line:
+        raise error("question_empty", "A question needs words.", 422)
+
+    def apply(content: dict[str, Any]) -> dict[str, Any]:
+        for entry in content["own"]:
+            if entry["id"] == question_id:
+                if entry["text"] != line:
+                    raise error("prompt_id_taken", "A question with this id holds other words.", 409)
+                return content
+        if len(content["own"]) >= OWN_MAX:
+            raise error("too_many_questions", "There are as many own questions as there may be.", 409, max=OWN_MAX)
+        content["own"] = [*content["own"], {"id": question_id, "text": line}]
+        return content
+
+    return _change(db, account_id, dek, apply)
+
+
+def set_shift(db: Session, account_id: int, dek: bytes, day: str, shift: int) -> dict[str, Any]:
+    """How many times the question of ``day`` was moved on ("another question"), as the app counted it: sending the
+    same twice changes nothing."""
+    if type(shift) is not int or not 0 <= shift <= 10_000:
+        raise error("invalid_input", "The input is not valid.", 422, fields=["shift"])
+
+    def apply(content: dict[str, Any]) -> dict[str, Any]:
+        content["day"] = day
+        content["shift"] = shift
+        return content
+
+    return _change(db, account_id, dek, apply)
+
+
 def view(choice: dict[str, Any], language: str) -> dict[str, Any]:
     """The choice as the settings show it: every group with its name, its questions and whether it is on."""
     lang = language_of(language)
