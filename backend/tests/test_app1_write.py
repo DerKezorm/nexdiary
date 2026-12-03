@@ -179,6 +179,17 @@ def test_deleting_a_page_needs_the_revision_it_was_read_at(mila: TestClient) -> 
         assert device.put("/api/app/1/night", json={"choice": "today"}).json()["detail"]["code"] == "not_night"
 
 
+def test_the_draft_and_the_night_answer_in_their_shapes(mila: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    with phone(mila) as device:
+        assert mila.put(f"/api/days/{DAY}/draft", json={"text": "Entwurf.", "base_revision": -1}).status_code == 200
+        kept = device.get(f"/api/app/1/days/{DAY}/draft").json()
+        assert kept["text"] == "Entwurf." and kept["auto"] is False and kept["base_revision"] == -1
+        fixed(monkeypatch, datetime(2026, 12, 3, 1, 30, tzinfo=UTC))
+        night = device.put("/api/app/1/night", json={"choice": "yesterday"})
+        assert night.status_code == 200 and night.json() == {
+            "active": True, "today": "2026-12-03", "yesterday": DAY, "choice": "yesterday"}
+
+
 # --- Notes -------------------------------------------------------------------------------------------------------------
 
 

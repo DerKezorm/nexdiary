@@ -1,0 +1,1110 @@
+{
+ "functions": [
+  "prompts._ordered",
+  "prompts.order_of_day"
+ ],
+ "hash": "SHA-256 of '<key>|<question id>' as UTF-8, sorted by the digest bytes",
+ "sunday_group": "rueckblick",
+ "sets": [
+  {
+   "id": "schoen",
+   "on": true,
+   "de": {
+    "name": "Schöne Momente",
+    "questions": [
+     "Was hat dich heute glücklich gemacht?",
+     "Worüber hast du heute gelacht?",
+     "Welcher Moment von heute soll bleiben?",
+     "Was war heute leichter als gedacht?"
+    ]
+   },
+   "en": {
+    "name": "Lovely moments",
+    "questions": [
+     "What made you happy today?",
+     "What did you laugh about today?",
+     "Which moment of today should stay?",
+     "What was easier today than you thought?"
+    ]
+   }
+  },
+  {
+   "id": "gefuehle",
+   "on": true,
+   "de": {
+    "name": "Gefühle",
+    "questions": [
+     "Was hat dich heute traurig gemacht?",
+     "Was hat dich geärgert, und warum?",
+     "Wovor hattest du heute Angst?",
+     "Was liegt dir gerade auf dem Herzen?"
+    ]
+   },
+   "en": {
+    "name": "Feelings",
+    "questions": [
+     "What made you sad today?",
+     "What annoyed you, and why?",
+     "What were you afraid of today?",
+     "What is on your mind right now?"
+    ]
+   }
+  },
+  {
+   "id": "wuensche",
+   "on": true,
+   "de": {
+    "name": "Wünsche und Ziele",
+    "questions": [
+     "Was ist gerade dein größter Wunsch?",
+     "Worauf freust du dich?",
+     "Was möchtest du morgen anders machen?",
+     "Wo willst du in einem Jahr stehen?"
+    ]
+   },
+   "en": {
+    "name": "Wishes and goals",
+    "questions": [
+     "What is your biggest wish right now?",
+     "What are you looking forward to?",
+     "What would you like to do differently tomorrow?",
+     "Where do you want to be in a year?"
+    ]
+   }
+  },
+  {
+   "id": "dank",
+   "on": true,
+   "de": {
+    "name": "Dankbarkeit",
+    "questions": [
+     "Wofür bist du heute dankbar?",
+     "Wer hat dir heute gutgetan?",
+     "Welche Kleinigkeit hat deinen Tag besser gemacht?"
+    ]
+   },
+   "en": {
+    "name": "Gratitude",
+    "questions": [
+     "What are you grateful for today?",
+     "Who was good for you today?",
+     "Which small thing made your day better?"
+    ]
+   }
+  },
+  {
+   "id": "menschen",
+   "on": false,
+   "de": {
+    "name": "Familie und Freunde",
+    "questions": [
+     "Mit wem hast du heute gern Zeit verbracht?",
+     "Wem möchtest du mal wieder schreiben?",
+     "Was hat jemand heute Schönes zu dir gesagt?"
+    ]
+   },
+   "en": {
+    "name": "Family and friends",
+    "questions": [
+     "Who did you enjoy spending time with today?",
+     "Who would you like to write to again?",
+     "What kind thing did someone say to you today?"
+    ]
+   }
+  },
+  {
+   "id": "rueckblick",
+   "on": false,
+   "de": {
+    "name": "Rückblick am Sonntag",
+    "questions": [
+     "Was war das Beste an dieser Woche?",
+     "Was hast du diese Woche gelernt?",
+     "Was nimmst du dir für nächste Woche vor?"
+    ]
+   },
+   "en": {
+    "name": "Looking back on Sunday",
+    "questions": [
+     "What was the best thing about this week?",
+     "What did you learn this week?",
+     "What do you plan for next week?"
+    ]
+   }
+  }
+ ],
+ "ordered": [
+  {
+   "key": 1,
+   "ids": [
+    "schoen.0",
+    "schoen.1",
+    "schoen.2",
+    "schoen.3",
+    "own.0123456789ab",
+    "dank.0"
+   ],
+   "expect": [
+    "schoen.2",
+    "own.0123456789ab",
+    "schoen.0",
+    "dank.0",
+    "schoen.1",
+    "schoen.3"
+   ]
+  },
+  {
+   "key": 2,
+   "ids": [
+    "schoen.0",
+    "schoen.1",
+    "schoen.2",
+    "schoen.3",
+    "own.0123456789ab",
+    "dank.0"
+   ],
+   "expect": [
+    "schoen.0",
+    "schoen.3",
+    "schoen.2",
+    "schoen.1",
+    "own.0123456789ab",
+    "dank.0"
+   ]
+  },
+  {
+   "key": 42,
+   "ids": [
+    "schoen.0",
+    "schoen.1",
+    "schoen.2",
+    "schoen.3",
+    "own.0123456789ab",
+    "dank.0"
+   ],
+   "expect": [
+    "schoen.0",
+    "schoen.2",
+    "dank.0",
+    "own.0123456789ab",
+    "schoen.3",
+    "schoen.1"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "ids": [
+    "schoen.0",
+    "schoen.1",
+    "schoen.2",
+    "schoen.3",
+    "own.0123456789ab",
+    "dank.0"
+   ],
+   "expect": [
+    "schoen.0",
+    "schoen.1",
+    "schoen.3",
+    "dank.0",
+    "own.0123456789ab",
+    "schoen.2"
+   ]
+  }
+ ],
+ "days": [
+  {
+   "key": 7,
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.1",
+    "schoen.3",
+    "gefuehle.1",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "schoen.0",
+    "own.0123456789ab",
+    "dank.2",
+    "dank.0"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank",
+     "menschen",
+     "rueckblick"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-03",
+    "shift": 2
+   },
+   "answered": [],
+   "expect": [
+    "dank.0",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.1",
+    "schoen.3",
+    "gefuehle.1",
+    "menschen.1",
+    "menschen.0",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "schoen.0",
+    "own.0123456789ab",
+    "dank.2",
+    "menschen.2"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-03",
+    "shift": 1
+   },
+   "answered": [
+    "schoen.0",
+    "own.0123456789ab"
+   ],
+   "expect": [
+    "dank.1",
+    "wuensche.1",
+    "schoen.3",
+    "gefuehle.1",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "dank.2",
+    "dank.0",
+    "gefuehle.3",
+    "schoen.0",
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "schoen.3",
+    "gefuehle.1",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "schoen.0",
+    "own.0123456789ab",
+    "dank.2",
+    "dank.0",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.1"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank",
+     "menschen",
+     "rueckblick"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-06",
+    "shift": 2
+   },
+   "answered": [],
+   "expect": [
+    "rueckblick.1",
+    "rueckblick.2",
+    "rueckblick.0",
+    "wuensche.1",
+    "schoen.3",
+    "gefuehle.1",
+    "menschen.1",
+    "menschen.0",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "schoen.0",
+    "own.0123456789ab",
+    "dank.2",
+    "menschen.2",
+    "dank.0",
+    "gefuehle.3",
+    "dank.1"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-06",
+    "shift": 1
+   },
+   "answered": [
+    "schoen.0",
+    "own.0123456789ab"
+   ],
+   "expect": [
+    "gefuehle.1",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "dank.2",
+    "dank.0",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.1",
+    "schoen.3",
+    "schoen.0",
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "gefuehle.1",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "schoen.0",
+    "own.0123456789ab",
+    "dank.2",
+    "dank.0",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.1",
+    "schoen.3"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank",
+     "menschen",
+     "rueckblick"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-07",
+    "shift": 2
+   },
+   "answered": [],
+   "expect": [
+    "schoen.3",
+    "gefuehle.1",
+    "menschen.1",
+    "menschen.0",
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "schoen.0",
+    "own.0123456789ab",
+    "dank.2",
+    "menschen.2",
+    "dank.0",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.1"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-07",
+    "shift": 1
+   },
+   "answered": [
+    "schoen.0",
+    "own.0123456789ab"
+   ],
+   "expect": [
+    "wuensche.2",
+    "gefuehle.2",
+    "wuensche.0",
+    "gefuehle.0",
+    "schoen.2",
+    "wuensche.3",
+    "schoen.1",
+    "dank.2",
+    "dank.0",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.1",
+    "schoen.3",
+    "gefuehle.1",
+    "schoen.0",
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": 7,
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "schoen.1",
+    "wuensche.0",
+    "dank.2",
+    "schoen.3",
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "own.0123456789ab",
+    "wuensche.1",
+    "schoen.2",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.2",
+    "schoen.0"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank",
+     "menschen",
+     "rueckblick"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-03",
+    "shift": 2
+   },
+   "answered": [],
+   "expect": [
+    "schoen.0",
+    "schoen.1",
+    "wuensche.0",
+    "dank.2",
+    "schoen.3",
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "own.0123456789ab",
+    "menschen.0",
+    "wuensche.1",
+    "menschen.1",
+    "schoen.2",
+    "gefuehle.3",
+    "menschen.2",
+    "dank.1",
+    "wuensche.2"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-03",
+    "shift": 1
+   },
+   "answered": [
+    "schoen.0",
+    "own.0123456789ab"
+   ],
+   "expect": [
+    "wuensche.0",
+    "dank.2",
+    "schoen.3",
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "wuensche.1",
+    "schoen.2",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.2",
+    "schoen.1",
+    "own.0123456789ab",
+    "schoen.0"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-03",
+   "choice": {
+    "on": true,
+    "sets": [],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "schoen.3",
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "own.0123456789ab",
+    "wuensche.1",
+    "schoen.2",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.2",
+    "schoen.0",
+    "schoen.1",
+    "wuensche.0",
+    "dank.2"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank",
+     "menschen",
+     "rueckblick"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-06",
+    "shift": 2
+   },
+   "answered": [],
+   "expect": [
+    "rueckblick.2",
+    "rueckblick.0",
+    "rueckblick.1",
+    "dank.2",
+    "schoen.3",
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "own.0123456789ab",
+    "menschen.0",
+    "wuensche.1",
+    "menschen.1",
+    "schoen.2",
+    "gefuehle.3",
+    "menschen.2",
+    "dank.1",
+    "wuensche.2",
+    "schoen.0",
+    "schoen.1",
+    "wuensche.0"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-06",
+    "shift": 1
+   },
+   "answered": [
+    "schoen.0",
+    "own.0123456789ab"
+   ],
+   "expect": [
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "wuensche.1",
+    "schoen.2",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.2",
+    "schoen.1",
+    "wuensche.0",
+    "dank.2",
+    "schoen.3",
+    "own.0123456789ab",
+    "schoen.0"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-06",
+   "choice": {
+    "on": true,
+    "sets": [],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "own.0123456789ab"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "own.0123456789ab",
+    "wuensche.1",
+    "schoen.2",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.2",
+    "schoen.0",
+    "schoen.1",
+    "wuensche.0",
+    "dank.2",
+    "schoen.3"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank",
+     "menschen",
+     "rueckblick"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-07",
+    "shift": 2
+   },
+   "answered": [],
+   "expect": [
+    "schoen.3",
+    "dank.0",
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "own.0123456789ab",
+    "menschen.0",
+    "wuensche.1",
+    "menschen.1",
+    "schoen.2",
+    "gefuehle.3",
+    "menschen.2",
+    "dank.1",
+    "wuensche.2",
+    "schoen.0",
+    "schoen.1",
+    "wuensche.0",
+    "dank.2"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [
+     "schoen",
+     "gefuehle",
+     "wuensche",
+     "dank"
+    ],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": "2026-12-07",
+    "shift": 1
+   },
+   "answered": [
+    "schoen.0",
+    "own.0123456789ab"
+   ],
+   "expect": [
+    "gefuehle.0",
+    "gefuehle.2",
+    "gefuehle.1",
+    "wuensche.3",
+    "wuensche.1",
+    "schoen.2",
+    "gefuehle.3",
+    "dank.1",
+    "wuensche.2",
+    "schoen.1",
+    "wuensche.0",
+    "dank.2",
+    "schoen.3",
+    "dank.0",
+    "own.0123456789ab",
+    "schoen.0"
+   ]
+  },
+  {
+   "key": "installation-6f1c",
+   "day": "2026-12-07",
+   "choice": {
+    "on": true,
+    "sets": [],
+    "own": [
+     {
+      "id": "own.0123456789ab",
+      "text": "Was hat dich gefreut?"
+     }
+    ],
+    "day": null,
+    "shift": 0
+   },
+   "answered": [],
+   "expect": [
+    "own.0123456789ab"
+   ]
+  }
+ ]
+}

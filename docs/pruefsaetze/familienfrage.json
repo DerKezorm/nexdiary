@@ -1,0 +1,566 @@
+{
+ "functions": [
+  "family.question_of",
+  "family.words_of"
+ ],
+ "rule": "questions[order[toordinal(day) % len(order)]], toordinal counting 0001-01-01 as 1",
+ "prefix": "familie",
+ "order": [
+  32,
+  51,
+  37,
+  34,
+  22,
+  63,
+  33,
+  60,
+  61,
+  29,
+  42,
+  4,
+  24,
+  43,
+  8,
+  59,
+  0,
+  41,
+  7,
+  39,
+  38,
+  13,
+  2,
+  11,
+  27,
+  26,
+  23,
+  31,
+  48,
+  46,
+  49,
+  45,
+  15,
+  16,
+  18,
+  30,
+  1,
+  17,
+  19,
+  9,
+  62,
+  54,
+  44,
+  58,
+  5,
+  55,
+  3,
+  10,
+  53,
+  14,
+  28,
+  6,
+  56,
+  21,
+  50,
+  35,
+  40,
+  57,
+  12,
+  36,
+  47,
+  20,
+  25,
+  52
+ ],
+ "questions": [
+  {
+   "de": "Was war heute das Leckerste, das du gegessen hast?",
+   "en": "What was the tastiest thing you ate today?"
+  },
+  {
+   "de": "Worüber hast du heute gelacht?",
+   "en": "What made you laugh today?"
+  },
+  {
+   "de": "Was hast du heute Neues gelernt?",
+   "en": "What did you learn today?"
+  },
+  {
+   "de": "Welches Tier hast du heute gesehen?",
+   "en": "Which animal did you see today?"
+  },
+  {
+   "de": "Was war heute dein schönster Moment?",
+   "en": "What was your best moment today?"
+  },
+  {
+   "de": "Welche Farbe hatte dein Tag?",
+   "en": "What colour was your day?"
+  },
+  {
+   "de": "Was hat dich heute überrascht?",
+   "en": "What surprised you today?"
+  },
+  {
+   "de": "Wem hast du heute geholfen?",
+   "en": "Who did you help today?"
+  },
+  {
+   "de": "Was hast du heute draußen entdeckt?",
+   "en": "What did you discover outside today?"
+  },
+  {
+   "de": "Welches Lied ging dir heute durch den Kopf?",
+   "en": "Which song was in your head today?"
+  },
+  {
+   "de": "Was hast du heute zum ersten Mal gemacht?",
+   "en": "What did you do for the first time today?"
+  },
+  {
+   "de": "Wenn dein Tag ein Wetter wäre, welches wäre er?",
+   "en": "If your day were weather, what would it be?"
+  },
+  {
+   "de": "Was war heute ein bisschen lustig?",
+   "en": "What was a little bit funny today?"
+  },
+  {
+   "de": "Womit hast du heute am liebsten gespielt oder gearbeitet?",
+   "en": "What did you most enjoy playing or working with today?"
+  },
+  {
+   "de": "Was hat heute gut gerochen?",
+   "en": "What smelled good today?"
+  },
+  {
+   "de": "Welches Geräusch hast du heute gehört, das dir gefallen hat?",
+   "en": "Which sound did you hear today that you liked?"
+  },
+  {
+   "de": "Was würdest du morgen gern wieder machen?",
+   "en": "What would you like to do again tomorrow?"
+  },
+  {
+   "de": "Wer hat dich heute zum Lächeln gebracht?",
+   "en": "Who made you smile today?"
+  },
+  {
+   "de": "Was war heute weich, warm oder gemütlich?",
+   "en": "What was soft, warm or cosy today?"
+  },
+  {
+   "de": "Was hast du heute gebaut, gemalt oder gemacht?",
+   "en": "What did you build, draw or make today?"
+  },
+  {
+   "de": "Wo war heute dein Lieblingsplatz?",
+   "en": "Where was your favourite spot today?"
+  },
+  {
+   "de": "Welches Wort hast du heute oft gesagt?",
+   "en": "Which word did you say a lot today?"
+  },
+  {
+   "de": "Was hast du heute am Himmel gesehen?",
+   "en": "What did you see in the sky today?"
+  },
+  {
+   "de": "Worauf freust du dich morgen?",
+   "en": "What are you looking forward to tomorrow?"
+  },
+  {
+   "de": "Was war heute leichter als gedacht?",
+   "en": "What was easier today than you thought?"
+  },
+  {
+   "de": "Welches Spiel würdest du gern mit der Familie spielen?",
+   "en": "Which game would you like to play with the family?"
+  },
+  {
+   "de": "Was hast du heute getrunken, das gut war?",
+   "en": "What did you drink today that was good?"
+  },
+  {
+   "de": "Was war heute dein Heldenmoment?",
+   "en": "What was your hero moment today?"
+  },
+  {
+   "de": "Welche Geschichte, welches Buch oder welcher Film hat dich heute begleitet?",
+   "en": "Which story, book or film kept you company today?"
+  },
+  {
+   "de": "Was hast du heute geteilt oder verschenkt?",
+   "en": "What did you share or give away today?"
+  },
+  {
+   "de": "Was war heute das Bunteste, das du gesehen hast?",
+   "en": "What was the most colourful thing you saw today?"
+  },
+  {
+   "de": "Wie bist du heute unterwegs gewesen?",
+   "en": "How did you get around today?"
+  },
+  {
+   "de": "Was hast du heute gefunden?",
+   "en": "What did you find today?"
+  },
+  {
+   "de": "Was hättest du heute gern gegessen, wenn du es dir hättest aussuchen dürfen?",
+   "en": "If you could have chosen, what would you have eaten today?"
+  },
+  {
+   "de": "Worauf bist du heute stolz?",
+   "en": "What are you proud of today?"
+  },
+  {
+   "de": "Wofür bist du heute dankbar?",
+   "en": "What are you thankful for today?"
+  },
+  {
+   "de": "Welches Tier wärst du heute gern gewesen?",
+   "en": "Which animal would you have liked to be today?"
+  },
+  {
+   "de": "Was war heute laut, und was war leise?",
+   "en": "What was loud today, and what was quiet?"
+  },
+  {
+   "de": "Was hattest du heute an, das du magst?",
+   "en": "What did you wear today that you like?"
+  },
+  {
+   "de": "Welche Pflanze oder Blume ist dir heute aufgefallen?",
+   "en": "Which plant or flower caught your eye today?"
+  },
+  {
+   "de": "Was hat heute besser geschmeckt als erwartet?",
+   "en": "What tasted better today than you expected?"
+  },
+  {
+   "de": "Was hast du heute jemandem erzählt?",
+   "en": "What did you tell somebody today?"
+  },
+  {
+   "de": "Welche Superkraft hättest du heute gut gebrauchen können?",
+   "en": "Which superpower could you have used today?"
+  },
+  {
+   "de": "Welches Ding hast du heute am meisten benutzt?",
+   "en": "Which thing did you use most today?"
+  },
+  {
+   "de": "Was hast du heute aus dem Fenster gesehen?",
+   "en": "What did you see out of the window today?"
+  },
+  {
+   "de": "Was war heute deine beste Idee?",
+   "en": "What was your best idea today?"
+  },
+  {
+   "de": "Was würdest du einem Freund von heute erzählen?",
+   "en": "What would you tell a friend about today?"
+  },
+  {
+   "de": "Welcher Teil des Tages war am ruhigsten?",
+   "en": "Which part of the day was the calmest?"
+  },
+  {
+   "de": "Was hat dir heute Spaß gemacht?",
+   "en": "What was fun today?"
+  },
+  {
+   "de": "Wenn heute ein Buch wäre, wie hieße es?",
+   "en": "If today were a book, what would it be called?"
+  },
+  {
+   "de": "Was hast du heute probiert?",
+   "en": "What did you try today?"
+  },
+  {
+   "de": "Was hat dich heute an jemanden aus der Familie erinnert?",
+   "en": "What reminded you of someone in the family today?"
+  },
+  {
+   "de": "Was war heute dein schönster Moment beim Essen?",
+   "en": "What was your nicest moment at a meal today?"
+  },
+  {
+   "de": "Was hast du heute gesammelt?",
+   "en": "What did you collect today?"
+  },
+  {
+   "de": "Wie war heute das Wetter bei dir, und wie fandest du es?",
+   "en": "What was the weather like for you today, and how did you like it?"
+  },
+  {
+   "de": "Wo warst du heute, wo du gern noch einmal hinmöchtest?",
+   "en": "Where were you today that you would like to go back to?"
+  },
+  {
+   "de": "Was hast du heute gebacken, gekocht oder geschnippelt?",
+   "en": "What did you bake, cook or chop today?"
+  },
+  {
+   "de": "Welches Bild würdest du von heute malen?",
+   "en": "Which picture would you paint of today?"
+  },
+  {
+   "de": "Was hat heute geglitzert, geleuchtet oder gestrahlt?",
+   "en": "What sparkled, glowed or shone today?"
+  },
+  {
+   "de": "Welcher Witz oder Spruch passt zu heute?",
+   "en": "Which joke or saying fits today?"
+  },
+  {
+   "de": "Was war heute schneller vorbei als gedacht?",
+   "en": "What was over sooner than you thought?"
+  },
+  {
+   "de": "Was hast du heute mit deinen Händen gemacht?",
+   "en": "What did you do with your hands today?"
+  },
+  {
+   "de": "Was hat dir heute Mut gemacht?",
+   "en": "What gave you courage today?"
+  },
+  {
+   "de": "Welche Frage würdest du morgen gern der Familie stellen?",
+   "en": "Which question would you like to ask the family tomorrow?"
+  }
+ ],
+ "days": [
+  {
+   "day": "2026-01-01",
+   "expect": "familie.16"
+  },
+  {
+   "day": "2026-01-08",
+   "expect": "familie.62"
+  },
+  {
+   "day": "2026-01-15",
+   "expect": "familie.10"
+  },
+  {
+   "day": "2026-01-22",
+   "expect": "familie.50"
+  },
+  {
+   "day": "2026-01-29",
+   "expect": "familie.20"
+  },
+  {
+   "day": "2026-02-05",
+   "expect": "familie.22"
+  },
+  {
+   "day": "2026-02-12",
+   "expect": "familie.4"
+  },
+  {
+   "day": "2026-02-19",
+   "expect": "familie.7"
+  },
+  {
+   "day": "2026-02-26",
+   "expect": "familie.26"
+  },
+  {
+   "day": "2026-03-05",
+   "expect": "familie.15"
+  },
+  {
+   "day": "2026-03-12",
+   "expect": "familie.9"
+  },
+  {
+   "day": "2026-03-19",
+   "expect": "familie.3"
+  },
+  {
+   "day": "2026-03-26",
+   "expect": "familie.21"
+  },
+  {
+   "day": "2026-04-02",
+   "expect": "familie.47"
+  },
+  {
+   "day": "2026-04-09",
+   "expect": "familie.34"
+  },
+  {
+   "day": "2026-04-16",
+   "expect": "familie.42"
+  },
+  {
+   "day": "2026-04-23",
+   "expect": "familie.41"
+  },
+  {
+   "day": "2026-04-30",
+   "expect": "familie.27"
+  },
+  {
+   "day": "2026-05-07",
+   "expect": "familie.45"
+  },
+  {
+   "day": "2026-05-14",
+   "expect": "familie.19"
+  },
+  {
+   "day": "2026-05-21",
+   "expect": "familie.55"
+  },
+  {
+   "day": "2026-05-28",
+   "expect": "familie.56"
+  },
+  {
+   "day": "2026-06-04",
+   "expect": "familie.36"
+  },
+  {
+   "day": "2026-06-11",
+   "expect": "familie.37"
+  },
+  {
+   "day": "2026-06-18",
+   "expect": "familie.29"
+  },
+  {
+   "day": "2026-06-25",
+   "expect": "familie.0"
+  },
+  {
+   "day": "2026-07-02",
+   "expect": "familie.11"
+  },
+  {
+   "day": "2026-07-09",
+   "expect": "familie.49"
+  },
+  {
+   "day": "2026-07-16",
+   "expect": "familie.17"
+  },
+  {
+   "day": "2026-07-23",
+   "expect": "familie.5"
+  },
+  {
+   "day": "2026-07-30",
+   "expect": "familie.6"
+  },
+  {
+   "day": "2026-08-06",
+   "expect": "familie.12"
+  },
+  {
+   "day": "2026-08-13",
+   "expect": "familie.51"
+  },
+  {
+   "day": "2026-08-20",
+   "expect": "familie.61"
+  },
+  {
+   "day": "2026-08-27",
+   "expect": "familie.59"
+  },
+  {
+   "day": "2026-09-03",
+   "expect": "familie.2"
+  },
+  {
+   "day": "2026-09-10",
+   "expect": "familie.46"
+  },
+  {
+   "day": "2026-09-17",
+   "expect": "familie.1"
+  },
+  {
+   "day": "2026-09-24",
+   "expect": "familie.58"
+  },
+  {
+   "day": "2026-10-01",
+   "expect": "familie.28"
+  },
+  {
+   "day": "2026-10-08",
+   "expect": "familie.57"
+  },
+  {
+   "day": "2026-10-15",
+   "expect": "familie.32"
+  },
+  {
+   "day": "2026-10-22",
+   "expect": "familie.60"
+  },
+  {
+   "day": "2026-10-29",
+   "expect": "familie.8"
+  },
+  {
+   "day": "2026-11-05",
+   "expect": "familie.13"
+  },
+  {
+   "day": "2026-11-12",
+   "expect": "familie.48"
+  },
+  {
+   "day": "2026-11-19",
+   "expect": "familie.30"
+  },
+  {
+   "day": "2026-11-26",
+   "expect": "familie.44"
+  },
+  {
+   "day": "2026-12-03",
+   "expect": "familie.14"
+  },
+  {
+   "day": "2026-12-10",
+   "expect": "familie.40"
+  },
+  {
+   "day": "2026-12-17",
+   "expect": "familie.52"
+  },
+  {
+   "day": "2026-12-24",
+   "expect": "familie.33"
+  },
+  {
+   "day": "2026-12-31",
+   "expect": "familie.43"
+  },
+  {
+   "day": "2027-01-07",
+   "expect": "familie.38"
+  },
+  {
+   "day": "2027-01-14",
+   "expect": "familie.31"
+  },
+  {
+   "day": "2027-01-21",
+   "expect": "familie.18"
+  },
+  {
+   "day": "2027-01-28",
+   "expect": "familie.54"
+  },
+  {
+   "day": "2027-02-04",
+   "expect": "familie.53"
+  }
+ ]
+}

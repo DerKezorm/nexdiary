@@ -341,7 +341,7 @@ def _shipped(lang: str) -> dict[str, str]:
     return {f"{entry['id']}.{index}": text for entry in SETS for index, text in enumerate(entry[lang][1])}
 
 
-def _ordered(account_id: int, ids: list[str]) -> list[str]:
+def _ordered(account_id: int | str, ids: list[str]) -> list[str]:
     """The questions in the person's own order, from the person and each question's id: the same every day and in
     every language, another one for another person."""
     return sorted(dict.fromkeys(ids), key=lambda qid: hashlib.sha256(f"{account_id}|{qid}".encode()).digest())
@@ -379,24 +379,33 @@ def _answered(db: Session, account_id: int, dek: bytes, day: str, choice: dict[s
     return found
 
 
-def pool(db: Session, account_id: int, dek: bytes, day: date, language: str) -> list[dict[str, str]]:
-    """Every question of the day with its id, the question of the day first, then the rest of its group in order,
-    then the others: for writing the day up. Empty when the person switched questions off."""
-    choice = choice_of(db, account_id, dek)
-    if not choice["on"]:
-        return []
+def order_of_day(account_key: int | str, choice: dict[str, Any], day: date, answered: set[str]) -> list[str]:
+    """The ids of the questions of ``day`` in their order, the question of the day first: each group in the person's
+    own order (``_ordered``; the app without a server takes the fixed key of its installation for the account), turned
+    by the day and by how often "another question" was asked that day; the ones answered that day at the end of their
+    group. Pure, so the app can check its own against it (``docs/pruefsaetze``)."""
     key = day.isoformat()
     shift = choice["shift"] if choice["day"] == key else 0
-    answered = _answered(db, account_id, dek, key, choice)
     out: list[str] = []
     for group in _groups(choice, day):
-        ordered = _ordered(account_id, group)
+        ordered = _ordered(account_key, group)
         if not ordered:
             continue
         start = (day.toordinal() + shift) % len(ordered)
         turned = ordered[start:] + ordered[:start]
         # The questions answered today go to the end of their group: the question of the day is a new one.
         out.extend([qid for qid in turned if qid not in answered] + [qid for qid in turned if qid in answered])
+    return out
+
+
+def pool(db: Session, account_id: int, dek: bytes, day: date, language: str) -> list[dict[str, str]]:
+    """Every question of the day with its id, the question of the day first, then the rest of its group in order,
+    then the others: for writing the day up. Empty when the person switched questions off."""
+    choice = choice_of(db, account_id, dek)
+    if not choice["on"]:
+        return []
+    answered = _answered(db, account_id, dek, day.isoformat(), choice)
+    out = order_of_day(account_id, choice, day, answered)
     texts = {**_shipped(language_of(language)), **{entry["id"]: entry["text"] for entry in choice["own"]}}
     return [{"id": qid, "text": texts[qid], "answered": qid in answered} for qid in dict.fromkeys(out)]
 

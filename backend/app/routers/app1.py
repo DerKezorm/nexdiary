@@ -299,6 +299,7 @@ PROMISED = (
     "/api/app/1/pairing/{pairing_id}/key",
     "/api/app/1/pairing/code",
     "/api/app/1/devices",
+    "/api/app/1/devices/{device_id}",
     "/api/app/1/device",
     "/api/app/1/push",
     "/api/app/1/push/kinds",

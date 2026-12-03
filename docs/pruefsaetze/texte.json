@@ -1,0 +1,195 @@
+{
+ "short_entry": {
+  "function": "short_entry.as_paragraph",
+  "max": 280,
+  "cases": [
+   {
+    "sentence": "",
+    "expect": ""
+   },
+   {
+    "sentence": "Ein Satz.",
+    "expect": "Ein Satz."
+   },
+   {
+    "sentence": "# Kein Titel",
+    "expect": "\\# Kein Titel"
+   },
+   {
+    "sentence": "- keine Liste",
+    "expect": "\\- keine Liste"
+   },
+   {
+    "sentence": "1. auch nicht",
+    "expect": "\\1. auch nicht"
+   },
+   {
+    "sentence": "> kein Zitat",
+    "expect": "\\> kein Zitat"
+   },
+   {
+    "sentence": "*Stern* und _Strich_",
+    "expect": "\\*Stern\\* und \\_Strich\\_"
+   },
+   {
+    "sentence": "[Link](https://example.com) & &amp;",
+    "expect": "\\[Link\\](https://example.com) \\& \\&amp;"
+   },
+   {
+    "sentence": "Zeile mit \\ Backslash",
+    "expect": "Zeile mit \\\\ Backslash"
+   },
+   {
+    "sentence": "  2) eingerückt",
+    "expect": "  \\2) eingerückt"
+   },
+   {
+    "sentence": "Emoji 🌨️ und Umlaute äöü",
+    "expect": "Emoji 🌨️ und Umlaute äöü"
+   },
+   {
+    "sentence": "Viele    Leerzeichen\tund Tab",
+    "expect": "Viele    Leerzeichen\tund Tab"
+   },
+   {
+    "sentence": "Hallo, Welt! Wie geht's?",
+    "expect": "Hallo, Welt\\! Wie geht's?"
+   },
+   {
+    "sentence": "don't stop-believing 3,5 Kilo",
+    "expect": "don't stop-believing 3,5 Kilo"
+   }
+  ]
+ },
+ "words": {
+  "function": "diary.words_in",
+  "cases": [
+   {
+    "text": "",
+    "expect": 0
+   },
+   {
+    "text": "Ein Satz.",
+    "expect": 2
+   },
+   {
+    "text": "# Kein Titel",
+    "expect": 2
+   },
+   {
+    "text": "- keine Liste",
+    "expect": 2
+   },
+   {
+    "text": "1. auch nicht",
+    "expect": 3
+   },
+   {
+    "text": "> kein Zitat",
+    "expect": 2
+   },
+   {
+    "text": "*Stern* und _Strich_",
+    "expect": 3
+   },
+   {
+    "text": "[Link](https://example.com) & &amp;",
+    "expect": 5
+   },
+   {
+    "text": "Zeile mit \\ Backslash",
+    "expect": 3
+   },
+   {
+    "text": "  2) eingerückt",
+    "expect": 2
+   },
+   {
+    "text": "Emoji 🌨️ und Umlaute äöü",
+    "expect": 4
+   },
+   {
+    "text": "Viele    Leerzeichen\tund Tab",
+    "expect": 4
+   },
+   {
+    "text": "Hallo, Welt! Wie geht's?",
+    "expect": 5
+   },
+   {
+    "text": "don't stop-believing 3,5 Kilo",
+    "expect": 7
+   },
+   {
+    "text": "",
+    "expect": 0
+   },
+   {
+    "text": "Nur ein Absatz.",
+    "expect": 3
+   },
+   {
+    "text": "## Morgens\nSchnee.\n\n## Abends\nTee und *Kekse*.",
+    "expect": 6
+   },
+   {
+    "text": "Text mit ![Bild](photo:0123456789abcdef) darin.",
+    "expect": 6
+   },
+   {
+    "text": "> Zitat\n\n- eins\n- zwei\n\n1. erst",
+    "expect": 5
+   },
+   {
+    "text": "Ein [Link](nexfolk:ab12) zu jemandem.",
+    "expect": 4
+   },
+   {
+    "text": "**fett** und \\*kein Stern\\*",
+    "expect": 4
+   },
+   {
+    "text": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort ",
+    "expect": 120
+   }
+  ]
+ },
+ "excerpt": {
+  "function": "diary.excerpt",
+  "max": 320,
+  "cases": [
+   {
+    "markdown": "",
+    "expect": ""
+   },
+   {
+    "markdown": "Nur ein Absatz.",
+    "expect": "Nur ein Absatz."
+   },
+   {
+    "markdown": "## Morgens\nSchnee.\n\n## Abends\nTee und *Kekse*.",
+    "expect": "Morgens Schnee. Abends Tee und Kekse."
+   },
+   {
+    "markdown": "Text mit ![Bild](photo:0123456789abcdef) darin.",
+    "expect": "Text mit ![Bild](photo:0123456789abcdef) darin."
+   },
+   {
+    "markdown": "> Zitat\n\n- eins\n- zwei\n\n1. erst",
+    "expect": "Zitat eins zwei erst"
+   },
+   {
+    "markdown": "Ein [Link](nexfolk:ab12) zu jemandem.",
+    "expect": "Ein Link zu jemandem."
+   },
+   {
+    "markdown": "**fett** und \\*kein Stern\\*",
+    "expect": "fett und *kein Stern*"
+   },
+   {
+    "markdown": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort ",
+    "expect": "Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort …"
+   }
+  ]
+ }
+}

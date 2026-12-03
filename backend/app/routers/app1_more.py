@@ -16,8 +16,6 @@ from pydantic import Field
 
 from ..deps import DbSession
 from ..services import capsules, diary, prompts, streaks, vault
-from ..services.teilen_store import request_store, viewer_of
-from ..vendor.nexteilen import api as teilen_api
 from . import ai as ai_routes
 from . import avatars as avatar_routes
 from . import book as book_routes
@@ -29,7 +27,6 @@ from . import stats as stats_routes
 from .app1 import Shape, account_of
 from .geraete import Device
 from .prompts import language
-from .teilen import _refusal
 
 router = APIRouter(prefix="/api/app/1", tags=["app"])
 
@@ -363,18 +360,6 @@ def question(caller: Device, request: Request, db: DbSession,
 @router.get("/avatars/{account_id}", response_model=None, summary="A profile picture, for those who may see it")
 def avatar(account_id: int, caller: Device, db: DbSession) -> Response:
     return avatar_routes.get_avatar(account_id, account_of(db, caller), db)
-
-
-# --- Sharing an own day: the module teilen a second time --------------------------------------------------------------
-
-
-def _device_viewer(caller: Device, db: DbSession) -> Any:
-    return viewer_of(account_of(db, caller))
-
-
-sharing_router: APIRouter = teilen_api.router(
-    viewer=_device_viewer, store=request_store, prefix="/api/app/1/sharing", error=_refusal, tags=["app"],
-    schema_names={"LevelIn": "AppShareLevelIn", "LinkIn": "AppShareLinkIn"})
 
 
 #: The addresses of this part of the surface (``tests/test_app1_contract.py`` takes them in); the module teilen's own

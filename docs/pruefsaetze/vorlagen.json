@@ -1,0 +1,59 @@
+{
+ "function": "templates.shape",
+ "cases": [
+  {
+   "text": "## Morgens\nSchnee.\n\n## Abends\nTee.",
+   "headings": [
+    "Morgens",
+    "Abends"
+   ],
+   "expect": "## Morgens\n\nSchnee.\n\n## Abends\n\nTee."
+  },
+  {
+   "text": "## Abends\nTee.\n\n## Morgens\nSchnee.",
+   "headings": [
+    "Morgens",
+    "Abends"
+   ],
+   "expect": "## Morgens\n\nSchnee.\n\n## Abends\n\nTee."
+  },
+  {
+   "text": "Vorweg.\n\n## Morgens\nSchnee.",
+   "headings": [
+    "Morgens",
+    "Mittags",
+    "Abends"
+   ],
+   "expect": "Vorweg.\n\n## Morgens\n\nSchnee.\n\n## Mittags\n\n## Abends"
+  },
+  {
+   "text": "## Morgens\neins\n\n## Morgens\nzwei",
+   "headings": [
+    "Morgens"
+   ],
+   "expect": "## Morgens\n\neins\n\nzwei"
+  },
+  {
+   "text": "## Etwas anderes\nText.",
+   "headings": [
+    "Morgens"
+   ],
+   "expect": "**Etwas anderes**\n\nText.\n\n## Morgens"
+  },
+  {
+   "text": "## morgens!\nKlein geschrieben.",
+   "headings": [
+    "Morgens!"
+   ],
+   "expect": "## Morgens!\n\nKlein geschrieben."
+  },
+  {
+   "text": "Gar keine Überschrift.",
+   "headings": [
+    "Was war",
+    "Was kommt"
+   ],
+   "expect": "Gar keine Überschrift.\n\n## Was war\n\n## Was kommt"
+  }
+ ]
+}

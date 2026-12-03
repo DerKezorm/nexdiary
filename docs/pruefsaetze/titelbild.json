@@ -1,0 +1,855 @@
+{
+ "function": "covers.suggest",
+ "suggestions": 6,
+ "default_time": "abend",
+ "times": [
+  "morgen",
+  "tag",
+  "abend",
+  "nacht"
+ ],
+ "seasons": [
+  "fruehling",
+  "sommer",
+  "herbst",
+  "winter"
+ ],
+ "motifs": [
+  "berge",
+  "wald",
+  "baum",
+  "feld",
+  "weg",
+  "garten",
+  "zelt",
+  "strand",
+  "boot",
+  "leuchtturm",
+  "haus",
+  "stadt",
+  "kaffee",
+  "buch",
+  "kuchen",
+  "regen"
+ ],
+ "tag_motifs": [
+  [
+   "urlaub",
+   "strand"
+  ],
+  [
+   "vacation",
+   "strand"
+  ],
+  [
+   "holiday",
+   "strand"
+  ],
+  [
+   "sport",
+   "weg"
+  ],
+  [
+   "arbeit",
+   "stadt"
+  ],
+  [
+   "work",
+   "stadt"
+  ],
+  [
+   "kochen",
+   "kaffee"
+  ],
+  [
+   "cooking",
+   "kaffee"
+  ],
+  [
+   "familie",
+   "haus"
+  ],
+  [
+   "family",
+   "haus"
+  ],
+  [
+   "freunde",
+   "kuchen"
+  ],
+  [
+   "friends",
+   "kuchen"
+  ],
+  [
+   "gedanken",
+   "buch"
+  ],
+  [
+   "thoughts",
+   "buch"
+  ],
+  [
+   "gesundheit",
+   "garten"
+  ],
+  [
+   "health",
+   "garten"
+  ],
+  [
+   "draußen",
+   "wald"
+  ],
+  [
+   "outdoors",
+   "wald"
+  ],
+  [
+   "herbst",
+   "baum"
+  ],
+  [
+   "autumn",
+   "baum"
+  ]
+ ],
+ "defaults": [
+  "baum",
+  "haus",
+  "buch",
+  "weg",
+  "berge",
+  "kaffee"
+ ],
+ "cases": [
+  {
+   "day": "2026-01-15",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.winter",
+    "haus.abend.winter",
+    "buch.abend.winter",
+    "weg.abend.winter",
+    "berge.abend.winter",
+    "kaffee.abend.winter"
+   ]
+  },
+  {
+   "day": "2026-01-15",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.winter",
+    "haus.morgen.winter",
+    "baum.morgen.winter",
+    "buch.morgen.winter",
+    "weg.morgen.winter",
+    "berge.morgen.winter"
+   ]
+  },
+  {
+   "day": "2026-01-15",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.winter",
+    "baum.nacht.winter",
+    "haus.nacht.winter",
+    "buch.nacht.winter",
+    "weg.nacht.winter",
+    "berge.nacht.winter"
+   ]
+  },
+  {
+   "day": "2026-01-15",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.winter",
+    "baum.tag.winter",
+    "haus.tag.winter",
+    "buch.tag.winter",
+    "berge.tag.winter",
+    "kaffee.tag.winter"
+   ]
+  },
+  {
+   "day": "2026-01-15",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.winter",
+    "baum.abend.winter",
+    "haus.abend.winter",
+    "buch.abend.winter",
+    "weg.abend.winter",
+    "berge.abend.winter"
+   ]
+  },
+  {
+   "day": "2026-01-15",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.winter",
+    "haus.tag.winter",
+    "buch.tag.winter",
+    "weg.tag.winter",
+    "berge.tag.winter",
+    "kaffee.tag.winter"
+   ]
+  },
+  {
+   "day": "2026-03-01",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.fruehling",
+    "haus.abend.fruehling",
+    "buch.abend.fruehling",
+    "weg.abend.fruehling",
+    "berge.abend.fruehling",
+    "kaffee.abend.fruehling"
+   ]
+  },
+  {
+   "day": "2026-03-01",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.fruehling",
+    "haus.morgen.fruehling",
+    "baum.morgen.fruehling",
+    "buch.morgen.fruehling",
+    "weg.morgen.fruehling",
+    "berge.morgen.fruehling"
+   ]
+  },
+  {
+   "day": "2026-03-01",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.fruehling",
+    "baum.nacht.fruehling",
+    "haus.nacht.fruehling",
+    "buch.nacht.fruehling",
+    "weg.nacht.fruehling",
+    "berge.nacht.fruehling"
+   ]
+  },
+  {
+   "day": "2026-03-01",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.fruehling",
+    "baum.tag.fruehling",
+    "haus.tag.fruehling",
+    "buch.tag.fruehling",
+    "berge.tag.fruehling",
+    "kaffee.tag.fruehling"
+   ]
+  },
+  {
+   "day": "2026-03-01",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.fruehling",
+    "baum.abend.fruehling",
+    "haus.abend.fruehling",
+    "buch.abend.fruehling",
+    "weg.abend.fruehling",
+    "berge.abend.fruehling"
+   ]
+  },
+  {
+   "day": "2026-03-01",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.fruehling",
+    "haus.tag.fruehling",
+    "buch.tag.fruehling",
+    "weg.tag.fruehling",
+    "berge.tag.fruehling",
+    "kaffee.tag.fruehling"
+   ]
+  },
+  {
+   "day": "2026-05-31",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.fruehling",
+    "haus.abend.fruehling",
+    "buch.abend.fruehling",
+    "weg.abend.fruehling",
+    "berge.abend.fruehling",
+    "kaffee.abend.fruehling"
+   ]
+  },
+  {
+   "day": "2026-05-31",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.fruehling",
+    "haus.morgen.fruehling",
+    "baum.morgen.fruehling",
+    "buch.morgen.fruehling",
+    "weg.morgen.fruehling",
+    "berge.morgen.fruehling"
+   ]
+  },
+  {
+   "day": "2026-05-31",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.fruehling",
+    "baum.nacht.fruehling",
+    "haus.nacht.fruehling",
+    "buch.nacht.fruehling",
+    "weg.nacht.fruehling",
+    "berge.nacht.fruehling"
+   ]
+  },
+  {
+   "day": "2026-05-31",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.fruehling",
+    "baum.tag.fruehling",
+    "haus.tag.fruehling",
+    "buch.tag.fruehling",
+    "berge.tag.fruehling",
+    "kaffee.tag.fruehling"
+   ]
+  },
+  {
+   "day": "2026-05-31",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.fruehling",
+    "baum.abend.fruehling",
+    "haus.abend.fruehling",
+    "buch.abend.fruehling",
+    "weg.abend.fruehling",
+    "berge.abend.fruehling"
+   ]
+  },
+  {
+   "day": "2026-05-31",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.fruehling",
+    "haus.tag.fruehling",
+    "buch.tag.fruehling",
+    "weg.tag.fruehling",
+    "berge.tag.fruehling",
+    "kaffee.tag.fruehling"
+   ]
+  },
+  {
+   "day": "2026-06-01",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.sommer",
+    "haus.abend.sommer",
+    "buch.abend.sommer",
+    "weg.abend.sommer",
+    "berge.abend.sommer",
+    "kaffee.abend.sommer"
+   ]
+  },
+  {
+   "day": "2026-06-01",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.sommer",
+    "haus.morgen.sommer",
+    "baum.morgen.sommer",
+    "buch.morgen.sommer",
+    "weg.morgen.sommer",
+    "berge.morgen.sommer"
+   ]
+  },
+  {
+   "day": "2026-06-01",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.sommer",
+    "baum.nacht.sommer",
+    "haus.nacht.sommer",
+    "buch.nacht.sommer",
+    "weg.nacht.sommer",
+    "berge.nacht.sommer"
+   ]
+  },
+  {
+   "day": "2026-06-01",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.sommer",
+    "baum.tag.sommer",
+    "haus.tag.sommer",
+    "buch.tag.sommer",
+    "berge.tag.sommer",
+    "kaffee.tag.sommer"
+   ]
+  },
+  {
+   "day": "2026-06-01",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.sommer",
+    "baum.abend.sommer",
+    "haus.abend.sommer",
+    "buch.abend.sommer",
+    "weg.abend.sommer",
+    "berge.abend.sommer"
+   ]
+  },
+  {
+   "day": "2026-06-01",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.sommer",
+    "haus.tag.sommer",
+    "buch.tag.sommer",
+    "weg.tag.sommer",
+    "berge.tag.sommer",
+    "kaffee.tag.sommer"
+   ]
+  },
+  {
+   "day": "2026-08-31",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.sommer",
+    "haus.abend.sommer",
+    "buch.abend.sommer",
+    "weg.abend.sommer",
+    "berge.abend.sommer",
+    "kaffee.abend.sommer"
+   ]
+  },
+  {
+   "day": "2026-08-31",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.sommer",
+    "haus.morgen.sommer",
+    "baum.morgen.sommer",
+    "buch.morgen.sommer",
+    "weg.morgen.sommer",
+    "berge.morgen.sommer"
+   ]
+  },
+  {
+   "day": "2026-08-31",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.sommer",
+    "baum.nacht.sommer",
+    "haus.nacht.sommer",
+    "buch.nacht.sommer",
+    "weg.nacht.sommer",
+    "berge.nacht.sommer"
+   ]
+  },
+  {
+   "day": "2026-08-31",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.sommer",
+    "baum.tag.sommer",
+    "haus.tag.sommer",
+    "buch.tag.sommer",
+    "berge.tag.sommer",
+    "kaffee.tag.sommer"
+   ]
+  },
+  {
+   "day": "2026-08-31",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.sommer",
+    "baum.abend.sommer",
+    "haus.abend.sommer",
+    "buch.abend.sommer",
+    "weg.abend.sommer",
+    "berge.abend.sommer"
+   ]
+  },
+  {
+   "day": "2026-08-31",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.sommer",
+    "haus.tag.sommer",
+    "buch.tag.sommer",
+    "weg.tag.sommer",
+    "berge.tag.sommer",
+    "kaffee.tag.sommer"
+   ]
+  },
+  {
+   "day": "2026-09-01",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.herbst",
+    "haus.abend.herbst",
+    "buch.abend.herbst",
+    "weg.abend.herbst",
+    "berge.abend.herbst",
+    "kaffee.abend.herbst"
+   ]
+  },
+  {
+   "day": "2026-09-01",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.herbst",
+    "haus.morgen.herbst",
+    "baum.morgen.herbst",
+    "buch.morgen.herbst",
+    "weg.morgen.herbst",
+    "berge.morgen.herbst"
+   ]
+  },
+  {
+   "day": "2026-09-01",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.herbst",
+    "baum.nacht.herbst",
+    "haus.nacht.herbst",
+    "buch.nacht.herbst",
+    "weg.nacht.herbst",
+    "berge.nacht.herbst"
+   ]
+  },
+  {
+   "day": "2026-09-01",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.herbst",
+    "baum.tag.herbst",
+    "haus.tag.herbst",
+    "buch.tag.herbst",
+    "berge.tag.herbst",
+    "kaffee.tag.herbst"
+   ]
+  },
+  {
+   "day": "2026-09-01",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.herbst",
+    "baum.abend.herbst",
+    "haus.abend.herbst",
+    "buch.abend.herbst",
+    "weg.abend.herbst",
+    "berge.abend.herbst"
+   ]
+  },
+  {
+   "day": "2026-09-01",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.herbst",
+    "haus.tag.herbst",
+    "buch.tag.herbst",
+    "weg.tag.herbst",
+    "berge.tag.herbst",
+    "kaffee.tag.herbst"
+   ]
+  },
+  {
+   "day": "2026-11-30",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.herbst",
+    "haus.abend.herbst",
+    "buch.abend.herbst",
+    "weg.abend.herbst",
+    "berge.abend.herbst",
+    "kaffee.abend.herbst"
+   ]
+  },
+  {
+   "day": "2026-11-30",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.herbst",
+    "haus.morgen.herbst",
+    "baum.morgen.herbst",
+    "buch.morgen.herbst",
+    "weg.morgen.herbst",
+    "berge.morgen.herbst"
+   ]
+  },
+  {
+   "day": "2026-11-30",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.herbst",
+    "baum.nacht.herbst",
+    "haus.nacht.herbst",
+    "buch.nacht.herbst",
+    "weg.nacht.herbst",
+    "berge.nacht.herbst"
+   ]
+  },
+  {
+   "day": "2026-11-30",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.herbst",
+    "baum.tag.herbst",
+    "haus.tag.herbst",
+    "buch.tag.herbst",
+    "berge.tag.herbst",
+    "kaffee.tag.herbst"
+   ]
+  },
+  {
+   "day": "2026-11-30",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.herbst",
+    "baum.abend.herbst",
+    "haus.abend.herbst",
+    "buch.abend.herbst",
+    "weg.abend.herbst",
+    "berge.abend.herbst"
+   ]
+  },
+  {
+   "day": "2026-11-30",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.herbst",
+    "haus.tag.herbst",
+    "buch.tag.herbst",
+    "weg.tag.herbst",
+    "berge.tag.herbst",
+    "kaffee.tag.herbst"
+   ]
+  },
+  {
+   "day": "2026-12-01",
+   "tags": [],
+   "time": "abend",
+   "expect": [
+    "baum.abend.winter",
+    "haus.abend.winter",
+    "buch.abend.winter",
+    "weg.abend.winter",
+    "berge.abend.winter",
+    "kaffee.abend.winter"
+   ]
+  },
+  {
+   "day": "2026-12-01",
+   "tags": [
+    "familie",
+    "kochen"
+   ],
+   "time": "morgen",
+   "expect": [
+    "kaffee.morgen.winter",
+    "haus.morgen.winter",
+    "baum.morgen.winter",
+    "buch.morgen.winter",
+    "weg.morgen.winter",
+    "berge.morgen.winter"
+   ]
+  },
+  {
+   "day": "2026-12-01",
+   "tags": [
+    "arbeit",
+    "work"
+   ],
+   "time": "nacht",
+   "expect": [
+    "stadt.nacht.winter",
+    "baum.nacht.winter",
+    "haus.nacht.winter",
+    "buch.nacht.winter",
+    "weg.nacht.winter",
+    "berge.nacht.winter"
+   ]
+  },
+  {
+   "day": "2026-12-01",
+   "tags": [
+    "Sport",
+    "sport"
+   ],
+   "time": "tag",
+   "expect": [
+    "weg.tag.winter",
+    "baum.tag.winter",
+    "haus.tag.winter",
+    "buch.tag.winter",
+    "berge.tag.winter",
+    "kaffee.tag.winter"
+   ]
+  },
+  {
+   "day": "2026-12-01",
+   "tags": [
+    "urlaub"
+   ],
+   "time": "unbekannt",
+   "expect": [
+    "strand.abend.winter",
+    "baum.abend.winter",
+    "haus.abend.winter",
+    "buch.abend.winter",
+    "weg.abend.winter",
+    "berge.abend.winter"
+   ]
+  },
+  {
+   "day": "2026-12-01",
+   "tags": [
+    "Urlaub"
+   ],
+   "time": "tag",
+   "expect": [
+    "baum.tag.winter",
+    "haus.tag.winter",
+    "buch.tag.winter",
+    "weg.tag.winter",
+    "berge.tag.winter",
+    "kaffee.tag.winter"
+   ]
+  }
+ ]
+}

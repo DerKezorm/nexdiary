@@ -144,7 +144,21 @@ def delete_day(date: str, caller: Device, db: DbSession,
     photos.remove_files(diary.tidy_text_photos(db, account.id, dek, key, grace=False))
 
 
-@router.get("/days/{date}/draft", summary="The draft the web keeps of a day; null when none")
+class DraftShape(Shape):
+    title: str
+    text: str
+    tags: list[str]
+    cover: Any = None
+    cover_crop: Any = None
+    written_by: str | None = None
+    ai_length: str | None = None
+    base_revision: int | None = None
+    updated_at: str
+    auto: bool
+
+
+@router.get("/days/{date}/draft", response_model=DraftShape | None,
+            summary="The draft the web keeps of a day; null when none")
 def draft(date: str, caller: Device, db: DbSession) -> dict[str, Any] | None:
     account = account_of(db, caller)
     return diary.get_draft(db, account.id, vault.dek_for(account.id), diary.check_date(account, date))
@@ -161,7 +175,15 @@ class NightIn(Strict):
     choice: Literal["yesterday", "today"]
 
 
-@router.put("/night", summary="Which day the notes written after midnight belong to, for the rest of the night")
+class NightShape(Shape):
+    active: bool
+    today: str
+    yesterday: str
+    choice: str | None = None
+
+
+@router.put("/night", response_model=NightShape,
+            summary="Which day the notes written after midnight belong to, for the rest of the night")
 def put_night(payload: NightIn, caller: Device, db: DbSession) -> dict[str, Any]:
     account = account_of(db, caller)
     return diary.choose_night(db, account, payload.choice).view()
