@@ -249,17 +249,16 @@ describe("the operator sends a link instead of setting a password", () => {
 describe('what the server offers', () => {
   it('offers no passkey button where the server offers no passkeys', async () => {
     Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
     vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
     answers['GET /api/auth/passkeys'] = []
     answers['GET /api/auth/sessions'] = []
     answers['GET /api/oidc/me'] = []
-    answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-    await show(<SecurityCard me={me} />, '/settings/security')
+    await show(<SecurityCard me={{ ...me, passkeys_can_add: false }} />, '/settings/security')
     expect(button('Passkey hinzufügen', box)).toBeUndefined()
     act(() => root.unmount())
     box.remove()
-    answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: true }
-    await show(<SecurityCard me={me} />, '/settings/security')
+    await show(<SecurityCard me={{ ...me, passkeys_can_add: true }} />, '/settings/security')
     expect(button('Passkey hinzufügen', box)!.disabled).toBe(false)
   })
 

@@ -6,6 +6,7 @@
 
 import i18n from 'i18next'
 
+import type { SecurityCalls } from '../vendor/nexkonten/SecurityBoxes'
 import type { AuthentikAddress } from '../vendor/nexoidc/oidc'
 
 export class ApiError extends Error {
@@ -1098,4 +1099,35 @@ export const capsulesApi = {
 /** A photo of a capsule, for whoever may read it now. */
 export function capsulePhotoUrl(id: string, photo: string, preview = false): string {
   return `${capsule(id)}/photos/${encodeURIComponent(photo)}${preview ? '/preview' : ''}`
+}
+
+/** The calls the module's boxes of "Sign-in and security" use (konten 1.4.0, `SecurityBoxes`); the routes stay these.
+ * A row of "Signed-in devices" in the module's fields only: nexdiary's `device` of 0.12.0 is the browser's name, the
+ * module's is a paired app (`kind`). */
+export const securityCalls: SecurityCalls = {
+  totpWaiting: () => authApi.totpWaiting(),
+  totpBegin: () => authApi.totpBegin(),
+  totpConfirm: (code, password) => authApi.totpConfirm(code, password),
+  totpDisable: (password) => authApi.totpDisable(password),
+  recoveryCodes: (password) => authApi.recoveryCodes(password),
+  passkeys: () => passkeyApi.list(),
+  // The options come as JSON text; the module's `createPasskey` reads that as well.
+  passkeyBegin: (password) => passkeyApi.begin(password),
+  passkeyFinish: (step, credential, name) => passkeyApi.add(step.token ?? '', credential, name),
+  passkeyRemove: (uid, password) => passkeyApi.remove(uid, password),
+  sessions: () =>
+    authApi.sessions().then((rows) =>
+      rows.map((row) => ({
+        uid: row.uid ?? row.id,
+        label: row.label || row.device,
+        device: row.kind === 'device',
+        current: row.current ?? row.here,
+        created_at: row.created_at,
+        last_seen_at: row.last_seen_at,
+      })),
+    ),
+  endSession: (uid) => authApi.endSession(uid),
+  access: () => authApi.access().then((answer) => answer.access),
+  disconnectAll: () => authApi.disconnectAll(),
+  accessSeen: () => authApi.accessSeen(),
 }

@@ -92,8 +92,11 @@ async function submit(form: HTMLFormElement | null | undefined): Promise<void> {
   await idle()
 }
 
+/** A browser that can do passkeys (a secure context, the API and `navigator.credentials`, as the module's
+ * `passkeysSupported` asks), or one that cannot. */
 function passkeysInTheBrowser(on: boolean): void {
   Object.defineProperty(window, 'isSecureContext', { value: on, configurable: true })
+  Object.defineProperty(navigator, 'credentials', { value: on ? {} : undefined, configurable: true })
   if (on) vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
 }
 
@@ -273,8 +276,9 @@ describe('the own account, Security', () => {
     await show(<SecurityCard me={me} />, '/settings/security')
     const rows = [...part('sessions')!.querySelectorAll('li')]
     expect(rows[0].textContent).toContain('Dieser Browser')
-    // The one form of all nex apps for a moment (E65): "heute, 14:05", just after midnight "gestern, 22:05".
-    expect(rows[1].textContent).toMatch(/eigenes Netz 192\.168\.1\.0\/24 · zuletzt (heute|gestern), \d\d:\d\d/)
+    // The module's row (konten 1.4.0): the browser and the one form of all nex apps for a moment (E65): "heute,
+    // 14:05", just after midnight "gestern, 22:05"; the network of 0.12.0 is no longer shown.
+    expect(rows[1].textContent).toMatch(/^Safari auf iPhone(heute|gestern), \d\d:\d\d/)
     expect(button('Abmelden', rows[0])).toBeUndefined()
     await click(button('Abmelden', rows[1]))
     expect(calls.some((call) => call.method === 'DELETE' && call.url === `/api/auth/sessions/${'b'.repeat(32)}`)).toBe(true)
@@ -311,8 +315,6 @@ describe('the own account, Security', () => {
 
     it('tells the operator where to enter the public address, with a link there, when the server has none', async () => {
       passkeysInTheBrowser(true)
-      // The answer for Security wins over the sign-in methods of before.
-      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: true }
       await show(<SecurityCard me={without} />, '/settings/security')
       expect(missing()!.textContent).toBe('Passkeys brauchen die öffentliche Adresse mit https. Trag sie zuerst ein: Server › Anmeldung')
       expect(missing()!.querySelector('a')!.getAttribute('href')).toBe('/settings/sign-in')
@@ -338,30 +340,30 @@ describe('the own account, Security', () => {
       expect(missing()!.querySelector('a')).toBeNull()
     })
 
-    it('offers the module\'s button where the server can add one, as an older server said through the methods', async () => {
+    it("offers the module's button where the server can add one, and the server's answer alone decides", async () => {
       passkeysInTheBrowser(true)
+      // The sign-in methods no longer stand in for `passkeys_can_add` (every server since konten 1.1.0 says it).
+      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
       await show(<SecurityCard me={{ ...me, passkeys_can_add: true }} />, '/settings/security')
       const add = box.querySelector<HTMLButtonElement>('[data-testid="passkey-add"]')!
       expect([add.dataset.kind, add.dataset.icon, add.textContent]).toEqual(['secondary', 'Fingerprint', 'Passkey hinzufügen'])
       expect(missing()).toBeNull()
-      act(() => root.unmount())
-      box.remove()
-      answers['GET /api/auth/methods'] = { password: true, providers: [], passkeys: false }
-      await show(<SecurityCard me={me} />, '/settings/security')
-      expect(missing()).not.toBeNull()
+      expect(calls.some((call) => call.url === '/api/auth/methods')).toBe(false)
     })
 
     it('keeps the old sentence for a secure page in a browser without passkeys', async () => {
+      passkeysInTheBrowser(false)
       Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
-      vi.stubGlobal('PublicKeyCredential', undefined)
       await show(<SecurityCard me={me} />, '/settings/security')
       expect(hint()!.textContent).toBe('Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.')
     })
 
-    it('shows no passkeys at all without https or where the operator does not allow them, unless the account has some', async () => {
+    it('says without https that passkeys need it, and shows none where the operator does not allow them, unless the account has some', async () => {
+      // The module's box (konten 1.4.0) stays without https and says why nothing can be added there.
       passkeysInTheBrowser(false)
       await show(<SecurityCard me={me} />, '/settings/security')
-      expect(part('passkeys')).toBeNull()
+      expect(hint()!.textContent).toBe('Passkeys gibt es nur über https (oder localhost) und in Browsern, die sie kennen.')
+      expect(button('Passkey hinzufügen', box)).toBeUndefined()
       act(() => root.unmount())
       box.remove()
       passkeysInTheBrowser(true)
@@ -383,9 +385,52 @@ describe('the own account, Security', () => {
     })
   })
 
+  describe("the codes of a first passkey (konten 1.4.0, the module's boxes)", () => {
+    const fresh = { ...me, two_factor: false, totp: false, passkeys: 0, two_factor_recovery_left: 0, factor_state: 'none' as const, second_factor_required: false, passkeys_can_add: true }
+    const codes = ['abcde-fghjk', 'mnpqr-stuvw']
+
+    function aDeviceThatMakesOne(): void {
+      passkeysInTheBrowser(true)
+      const create = vi.fn(async () => ({
+        id: 'cred', rawId: new Uint8Array([1, 2, 3]).buffer, type: 'public-key', authenticatorAttachment: 'platform',
+        response: { clientDataJSON: new Uint8Array([4]).buffer, attestationObject: new Uint8Array([5]).buffer, getTransports: () => ['internal'] },
+        getClientExtensionResults: () => ({}),
+      }))
+      Object.defineProperty(navigator, 'credentials', { value: { create, get: vi.fn() }, configurable: true })
+      // nexdiary's server sends the options as JSON text.
+      answers['POST /api/auth/passkeys/begin'] = { options: JSON.stringify({ challenge: 'AQID', rp: { name: 'nexdiary', id: 'localhost' }, user: { id: 'BAUG', name: 'jule', displayName: 'Jule' }, pubKeyCredParams: [] }), token: 'step' }
+      answers['POST /api/auth/passkeys'] = { passkey: {}, recovery_codes: codes, account: fresh }
+    }
+
+    async function addOne(password?: string): Promise<void> {
+      await click(box.querySelector<HTMLButtonElement>('[data-testid="passkey-add"]')!)
+      const dialog = document.querySelector<HTMLElement>('[data-testid="passkey-add-dialog"]')!
+      if (password) await type(dialog.querySelector<HTMLInputElement>('input[type="password"]'), password)
+      await submit(dialog.querySelector('form'))
+      expect(calls.find((call) => call.url === '/api/auth/passkeys/begin')!.body).toEqual({ password: password ?? '' })
+      expect(calls.find((call) => call.method === 'POST' && call.url === '/api/auth/passkeys')!.body).toMatchObject({ token: 'step', name: expect.any(String) })
+    }
+
+    it('shows them once in the part "Recovery codes" of an account with a password', async () => {
+      aDeviceThatMakesOne()
+      await show(<SecurityCard me={fresh} />, '/settings/security')
+      expect(part('recovery-part')).toBeNull()
+      await addOne('the own password')
+      expect([...part('recovery-part')!.querySelectorAll('li')].map((item) => item.textContent)).toEqual(codes)
+    })
+
+    it('shows them in the box of the passkeys of an account without a password, which has no such part', async () => {
+      aDeviceThatMakesOne()
+      await show(<SecurityCard me={{ ...fresh, sign_in: 'oidc' }} />, '/settings/security')
+      await addOne()
+      expect(part('recovery-part')).toBeNull()
+      expect([...part('passkeys')!.querySelectorAll('[data-testid="recovery-codes"] li')].map((item) => item.textContent)).toEqual(codes)
+    })
+  })
+
   it('cannot remove the last factor where the operator requires one', async () => {
     await show(<SecurityCard me={me} />, '/settings/security')
-    expect(box.textContent).toContain('Ausschalten geht nicht: Der Betreiber verlangt ihn für alle.')
+    expect(part('totp-last')!.textContent).toBe('Der letzte zweite Faktor bleibt: Der Betreiber verlangt einen für alle.')
     expect(button('Authenticator-App entfernen', box)).toBeUndefined()
     act(() => root.unmount())
     box.remove()
@@ -404,6 +449,19 @@ describe('the own account, Security', () => {
 })
 
 describe('the notices above the account pages', () => {
+  it('show nothing about access while nothing has it, and name the kind of each that has', async () => {
+    answers['GET /api/auth/access'] = { origin: 'self', access: [] }
+    await show(<AccountNotices me={{ ...me, new_password_origin: 'self' }} />, '/settings/profile')
+    expect(calls.some((call) => call.url === '/api/auth/access')).toBe(true)
+    expect(part('remaining-access')).toBeNull()
+    expect(box.textContent).toBe('')
+    act(() => root.unmount())
+    box.remove()
+    answers['GET /api/auth/access'] = { origin: 'self', access: [{ id: '1', kind: 'api_key', label: 'Kurzbefehle', last_used_at: null }] }
+    await show(<AccountNotices me={{ ...me, new_password_origin: 'self' }} />, '/settings/profile')
+    expect(part('remaining-access')!.querySelector('li')!.textContent).toMatch(/^.+: Kurzbefehle$/)
+  })
+
   it("say that the hammer is down, that the operator's link set the password, and what still has access", async () => {
     answers['GET /api/auth/access'] = { origin: 'operator', access: [{ id: '1', kind: 'api_key', label: 'Kurzbefehle', last_used_at: null }] }
     answers['POST /api/auth/access/disconnect'] = { disconnected: 1 }

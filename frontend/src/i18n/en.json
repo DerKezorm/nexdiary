@@ -748,17 +748,7 @@
       "saved": "Saved."
     },
     "devices": {
-      "meta": "{{where}} · last {{when}}",
       "endedAll": "Every other device is signed out."
-    },
-    "justNow": "just now",
-    "passkeys": {
-      "how": "The browser will ask for your fingerprint, face or PIN. The passkey stays on the device or in your keychain.",
-      "meta": "added {{since}} · last used {{used}}",
-      "never": "never",
-      "remove": "Remove passkey {{name}}",
-      "removeText": "Nobody gets in with this passkey afterwards. Delete it on the device too when you no longer need it.",
-      "unavailable": "Passkeys work only over https (or localhost) and in browsers that know them."
     },
     "signOut": {
       "title": "Sign out",
@@ -769,13 +759,7 @@
   "twofactor": {
     "qr": "QR code for the authenticator app",
     "confirm": "Turn on",
-    "codesLead": "Each code signs you in once, when the phone is not at hand. They are shown only now.",
-    "codesDownload": "Save as file",
-    "codesDone": "I have them",
-    "renewText": "The old recovery codes stop working. Give your password to make new ones.",
-    "disableText": "From then on the password alone signs you in. Give it to turn the second factor off.",
-    "lowCodes": "Few recovery codes left. Make new ones while you can still sign in.",
-    "required": "It cannot be turned off: the operator requires it for everybody."
+    "codesDownload": "Save as file"
   },
   "server": {
     "mailHintPost": "The mail server nexdiary sends invitations, links for a new password and for confirming an address, the notice of a new sign-in and notes about the accounts through.",

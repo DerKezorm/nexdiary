@@ -746,17 +746,7 @@
       "saved": "Enregistré."
     },
     "devices": {
-      "meta": "{{where}} · dernier {{when}}",
       "endedAll": "Tous les autres appareils sont déconnectés."
-    },
-    "justNow": "à l’instant",
-    "passkeys": {
-      "how": "Le navigateur demandera votre empreinte, votre visage ou votre code PIN. La clé d’accès reste sur l’appareil ou dans votre trousseau.",
-      "meta": "ajoutée {{since}} · dernière utilisation {{used}}",
-      "never": "jamais",
-      "remove": "Retirer la clé d’accès {{name}}",
-      "removeText": "Ensuite, personne n’entre plus avec cette clé d’accès. Supprimez-la aussi sur l’appareil quand vous n’en avez plus besoin.",
-      "unavailable": "Les clés d’accès ne fonctionnent qu’en https (ou localhost) et dans les navigateurs qui les connaissent."
     },
     "shareMail": {
       "noServer": "Ce serveur n’a pas encore de serveur mail ; d’ici là, aucun e-mail n’est envoyé.",
@@ -771,13 +761,7 @@
   "twofactor": {
     "qr": "Code QR pour l’application d’authentification",
     "confirm": "Activer",
-    "codesLead": "Chaque code vous connecte une seule fois, quand le téléphone n’est pas à portée de main. Ils ne sont affichés que maintenant.",
-    "codesDownload": "Enregistrer en fichier",
-    "codesDone": "Je les ai",
-    "renewText": "Les anciens codes de récupération cessent de fonctionner. Donnez votre mot de passe pour en créer de nouveaux.",
-    "disableText": "Ensuite, le mot de passe seul vous connecte. Donnez-le pour désactiver le second facteur.",
-    "lowCodes": "Il reste peu de codes de récupération. Créez-en de nouveaux tant que vous pouvez encore vous connecter.",
-    "required": "Il ne peut pas être désactivé : l’opérateur l’exige pour tout le monde."
+    "codesDownload": "Enregistrer en fichier"
   },
   "server": {
     "aiAllowed": "IA autorisée",

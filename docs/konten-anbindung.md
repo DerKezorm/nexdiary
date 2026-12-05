@@ -22,6 +22,20 @@ des Kontos, Kontenliste aus dem Modul.
 
 ## 0. Stand (26.11.2026)
 
+### konten 1.4.0: Abschnitt Sicherheit aus dem Modul (05.12.2026, Zweig `konten-1.4.0`)
+
+`konten` 1.4.0 und `ui` 1.7.0 (1.4.0 braucht `cancel` aus den Wörtern des Bausatzes, ab ui 1.6.0) per `sync.py copy`.
+`pages/settings/SecurityCards.tsx` nimmt `SecondFactorBoxes`, `PasskeysBox`, `SessionsBox`, `RemainingAccess` und
+`SecondFactorOffNotice` aus `vendor/nexkonten/SecurityBoxes`; die Aufrufe stehen als `securityCalls` in
+`api/client.ts` (Sitzungen in den Feldern des Moduls: `device` ist dort ein gekoppeltes Gerät, nicht der Browsername).
+App-eigen bleiben: Passwort, „Mail bei neuer Anmeldung“, Anbieter, der eingeschränkte Modus während der
+Pflicht-Einrichtung, die Erfolgsmeldungen; „Diese Geräte haben noch Zugriff“ bleibt leer unsichtbar und nennt die Art
+je Eintrag. Codes eines ersten Passkeys zeigt bei einem Konto mit Passwort der Teil „Wiederherstellungscodes“, ohne
+Passwort der Kasten „Passkeys“. `lib/webauthn.ts` ist nur noch `passkeysAvailable` und `answerWithPasskey` über
+`getPasskey`. Weggefallen: Netz je Sitzung, Kopieren der Codes über http, Handy-Symbol für Handy-Browser, „Authenticator-App“ und neue Codes für
+Konten ohne Passwort (`account.factorAtProvider`), die Wiederherstellungscodes eines Kontos nur mit Passkey, der
+Ersatz `authApi.methods()` für `passkeys_can_add`, das Ausblenden des Kastens „Passkeys“ ohne https.
+
 ### Durchgang „Module“ (26.11.2026, Zweig `einst-module`)
 
 Aus `bauplaene-module` (`einst-module`, zuletzt 84d152a), je `tools/sync.py copy`, `check` grün. Nach den Entwürfen in
@@ -661,6 +675,17 @@ count(*) > 1`), Namen ohne Groß/Klein zählen, ob `two_factor_required` eine Ze
    `accountErrorKey` kann dann nicht mehr zwischen beiden unterscheiden.
 5. **Tabelle der Schalter** in `konten/README.md` („Was ist neu in 0.3.9“) zeigt für nexdiary `rename` und
    `emailRemove` als „–“; nach dem Umbau sind beide da (Entwurf: Betreiber ändert Namen, entfernt Adressen).
+
+6. **konten 1.4.0 braucht ui ≥ 1.6.0** (`useNexuiTexts().cancel` in `SecurityBoxes.tsx`); weder README noch
+   `sync.py` sagen das, `tsc` fällt erst in der App.
+7. **`SecondFactorBoxes` und Konten ohne Passwort bzw. nur mit Passkey:** ohne Passwort nur `account.factorAtProvider`
+   (nexdiary erlaubte die Authenticator-App mit frischer Anmeldung beim Anbieter, der Server kann es weiter); der Teil
+   „Wiederherstellungscodes“ hängt an `totp`, ein Konto nur mit Passkey hat Codes, sieht aber weder Zahl noch „Neue
+   Codes erzeugen“.
+8. **`RemainingAccess` bei leerer Liste** zeigt `account.resetByOperator` als Titel, auch nach einem selbst
+   angeforderten Link (Herkunft `self`), und doppelt neben dem eigenen Hinweis zum Link des Betreibers.
+9. **„Kopieren“ der Codes** in `RecoveryCodesShown` nimmt nur `navigator.clipboard`; über http im Heimnetz tut der
+   Knopf nichts (nexdiarys `lib/copy.ts` hatte den Ersatz über `execCommand`).
 
 ## 15. Offene Fragen (entscheidet der Besitzer der Apps)
 
