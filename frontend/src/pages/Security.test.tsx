@@ -435,6 +435,21 @@ describe('the own account, Security', () => {
       expect([...part('recovery-part')!.querySelectorAll('li')].map((item) => item.textContent)).toEqual(codes)
       expect(part('passkeys')!.querySelector('[data-testid="recovery-codes"]')).toBeNull()
     })
+
+    it('offers "Add passkey" on the page that asks for the factor, and loads the account only after "I have them" (E70)', async () => {
+      aDeviceThatMakesOne()
+      auth.refresh.mockClear()
+      const held = { ...fresh, second_factor_required: true, second_factor_setup_required: true, factor_state: 'required' as const }
+      await show(<SecurityCard me={held} />, '/settings/security')
+      const headings = [...box.querySelectorAll('h3')].map((heading) => heading.textContent)
+      expect(headings).toEqual(['Zweiter Faktor', 'Passkeys'])
+      expect(button('Passkey hinzufügen', part('passkeys')!)).toBeTruthy()
+      await addOne('the own password')
+      expect([...part('recovery-part')!.querySelectorAll('li')].map((item) => item.textContent)).toEqual(codes)
+      expect(auth.refresh).not.toHaveBeenCalled()
+      await click(part('recovery-codes-done')!)
+      expect(auth.refresh).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('cannot remove the last factor where the operator requires one', async () => {
