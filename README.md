@@ -157,7 +157,7 @@ Many people will put nexdiary on the internet; it is made for that. Before you o
    `X-Forwarded-Proto` (the one the proxy wrote, `http` or `https`), from anybody else none.
 4. **A second factor for everybody**: switch "Require a second factor of everybody" on (Server › Sign-in; an
    installation from before 0.13 keeps it on). Right after the password every account then sets one up (a code from
-   an app, or a passkey) and keeps the recovery codes. Should the operator lose the phone,
+   an app, or a passkey) and keeps the recovery codes; an account without a password sets up a passkey. Should the operator lose the phone,
    `NEXDIARY_SECOND_FACTOR_OFF=true` switches the second factor off for everybody until it is taken away again; the
    pages say so plainly while it is set.
 5. **Look at "Ready for the internet?"** (Server › Sign-in). It checks the points above for itself: https, the
@@ -188,9 +188,13 @@ Entra ID, Keycloak, Authelia, Pocket ID), each gets its own button on the sign-i
   An account links itself under My account › Security (with its password); new people come by invitation, or, where the
   operator switches on "New people get an account", as members.
 - "The provider checks the second factor itself" (per provider, on for a new one): then a sign-in through it asks for
-  no code of nexdiary's own and sets none up. Off, whoever has a second factor here gives its code after the provider.
-  An account that signs in through providers only is never made to set one up; an account with a password is, when it
-  signs in with the password. The provider of 0.6 kept what 0.6 did: the code is asked unless its switch was on.
+  no second factor of nexdiary's own and sets none up. Off, whoever has a second factor here gives it after the
+  provider, as after the password: the code, or the passkey (a recovery code while some are left). Where a second
+  factor is required of everybody, an account that signs in through providers only needs one too, a passkey, unless
+  every provider it is linked to checks the second factor itself or no passkey can be added here (passkeys off, or no
+  public https address); until it has one, its paired devices, API and MCP keys and connections wait. An account with
+  a password sets one up when it signs in with the password. The provider of 0.6 kept what 0.6 did: the code is asked
+  unless its switch was on.
 - The operator can always sign in with the password, also when password sign-in is off for the others.
 - Each diary stays sealed with its own key; signing in through a provider opens the account it is linked to, like its
   password does, and nothing else.

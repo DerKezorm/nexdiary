@@ -1,4 +1,34 @@
 {
+  "0.17.0": {
+    "lead": "Anmeldung und Sicherheit sind jetzt in allen nex-Apps gleich. Ein Passkey zählt als zweiter Faktor, auch für Konten ohne Passwort und nach der Anmeldung beim Anbieter, und für jeden zweiten Faktor gibt es Wiederherstellungscodes.",
+    "sections": [
+      {
+        "title": "Ein Abschnitt Sicherheit wie überall",
+        "where": "Mein Konto › Sicherheit",
+        "body": "Zweiter Faktor und Wiederherstellungscodes, Passkeys, angemeldete Geräte und was noch Zugriff hat stehen jetzt in eigenen Kästen, so wie in jeder nex-App. Einen Passkey legst du in einem Fenster an, sein Name kommt vom Gerät. Jedes angemeldete Gerät zeigt wieder sein Symbol und das Netz, aus dem es kam."
+      },
+      {
+        "title": "Passkey als zweiter Faktor, auch ohne Passwort",
+        "where": "Anmeldeseite; Mein Konto › Sicherheit",
+        "body": "Verlangt der Betreiber einen zweiten Faktor von allen, braucht ihn jetzt auch ein Konto, das sich nur beim Anbieter anmeldet: einen Passkey. Die Seite, die nach dem zweiten Faktor fragt, bietet ihn gleich an. Bis er da ist, warten die verbundenen Geräte, die Schlüssel für Programme und KI-Werkzeuge und die Verbindungen zu anderen nex-Apps. Ausgenommen sind Konten, deren Anbieter alle den zweiten Faktor selbst prüfen, und jedes Konto, solange nexdiary keine Passkeys anbieten kann."
+      },
+      {
+        "title": "Passkey nach dem Anbieter",
+        "where": "Anmeldeseite",
+        "body": "Prüft ein Anbieter den zweiten Faktor nicht selbst, fragt nexdiary danach deinen Passkey ab, genau wie nach dem Passwort. Bisher fragte nexdiary dort nur den Code aus der Authenticator-App."
+      },
+      {
+        "title": "Wiederherstellungscodes für jeden zweiten Faktor",
+        "where": "Anmeldeseite; Mein Konto › Sicherheit",
+        "body": "Ist dein zweiter Faktor ein Passkey, nimmt die Anmeldung auch einen Wiederherstellungscode an, solange du noch welche hast. So kommst du hinein, wenn das Gerät mit dem Passkey fehlt. Ein Konto ohne Passwort bekommt die Codes mit dem ersten Passkey, neue holst du jederzeit unter Sicherheit."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Eine Authenticator-App richten nur Konten mit Passwort ein. Wo der Anbieter den zweiten Faktor selbst prüft, darfst du deinen letzten zweiten Faktor entfernen.",
+      "Nichts zu tun für das Update, deine Daten bleiben, wie sie sind."
+    ]
+  },
   "0.16.0": {
     "lead": "nexdiary spricht jetzt auch Französisch. Die Fragen, die die KI vor dem Ausformulieren stellt, kommen in der Sprache deiner Notizen, und der Betreiber legt fest, wie viele es höchstens sind.",
     "sections": [

@@ -1,4 +1,34 @@
 {
+  "0.17.0": {
+    "lead": "Sign-in and security are now the same in every nex app. A passkey counts as a second factor, also for accounts without a password and after signing in at the provider, and every second factor comes with recovery codes.",
+    "sections": [
+      {
+        "title": "One security section, as everywhere",
+        "where": "My account › Security",
+        "body": "Second factor and recovery codes, passkeys, signed-in devices and what still has access now stand in boxes of their own, as in every nex app. You add a passkey in one window, and its name comes from the device. Every signed-in device shows its symbol and the network it came from again."
+      },
+      {
+        "title": "A passkey as second factor, also without a password",
+        "where": "Sign-in page; My account › Security",
+        "body": "Where the operator asks a second factor of everybody, an account that signs in at its provider only now needs one too: a passkey. The page that asks for the second factor offers it right away. Until it is there, the paired devices, the keys for programs and AI tools and the connections to other nex apps wait. Spared are accounts whose providers all check the second factor themselves, and every account while nexdiary cannot offer passkeys."
+      },
+      {
+        "title": "Passkey after the provider",
+        "where": "Sign-in page",
+        "body": "Where a provider does not check the second factor itself, nexdiary asks for your passkey afterwards, just as after the password. Until now it only asked for the code from the authenticator app there."
+      },
+      {
+        "title": "Recovery codes for every second factor",
+        "where": "Sign-in page; My account › Security",
+        "body": "If your second factor is a passkey, the sign-in also takes a recovery code while you have some left. That gets you in when the device with the passkey is missing. An account without a password gets the codes with its first passkey, and you get new ones any time under Security."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Only accounts with a password set up an authenticator app. Where the provider checks the second factor itself, you may remove your last second factor.",
+      "Nothing to do for the update, your data stays as it is."
+    ]
+  },
   "0.16.0": {
     "lead": "nexdiary now speaks French too. The questions the AI asks before writing a day up come in the language of your notes, and the operator decides how many there may be at most.",
     "sections": [
