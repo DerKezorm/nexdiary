@@ -167,6 +167,33 @@ describe('the sign-in page', () => {
   })
 })
 
+describe('the second step after a provider', () => {
+  it('offers the passkey where the address says the account has one, and the code field only while codes are left', async () => {
+    // A browser that can do passkeys, as the module's `passkeysSupported` asks (taken back at the end).
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    try {
+      answers['GET /api/auth/methods'] = { password: true, providers: PROVIDERS, passkeys: true, forgot: false }
+      await show(<LoginPage />, '/login?step=code&passkey=1&code=0')
+      expect(button('Mit Passkey anmelden')).toBeTruthy()
+      expect(field('Code', box)).toBeNull()
+      act(() => root.unmount())
+      box.remove()
+      await show(<LoginPage />, '/login?step=code&passkey=1')
+      expect(button('Mit Passkey anmelden')).toBeTruthy()
+      expect(field('Code', box)).toBeTruthy()
+      act(() => root.unmount())
+      box.remove()
+      await show(<LoginPage />, '/login?step=code')
+      expect(button('Mit Passkey anmelden')).toBeUndefined()
+      expect(field('Code', box)).toBeTruthy()
+    } finally {
+      Object.defineProperty(navigator, 'credentials', { value: undefined, configurable: true })
+    }
+  })
+})
+
 describe('the invitation page', () => {
   it('takes the invitation along to the provider: "Weiter mit …"', async () => {
     answers['GET /api/invite/key-1'] = { min_password: 12, signed_in_as: null, display_name: '', name: '', email: '' }

@@ -38,7 +38,6 @@ from sqlalchemy.orm import Session
 
 from ..models import SIGN_IN_PASSWORD, Account, Passkey
 from ..security import decrypt_secret, encrypt_secret, server_key
-from . import settings_service
 
 ISSUER = "nexdiary"
 STEP_SECONDS = 30
@@ -203,32 +202,32 @@ def provider_checks(db: Session, account: Account) -> bool:
     return bool(account.provider_checked) or KontenStore(db).provider_checks_factor(account.id)
 
 
-def factor_missing(db: Session, account: Account) -> bool:
-    """The operator requires a second factor, and this password account has none of its own yet, whatever session it
-    is in. An API token never has a session: it waits until the account has one. Never while the emergency hammer
-    holds (``NEXDIARY_SECOND_FACTOR_OFF``). Devices and keys of an account without a password are not held here."""
-    from ..vendor.nexkonten import factor
+def _owed(db: Session, account: Account, *, provider_checked: bool) -> bool:
+    """The account module's ``required`` (``factor.state``): the operator asks a second factor, the account has none,
+    and neither a provider that checks it nor ``provider_checks_factor`` spares it (konten 1.4.0)."""
+    from ..vendor import nexkonten
+    from .konten_store import KontenStore
 
-    if factor.switched_off():
+    if nexkonten.factor.switched_off() or has_second_factor(db, account):
         return False
-    return (
-        bool(settings_service.get(db, "two_factor_required"))
-        and password_account(account)
-        and not has_second_factor(db, account)
-    )
+    state = nexkonten.factor.state(KontenStore(db), account.id, provider_checked=provider_checked)
+    return state == nexkonten.SECOND_FACTOR_REQUIRED
+
+
+def factor_missing(db: Session, account: Account) -> bool:
+    """The operator requires a second factor, and this account owes one of its own, whatever session it is in: its
+    devices, API, MCP keys and connections wait (they have no sign-in of their own to tell). The rule of every app
+    (konten 1.4.0): ``factor.state`` without a provider for the session. An account without a password owes a passkey
+    here too, unless none can be added or every provider it is linked to checks the factor itself. Never while the
+    emergency hammer holds (``NEXDIARY_SECOND_FACTOR_OFF``)."""
+    return _owed(db, account, provider_checked=False)
 
 
 def setup_required(db: Session, account: Account) -> bool:
     """The session sets up a second factor before it reaches anything else: exactly where the account module says
     ``required`` (``factor.state`` with this session's ``provider_checked``, konten 1.4.0), so ``me.factor_state``
     and the lock say the same. An account without a password owes a passkey there, unless none can be added here."""
-    from ..vendor import nexkonten
-    from .konten_store import KontenStore
-
-    if nexkonten.factor.switched_off() or has_second_factor(db, account):
-        return False
-    state = nexkonten.factor.state(KontenStore(db), account.id, provider_checked=bool(account.provider_checked))
-    return state == nexkonten.SECOND_FACTOR_REQUIRED
+    return _owed(db, account, provider_checked=bool(account.provider_checked))
 
 
 def claim_step(db: Session, account_id: int, step: int) -> bool:

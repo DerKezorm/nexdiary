@@ -252,6 +252,31 @@ async def start(
     return _redirect(target, request)
 
 
+def _waiting_step(db: Any, row: AccountRow, *, trusted: bool) -> tuple[str, bool] | None:
+    """After a provider not trusted with the second factor, as after the password (``common.next_step``): the second
+    step the sign-in page shows and whether it takes a code, or None where the account goes on without one (a passkey
+    is a way in of its own while the operator asks no factor of everybody). The page learns what the answer of the
+    password step tells it: ``passkey=1`` the account has a passkey, ``code=0`` no code is taken (a passkey only, no
+    recovery code left)."""
+    from ..services.konten_store import KontenStore
+    from ..vendor import nexkonten
+
+    store = KontenStore(db)
+    konto = store.get_account(row.id)
+    if konto is None:
+        return None
+    step = nexkonten.common.next_step(store, konto, provider_checked=trusted)
+    if step not in (nexkonten.NEXT_SECOND_FACTOR, nexkonten.NEXT_PASSKEY):
+        return None
+    code = step == nexkonten.NEXT_SECOND_FACTOR or bool(store.recovery_hashes(row.id))
+    location = CODE_STEP
+    if totp.passkey_count(db, row.id) > 0:
+        location += "&passkey=1"
+    if not code:
+        location += "&code=0"
+    return location, code
+
+
 async def _returned(slug: str, request: Request) -> RedirectResponse:
     """The return from the provider. The order is the module's: the provider's own error, our cookie and state, the
     single use of the state, then the provider; nothing is written before all that passed."""
@@ -281,12 +306,15 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         assert row is not None
         logs.set_actor(row.name)
         if signed.second_factor_due:
-            # The entry does not trust the provider with the second factor and the account has one here: the same
-            # waiting sign-in as after the password, the code step of the sign-in page finishes it.
-            response = _redirect(flow.arrived(arrival, CODE_STEP), request)
-            auth_router.park(request, response, s.db, row, True)
-            logger.info("Provider accepted, second factor waiting name=%s", row.name)
-            return response
+            # The entry does not trust the provider with the second factor and the account has one here (a code or a
+            # passkey): the app decides as after the password (``common.next_step``, konten 1.4.0), the same waiting
+            # sign-in, the second step of the sign-in page finishes it.
+            waiting = _waiting_step(s.db, row, trusted=arrival.provider.trusts_second_factor)
+            if waiting is not None:
+                response = _redirect(flow.arrived(arrival, waiting[0]), request)
+                auth_router.park(request, response, s.db, row, True, code=waiting[1])
+                logger.info("Provider accepted, second factor waiting name=%s", row.name)
+                return response
         response = _redirect(flow.arrived(arrival), request)
         # A provider that checks the second factor itself has checked it: this session is not sent to set one up. The
         # same account signing in with its password is asked as before (``totp.setup_required``).

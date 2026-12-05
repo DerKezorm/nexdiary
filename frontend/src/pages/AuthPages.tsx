@@ -11,7 +11,8 @@
  * The sign-in providers follow the shared sign-in blueprint (part 04): below the password form the line "or" and a
  * button per active provider in the order of the operator's list; with the password sign-in off only the buttons, and
  * small at the bottom "Sign in as the operator with a password". The code step comes after a provider too, when that
- * provider is not trusted with the second factor (`?step=code`, the server parked the sign-in).
+ * provider is not trusted with the second factor (`?step=code`, the server parked the sign-in; `&passkey=1` and
+ * `&code=0` as the answer of the password step says them).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -263,7 +264,9 @@ export function LoginPage() {
   const [remember, setRemember] = useState(STAY_SIGNED_IN_DEFAULT)
   // Back from the provider with a second factor to give: the code step at once.
   const [step, setStep] = useState<'password' | 'code'>(params.get('step') === 'code' ? 'code' : 'password')
-  const [waiting, setWaiting] = useState<{ passkey: boolean; code: boolean }>({ passkey: false, code: true })
+  // After the provider the address says what the answer of the password step says (konten 1.4.0): `passkey=1` the
+  // account has a passkey, `code=0` the passkey is the only second step and no recovery code is left.
+  const [waiting, setWaiting] = useState<{ passkey: boolean; code: boolean }>({ passkey: params.get('passkey') === '1', code: params.get('code') !== '0' })
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Trouble>(params.get('error') ? { code: params.get('error')! } : null)

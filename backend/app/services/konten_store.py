@@ -506,14 +506,28 @@ class KontenStore:
         of everybody, an account without a password owes one too, a passkey; spared is only such an account where no
         passkey can be added here (passkeys switched off, or no public https address: the address entered counts, a
         request's own does not). A session through a provider whose entry checks the factor is the route's
-        ``provider_checked=``."""
+        ``provider_checked=``. An account linked to trusted providers only (every entry it is linked to checks the
+        second factor itself, ``trusted_providers_only``) is spared too: its devices and keys as its sign-ins."""
         from . import passkeys
 
         account = self.get_account(account_id)
         if account is None:
             return False
         possible = self.passkeys_allowed() and passkeys.available(self.db)
-        return nexkonten.common.factor_spared(account, passkeys_possible=possible)
+        return nexkonten.common.factor_spared(account, passkeys_possible=possible,
+                                              trusted_providers_only=self.trusted_providers_only(account_id))
+
+    def trusted_providers_only(self, account_id: AccountId) -> bool:
+        """The account is linked to at least one provider, and every entry it is linked to checks the second factor
+        itself (``trusts_second_factor``)."""
+        from ..models import OidcLink, OidcProvider
+
+        trusts = list(self.db.scalars(
+            select(OidcProvider.trusts_second_factor)
+            .join(OidcLink, OidcLink.provider_id == OidcProvider.id)
+            .where(OidcLink.account_id == int(account_id))
+        ))
+        return bool(trusts) and all(trusts)
 
     # --- Pictures ------------------------------------------------------------------------------------------------
     def set_provider_picture(self, account_id: AccountId, picture: Picture) -> bool:
