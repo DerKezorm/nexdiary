@@ -100,7 +100,7 @@ More, in light and dark and on the phone, are in [docs/screenshots](docs/screens
 - **Around it, as in the other nex apps.** Accounts by invitation, several operators, blocking, deleting with 30 days to
   bring an account back, a storage limit per account; sign-in with username or email and through OpenID Connect
   providers (several at once, a button each; a one-step setup for authentik); system mail in each account's language;
-  a log in four levels; German and English plus languages the operator adds as JSON files (a template to download);
+  a log in four levels; German, English and French plus languages the operator adds as JSON files (a template to download);
   backups at a time of day, with a check before going back; a page "About" that tells the operator when a new
   version is out.
 

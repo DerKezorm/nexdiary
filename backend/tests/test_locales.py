@@ -48,7 +48,7 @@ def test_the_list_names_the_built_in_languages_first_and_marks_the_files(client:
     put(folder, "de.json", {"save": "Sichern"})
     rows = client.get("/api/locales").json()
     assert [(row["code"], row["built_in"], row["own"]) for row in rows] == [
-        ("de", True, True), ("en", True, False), ("es", False, True)]
+        ("de", True, True), ("en", True, False), ("es", False, True), ("fr", True, False)]
     assert added(client) == [{"code": "de", "name": "Deutsch", "keys": 1}, {"code": "es", "name": "Español", "keys": 3}]
 
 

@@ -25,7 +25,7 @@ class Adapter(StandardAdapter):
     package = "app.vendor.nexsprachen"
     prefix = "/api/locales"
     also: tuple[str, ...] = ()
-    built_in = {"de": "Deutsch", "en": "English"}  # noqa: RUF012 - as the contract's base class names it
+    built_in = {"de": "Deutsch", "en": "English", "fr": "Français"}  # noqa: RUF012 - as the contract's base class names it
     public_read = True
     has_template = False
     # The names of 0.12.0 in the description of the interface, as given to the router (``routers/locales.py``).

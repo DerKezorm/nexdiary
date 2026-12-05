@@ -1,7 +1,7 @@
 """The operator's own languages, from the shared module ``sprachen`` (``vendor/nexsprachen``, bauplaene/sprachen
 1.0.0): JSON files in ``<data_dir>/locales`` (``NEXDIARY_LOCALES_DIR``), one per language, named after its code.
 
-German and English ship inside the frontend; a file for one of them lays its texts over the shipped ones. The folder
+German, English and French ship inside the frontend; a file for one of them lays its texts over the shipped ones. The folder
 stays where it was in 0.12.0, so every file there keeps working. The names of before (``available``, ``load``,
 ``valid_code``, ``save``, ``remove``, ``MAX_BYTES``, ``LocaleError``) come from the module unchanged.
 """
@@ -15,7 +15,7 @@ from ..vendor.nexsprachen import *  # the module's names are this service's name
 from ..vendor.nexsprachen import AppConfig, configure
 
 #: The languages nexdiary ships, each named in itself, in the order of the menus.
-BUILT_IN = {"de": "Deutsch", "en": "English"}
+BUILT_IN = {"de": "Deutsch", "en": "English", "fr": "Français"}
 
 
 def _folder() -> Path:

@@ -1,5 +1,5 @@
 /**
- * Languages, as in nexlore. English and German ship with the app; the operator can add more as JSON files, which the
+ * Languages, as in nexlore. English, German and French ship with the app; the operator can add more as JSON files, which the
  * server offers under `/api/locales` (the shared module sprachen: `vendor/nexsprachen`, its list, texts and menus).
  *
  * English is always loaded and is the fallback: an added language may be incomplete, and whatever it leaves out
@@ -11,8 +11,8 @@
  *
  * The texts of sign-in through providers (`oidc.…`) come with the shared module `vendor/nexoidc`, the same words in
  * every nex app; they are merged in here, `{{app}}` says "nexdiary" and `{{slug}}` "nexdiary". So are those of accounts
- * (`account.…`, the shared module `vendor/nexkonten`) and of system mail (`mail.…`, `vendor/nexpost`). Those two
- * modules speak French as well: an added French file finds their texts already there.
+ * (`account.…`, the shared module `vendor/nexkonten`) and of system mail (`mail.…`, `vendor/nexpost`), in German,
+ * English and French.
  */
 
 import i18n from 'i18next'
@@ -33,6 +33,8 @@ import { ownLanguages, type BuiltIn, type LanguageOption } from '../vendor/nexsp
 import { languageForModules, type Texts as FileTexts } from '../vendor/nexsprachen/sprachen'
 import ownDe from './de.json'
 import ownEn from './en.json'
+import ownFr from './fr.json'
+import oidcFr from './oidc.fr.json'
 
 type Texts = Record<string, unknown>
 
@@ -40,14 +42,19 @@ type Texts = Record<string, unknown>
  * accounts and system mail. */
 const en: Texts = { ...ownEn, ...oidcWording(oidcEn, { singleAccount: false, invitations: true }), ...kontenEn, ...postEn }
 const de: Texts = { ...ownDe, ...oidcWording(oidcDe, { singleAccount: false, invitations: true }), ...kontenDe, ...postDe }
-/** French of the shared modules only: nexdiary itself ships no French, an operator's file brings the rest. */
-const fr: Texts = { ...kontenFr, ...postFr }
+/**
+ * The shared module has no French yet, so nexdiary keeps the French words of the module next to its own, in the same
+ * shape as `oidc.en.json` (the file nexpaper ships). When the module brings `oidc.fr.json` itself, this file goes to the
+ * module.
+ */
+const fr: Texts = { ...ownFr, ...oidcWording(oidcFr, { singleAccount: false, invitations: true }), ...kontenFr, ...postFr }
 /** What `{{app}}` stands for in the shared texts. */
 export const APP_NAME = 'nexdiary'
 
 export const SHIPPED: Record<string, { name: string; texts: Texts }> = {
   en: { name: 'English', texts: en },
   de: { name: 'Deutsch', texts: de },
+  fr: { name: 'Français', texts: fr },
 }
 
 export type { LanguageOption }
@@ -56,6 +63,7 @@ export type { LanguageOption }
 export const BUILT_IN: BuiltIn = [
   { code: 'de', name: 'Deutsch' },
   { code: 'en', name: 'English' },
+  { code: 'fr', name: 'Français' },
 ]
 
 /** The operator's own languages (the shared module sprachen), asked for once per page load. */
