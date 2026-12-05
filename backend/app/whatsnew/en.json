@@ -1,4 +1,29 @@
 {
+  "0.16.0": {
+    "lead": "nexdiary now speaks French too. The questions the AI asks before writing a day up come in the language of your notes, and the operator decides how many there may be at most.",
+    "sections": [
+      {
+        "title": "French built in",
+        "where": "My account › Profile",
+        "body": "Français now stands beside Deutsch and English in every choice of language, with all of nexdiary's texts. A language file the operator uploaded for it still lies on top and may stay or go. The question of the day, \"What's new\" and the server's notifications still come in English for now."
+      },
+      {
+        "title": "Questions in your language",
+        "where": "Today; Writing",
+        "body": "\"Ask me first\" asks in the language your notes are written in, also in a language the operator added. Until now the questions came in English there."
+      },
+      {
+        "title": "How many questions",
+        "where": "Server › AI provider",
+        "body": "Under \"Questions before writing up\" the operator chooses none or up to five questions, two from the start as before. With \"None\" the button \"Ask me first\" goes away for everyone."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Ready for the nexdiary app on iPhone, iPad and Mac: My account › Connections lists your devices, and under Notifications you choose for each device what it tells you. The app is not in the App Store yet.",
+      "Nothing to do for the update. At the first start nexdiary makes a backup and adds the tables for the devices."
+    ]
+  },
   "0.15.0": {
     "lead": "You now take photos from Immich the way every nex app does: the operator enters the address once, and each person connects their own Immich with a key of their own. Your connection moves along with the update, your photos stay as they are.",
     "sections": [

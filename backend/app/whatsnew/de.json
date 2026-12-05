@@ -1,4 +1,29 @@
 {
+  "0.16.0": {
+    "lead": "nexdiary spricht jetzt auch Französisch. Die Fragen, die die KI vor dem Ausformulieren stellt, kommen in der Sprache deiner Notizen, und der Betreiber legt fest, wie viele es höchstens sind.",
+    "sections": [
+      {
+        "title": "Französisch eingebaut",
+        "where": "Mein Konto › Profil",
+        "body": "Français steht jetzt neben Deutsch und Englisch in jeder Sprachwahl, mit allen Texten von nexdiary. Eine Sprachdatei, die der Betreiber dafür hochgeladen hatte, liegt weiter darüber und kann bleiben oder gehen. Die Frage des Tages, „Was ist neu“ und die Mitteilungen des Servers kommen vorerst noch auf Englisch."
+      },
+      {
+        "title": "Rückfragen in deiner Sprache",
+        "where": "Heute; Schreiben",
+        "body": "„Erst fragen lassen“ fragt in der Sprache, in der deine Notizen geschrieben sind, auch in einer Sprache, die der Betreiber selbst hinzugefügt hat. Bisher kamen die Fragen dort auf Englisch."
+      },
+      {
+        "title": "Wie viele Fragen",
+        "where": "Server › KI-Anbieter",
+        "body": "Unter „Rückfragen vor dem Ausformulieren“ wählt der Betreiber keine oder bis zu fünf Fragen, ab Werk zwei wie bisher. Bei „Keine“ verschwindet der Knopf „Erst fragen lassen“ für alle."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Vorbereitet für die nexdiary-App auf iPhone, iPad und Mac: Unter Mein Konto › Verbindungen stehen deine Geräte, unter Mitteilungen wählst du je Gerät, was es meldet. Die App ist noch nicht im App Store.",
+      "Nichts zu tun für das Update. Beim ersten Start legt nexdiary eine Sicherung an und ergänzt die Tabellen für die Geräte."
+    ]
+  },
   "0.15.0": {
     "lead": "Fotos aus Immich holst du jetzt so wie in allen nex-Apps: Der Betreiber trägt einmal die Adresse ein, und jede Person verbindet ihr eigenes Immich mit einem eigenen Schlüssel. Deine bisherige Verbindung zieht beim Update mit, deine Fotos bleiben, wie sie sind.",
     "sections": [
