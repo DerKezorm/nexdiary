@@ -20,8 +20,8 @@ from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
 from app.main import app
-from app.models import Account
-from app.security import SESSION_COOKIE, brake
+from app.models import SIGN_IN_OIDC, Account
+from app.security import SESSION_COOKIE, brake, start_session
 from app.services import settings_service
 
 from .conftest import PASSWORD, TAB, make_account, require_second_factor, sign_in
@@ -393,6 +393,68 @@ def test_an_account_held_by_the_required_factor_adds_a_passkey_on_its_security_p
     free = anna.get("/api/auth/me").json()
     assert free["second_factor_setup_required"] is False and free["factor_state"] == "passkey"
     assert free["session_stage"] == "full" and anna.get("/api/days").status_code == 200
+
+
+def _without_password(name: str, *, provider_checked: bool = False) -> TestClient:
+    """An account without a password (it signs in through providers only) and a browser with its session of a moment
+    ago; ``provider_checked``: that session came through a provider whose entry checks the second factor itself."""
+    with SessionLocal() as db:
+        row = Account(name=name, role="member", sign_in=SIGN_IN_OIDC, email=f"{name}@example.com")
+        db.add(row)
+        db.commit()
+        token = start_session(db, row, "127.0.0.1", "tests", provider_checked=provider_checked)
+    other = browser()
+    other.cookies.set(SESSION_COOKIE, token)
+    return other
+
+
+def test_an_account_without_a_password_owes_a_passkey_where_one_can_be_added_and_is_free_after(
+    client: TestClient, operator: Account
+) -> None:
+    """konten 1.4.0 (E70, the same in every app): "second factor for everybody" holds an account without a password
+    too, where a passkey can be added here; ``me`` and the lock say the same, the first passkey frees it and stays."""
+    olga = _without_password("olga")
+    require_second_factor()
+    held = olga.get("/api/auth/me").json()
+    assert held["second_factor_setup_required"] is True and held["factor_state"] == "required"
+    assert held["second_factor_required"] is True
+    assert olga.get("/api/days").json()["detail"]["code"] == "second_factor_setup_required"
+    added = add_key(olga, SoftKey(), password="")
+    assert added.status_code == 201, added.text
+    assert len(added.json()["recovery_codes"]) == 10
+    free = olga.get("/api/auth/me").json()
+    assert free["second_factor_setup_required"] is False and free["factor_state"] == "passkey"
+    assert olga.get("/api/days").status_code == 200
+    # Its only passkey is the factor the operator asks for: it stays.
+    uid = olga.get("/api/auth/passkeys").json()[0]["uid"]
+    kept = olga.post(f"/api/auth/passkeys/{uid}/remove", json={"password": ""})
+    assert kept.json()["detail"]["code"] == "second_factor_required"
+
+
+@pytest.mark.parametrize("where", [{"passkeys_allowed": False}, {"public_url": ""},
+                                   {"public_url": "http://diary.example.com"}])
+def test_an_account_without_a_password_is_spared_where_no_passkey_can_be_added(
+    client: TestClient, operator: Account, where: dict
+) -> None:
+    """Passkeys switched off, or no public https address: nobody without a password is shut out without a way in."""
+    with SessionLocal() as db:
+        settings_service.save(db, where)
+    olga = _without_password("olga")
+    require_second_factor()
+    me = olga.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "none"
+    assert me["second_factor_required"] is False
+    assert olga.get("/api/days").status_code == 200
+
+
+def test_an_account_without_a_password_through_a_provider_trusted_with_the_factor_is_not_held(
+    client: TestClient, operator: Account
+) -> None:
+    olga = _without_password("olga", provider_checked=True)
+    require_second_factor()
+    me = olga.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "none"
+    assert olga.get("/api/days").status_code == 200
 
 
 # --- Challenges: nobody who is not signed in crowds out the rest (B10) --------------------------------------------------

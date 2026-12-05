@@ -22,7 +22,7 @@ from app.security import DEVICE_COOKIE, decrypt_secret, encrypt_secret
 from app.services import apitokens, notices, oidc_store, settings_service, totp
 from app.vendor.nexoidc import secret_context
 
-from .conftest import PASSWORD, make_account, require_second_factor, sign_in
+from .conftest import PASSWORD, TAB, make_account, require_second_factor, sign_in
 from .oidc_helpers import (
     FakeProvider,
     add_provider,
@@ -124,10 +124,36 @@ def test_through_a_provider_that_does_not_check_it_a_password_account_sets_one_u
 
 
 @pytest.mark.parametrize("trusts", [True, False])
-def test_an_account_through_providers_only_is_never_sent_to_set_one_up(
+def test_an_account_through_providers_only_sets_up_a_passkey_unless_its_provider_is_trusted_with_the_factor(
     client: TestClient, boss: Account, provider: FakeProvider, trusts: bool
 ) -> None:
+    """konten 1.4.0 (E70): with a public https address an account without a password owes a passkey like every other;
+    a provider whose entry checks the second factor spares that session."""
+    settings_service_save({"public_url": "https://diary.example.com"})
     configure(client, provider, auto_create=False, trusts_second_factor=trusts)
+    provider_only("olga")
+    link_directly("olga", "sso", "person-1")
+    require_second_factor()
+    # The cookies of the sign-in go out secure where the public address is https.
+    browser = TestClient(app, base_url="https://testserver", follow_redirects=False, headers=TAB)
+    answer = sign_in_via_oidc(browser, provider, sub="person-1")
+    seen = me_of(browser)
+    if trusts:
+        assert location(answer) == "/"
+        assert seen["name"] == "olga" and seen["session_stage"] == "full" and seen["second_factor_setup_required"] is False
+        assert seen["factor_state"] == "none"
+    else:
+        assert location(answer) == "/login", "the sign-in page sends it to add a passkey"
+        assert seen["session_stage"] == "setup" and seen["second_factor_setup_required"] is True
+        assert seen["factor_state"] == "required"
+        held = browser.get(f"/api/days/{DAY}")
+        assert held.status_code == 403 and held.json()["detail"]["code"] == "second_factor_setup_required"
+
+
+def test_an_account_through_providers_only_is_never_sent_to_set_one_up_without_an_https_address(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    configure(client, provider, auto_create=False, trusts_second_factor=False)
     provider_only("olga")
     link_directly("olga", "sso", "person-1")
     require_second_factor()

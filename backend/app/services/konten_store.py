@@ -502,11 +502,18 @@ class KontenStore:
         return nexkonten.factor.state(self, account_id)
 
     def provider_checks_factor(self, account_id: AccountId) -> bool:
-        """An account without a password of its own signs in through providers only and brings their second factor:
-        "second factor for everybody" asks nothing of its own here (as 0.12.0, ``totp.provider_checks``). A session
-        through a provider whose entry checks it is the route's ``provider_checked=``."""
-        row = self._row(account_id)
-        return row is not None and not has_password(row)
+        """konten 1.4.0 (E70, the same in every app): ``common.factor_spared``. Where the operator asks a second factor
+        of everybody, an account without a password owes one too, a passkey; spared is only such an account where no
+        passkey can be added here (passkeys switched off, or no public https address: the address entered counts, a
+        request's own does not). A session through a provider whose entry checks the factor is the route's
+        ``provider_checked=``."""
+        from . import passkeys
+
+        account = self.get_account(account_id)
+        if account is None:
+            return False
+        possible = self.passkeys_allowed() and passkeys.available(self.db)
+        return nexkonten.common.factor_spared(account, passkeys_possible=possible)
 
     # --- Pictures ------------------------------------------------------------------------------------------------
     def set_provider_picture(self, account_id: AccountId, picture: Picture) -> bool:

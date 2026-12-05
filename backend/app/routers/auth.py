@@ -269,7 +269,8 @@ def account_view(account: AccountRow) -> dict[str, Any]:
         store = KontenStore(db)
         pending = store._pending(account.id)
         former = _former_name(db, account.id)
-        state = nexkonten.factor.state(store, account.id)
+        # The same answer the lock gives (``totp.setup_required``): with the way this session came in.
+        state = nexkonten.factor.state(store, account.id, provider_checked=bool(account.provider_checked))
         listed = store.get_account(account.id)
         needs_proof = listed is not None and profiles.needs_proof(listed, mail_server=kontenpost.can_mail(db))
     on = bool(account.totp_secret_enc) or keys > 0
@@ -593,10 +594,11 @@ def me(request: Request, account: Account, db: DbSession) -> dict[str, Any]:
         "mail_links": kontenpost.can_mail(db),
         "session_stage": stage,
         "second_factor_setup_required": stage != STAGE_FULL or totp.setup_required(db, account),
-        # The last factor of an account with a password cannot go while the operator requires one (``routers/totp``),
-        # whatever way this session came in.
+        # The last factor cannot go while the operator requires one (``routers/totp``, the module's
+        # ``passkeys.remove``), whatever way this session came in; not where the account is spared
+        # (``provider_checks_factor``: no password and no passkey possible here, konten 1.4.0).
         "second_factor_required": bool(settings_service.get(db, "two_factor_required"))
-        and totp.password_account(account) and not nexkonten.factor.switched_off(),
+        and not nexkonten.factor.switched_off() and not KontenStore(db).provider_checks_factor(account.id),
         "passkeys_allowed": bool(settings_service.get(db, "passkeys_allowed")),
         # konten 1.1.0 (E49): whether the box "Passkeys" under Security offers "Add a passkey" (a public https
         # address, or the page on localhost), else it says what is missing (``passkeys.can_add`` of the module).

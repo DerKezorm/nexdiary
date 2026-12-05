@@ -391,12 +391,13 @@ def test_required_mode_lets_an_account_without_a_second_factor_only_enrol(
     assert anna.get("/api/api-tokens").status_code == 200
 
 
-def test_an_account_through_providers_only_is_not_made_to_set_one_up_and_enrols_no_app(
+def test_an_account_through_providers_only_is_not_made_to_set_one_up_without_https_and_enrols_no_app(
     client: TestClient, operator: Account, clock: Clock
 ) -> None:
-    """With "Require a second factor" on, only accounts with a password set one up. An account that comes
-    in through providers only is not sent to the setup, whatever its provider's entry says; nor does it set up an
-    authenticator of its own (konten 1.4.0, the same in every app): its provider checks the second factor."""
+    """With "Require a second factor" on and no public https address (no passkey can be added), an account that
+    comes in through providers only is not sent to the setup, whatever its provider's entry says (konten 1.4.0,
+    ``common.factor_spared``; with an https address it owes a passkey, ``test_passkeys``); nor does it ever set up an
+    authenticator of its own (konten 1.4.0, the same in every app)."""
     with SessionLocal() as db:
         row = Account(name="idp-user", role="member", sign_in=SIGN_IN_OIDC, email="u@example.com")
         db.add(row)

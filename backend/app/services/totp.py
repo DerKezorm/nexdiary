@@ -193,18 +193,20 @@ def password_account(account: Account) -> bool:
     return account.sign_in == SIGN_IN_PASSWORD and bool(account.password_hash)
 
 
-def provider_checks(_db: Session, account: Account) -> bool:
-    """nexdiary does not ask this account for a second factor of its own here: an account that signs in through
-    providers only is never made to set one up, and neither is the session of an account that came in through a
-    provider whose entry checks the second factor itself.
-    The same account signing in with its password is asked as before."""
-    return not password_account(account) or bool(account.provider_checked)
+def provider_checks(db: Session, account: Account) -> bool:
+    """nexdiary does not ask this account for a second factor of its own here (``common.provider_checks`` of the
+    account module): the session came in through a provider whose entry checks the second factor itself, or the
+    account has no password and no passkey can be added here (``KontenStore.provider_checks_factor``, konten 1.4.0).
+    An account without a password where a passkey can be added owes one like every other."""
+    from .konten_store import KontenStore
+
+    return bool(account.provider_checked) or KontenStore(db).provider_checks_factor(account.id)
 
 
 def factor_missing(db: Session, account: Account) -> bool:
     """The operator requires a second factor, and this password account has none of its own yet, whatever session it
     is in. An API token never has a session: it waits until the account has one. Never while the emergency hammer
-    holds (``NEXDIARY_SECOND_FACTOR_OFF``)."""
+    holds (``NEXDIARY_SECOND_FACTOR_OFF``). Devices and keys of an account without a password are not held here."""
     from ..vendor.nexkonten import factor
 
     if factor.switched_off():
@@ -217,10 +219,16 @@ def factor_missing(db: Session, account: Account) -> bool:
 
 
 def setup_required(db: Session, account: Account) -> bool:
-    """The operator requires a second factor (the default), and this password account has none yet. Such an account
-    sets it up before it reaches anything else, unless this session came through a provider that checks the second
-    factor itself (``provider_checks``)."""
-    return factor_missing(db, account) and not account.provider_checked
+    """The session sets up a second factor before it reaches anything else: exactly where the account module says
+    ``required`` (``factor.state`` with this session's ``provider_checked``, konten 1.4.0), so ``me.factor_state``
+    and the lock say the same. An account without a password owes a passkey there, unless none can be added here."""
+    from ..vendor import nexkonten
+    from .konten_store import KontenStore
+
+    if nexkonten.factor.switched_off() or has_second_factor(db, account):
+        return False
+    state = nexkonten.factor.state(KontenStore(db), account.id, provider_checked=bool(account.provider_checked))
+    return state == nexkonten.SECOND_FACTOR_REQUIRED
 
 
 def claim_step(db: Session, account_id: int, step: int) -> bool:
