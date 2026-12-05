@@ -120,6 +120,7 @@ class AiShape(Shape):
     mine: bool
     allowed: bool
     auto_allowed: bool
+    followups: int
     available: bool
 
 

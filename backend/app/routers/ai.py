@@ -42,6 +42,8 @@ class AiSettingsIn(Strict):
     key: str | None = Field(default=None, max_length=500)
     #: Whether people may have the day before written up in the morning on their own (off from the start).
     auto_allowed: bool | None = None
+    #: How many questions "Erst fragen lassen" may bring: 0 (none, no button) to 5.
+    followups: int | None = Field(default=None, ge=0, le=5, strict=True)
 
 
 class ModelsIn(Strict):
@@ -104,7 +106,7 @@ def settings(_operator: OperatorAccount, db: DbSession) -> dict[str, Any]:
 @router.put("/settings/ai", summary="Choose the AI service of the server; only the fields sent change")
 def save(payload: AiSettingsIn, _operator: OperatorAccount, db: DbSession) -> dict[str, Any]:
     return ai.save(db, provider=payload.provider, url=payload.url, model=payload.model, key=payload.key,
-                   auto_allowed=payload.auto_allowed)
+                   auto_allowed=payload.auto_allowed, followups=payload.followups)
 
 
 @router.post("/settings/ai/models", summary="The models a service offers, with the address typed or stored")

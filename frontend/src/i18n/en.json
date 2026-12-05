@@ -838,7 +838,12 @@
       "keyOptional": "API key (if needed)",
       "keyLocalHint": "Only when the service asks for one, such as LiteLLM. Ollama needs none.",
       "autoAllowed": "Allow writing up automatically",
-      "autoAllowedHint": "Off: nobody can have the day before written up on its own in the morning. On: each person decides in their own account, where it is off from the start. The notes then go to the service set up here without a press of a button."
+      "autoAllowedHint": "Off: nobody can have the day before written up on its own in the morning. On: each person decides in their own account, where it is off from the start. The notes then go to the service set up here without a press of a button.",
+      "followupsTitle": "Questions before writing up",
+      "followupsHint": "With “Ask me first” the AI asks about what the notes leave open before it writes. Applies to everyone in the family.",
+      "followupsLabel": "At most this many questions",
+      "followupsNone": "None",
+      "followupsNoneHint": "None: the button “Ask me first” does not appear."
     },
     "push": {
       "title": "Web Push",
@@ -1166,7 +1171,8 @@
   },
   "followups": {
     "button": "Ask me first",
-    "explain": "The AI asks you up to two questions about what your notes leave open. Your answers join the notes, then it writes the page.",
+    "explain_one": "The AI asks you one question about what your notes leave open. Your answer joins the notes, then it writes the page.",
+    "explain_other": "The AI asks you up to {{count}} questions about what your notes leave open. Your answers join the notes, then it writes the page.",
     "title": "A few questions first",
     "reading": "Reading your notes …",
     "intro": "Something in your notes is still open. Answer as much as you like. Anything left empty is simply passed over. Your answers go with your notes.",
@@ -1302,6 +1308,7 @@
     "ai_provider_unknown": "There is no such kind of AI service.",
     "ai_address_missing": "Give the address of the service.",
     "ai_address_invalid": "This is not the address of a service, such as http://ollama:11434/v1.",
+    "ai_followups_invalid": "Choose between none and five questions.",
     "ai_https_required": "A service on the internet is reached over https only.",
     "ai_address_refused": "This address is never called.",
     "ai_address_private": "This address lies in the own network. Choose \"Local model\" for it.",

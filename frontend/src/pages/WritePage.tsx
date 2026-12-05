@@ -58,7 +58,7 @@ import { errorText } from '../lib/errors'
 import { scaffold, templateOf, tidy, untouchedText, withoutEmptySections } from '../lib/templates'
 import { coverCropOf } from '../lib/textPhoto'
 import { uploadPhoto } from '../lib/upload'
-import { useAiState } from '../state/ai'
+import { followupCount, useAiState } from '../state/ai'
 import { useDayAttachments } from '../state/attachments'
 import { useAuth } from '../state/auth'
 import { useImmichReady } from '../immich/api'
@@ -775,6 +775,7 @@ export default function WritePage() {
   const offerAi = aiOn && loaded && !formulating && origin.by !== 'ai' && !day?.text.trim() && usableNotes && (isBlank(page) || restored !== null)
   // A saved page, for notes added later: "Neu ausformulieren" in the bar, asked before it writes over the page.
   const offerAnew = aiOn && loaded && origin.by !== 'ai' && Boolean(day?.text.trim()) && usableNotes
+  const asks = followupCount(ai)
 
   // The line "Vorlage": only for a person with templates, and only while nothing of theirs is on the page yet.
   const showTemplates =
@@ -861,13 +862,13 @@ export default function WritePage() {
                 <Sparkles size={15} aria-hidden /> {t('write.aiAnew')}
               </button>
             )}
-            {offerAnew && (
+            {offerAnew && asks > 0 && (
               <button
                 type="button"
                 onClick={() => setAskingFirst(true)}
                 disabled={formulating}
                 aria-label={t('followups.button')}
-                title={t('followups.explain')}
+                title={t('followups.explain', { count: asks })}
                 className="inline-flex h-8 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-semibold text-ink-2 transition hover:bg-sheet-2 disabled:pointer-events-none disabled:opacity-50 sm:px-3.5"
               >
                 <MessageCircleQuestion size={15} aria-hidden /> <span className="hidden sm:inline">{t('followups.button')}</span>
@@ -1003,16 +1004,20 @@ export default function WritePage() {
                       ))}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setAskingFirst(true)}
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-accent-soft px-5 text-[0.95rem] font-semibold text-accent transition hover:brightness-[0.98]"
-                  >
-                    <MessageCircleQuestion size={18} aria-hidden /> {t('followups.button')}
-                  </button>
-                  <p className="-mt-1 text-xs leading-relaxed text-muted" data-followups-explain>
-                    {t('followups.explain')}
-                  </p>
+                  {asks > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setAskingFirst(true)}
+                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-accent-soft px-5 text-[0.95rem] font-semibold text-accent transition hover:brightness-[0.98]"
+                      >
+                        <MessageCircleQuestion size={18} aria-hidden /> {t('followups.button')}
+                      </button>
+                      <p className="-mt-1 text-xs leading-relaxed text-muted" data-followups-explain>
+                        {t('followups.explain', { count: asks })}
+                      </p>
+                    </>
+                  )}
                   <p className="text-xs leading-relaxed text-muted">
                     {aiHint(ai, t)} {t('write.aiPromise')}
                   </p>
@@ -1183,6 +1188,7 @@ export default function WritePage() {
 
       {askingFirst && (
         <FollowupDialog
+          count={asks}
           date={date}
           onClose={() => setAskingFirst(false)}
           onDone={() => {

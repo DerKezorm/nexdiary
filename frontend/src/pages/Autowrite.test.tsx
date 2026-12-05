@@ -13,7 +13,7 @@ import '../i18n'
 import { changeLanguage } from '../i18n'
 import { AutoDraftCard, CatchUpCard } from '../components/CatchUp'
 import { AccountArea, AutoWrite } from './AccountPage'
-import { AutoAllowedCard } from './settings/KiAreas'
+import { AutoAllowedCard, FollowupsCard } from './settings/KiAreas'
 import { idle } from '../test/wait'
 
 const auth = vi.hoisted(() => ({
@@ -239,6 +239,26 @@ describe('the second bolt of the operator', () => {
     operator = { provider: 'none', url: '', model: '', key_set: false, auto_allowed: false }
     await mount(<AutoAllowedCard />)
     expect(box.textContent).not.toContain('Automatisches Ausformulieren erlauben')
+  })
+})
+
+describe('the number of questions before writing up', () => {
+  it('is two from the start, saved on its own, and none takes the button away', async () => {
+    await mount(<FollowupsCard />)
+    const choice = (value: string) => box.querySelector<HTMLButtonElement>(`[data-testid="ai-followups-${value}"]`)!
+    expect(choice('2').getAttribute('aria-checked')).toBe('true')
+    expect(box.textContent).toContain('Keine: Der Knopf „Erst fragen lassen“ erscheint nicht.')
+    await act(async () => choice('4').click())
+    await idle()
+    await act(async () => choice('0').click())
+    await idle()
+    expect(calls.filter((call) => call.method === 'PUT' && call.url === '/api/settings/ai').map((call) => call.body)).toEqual([{ followups: 4 }, { followups: 0 }])
+  })
+
+  it('has no place while there is no service', async () => {
+    operator = { provider: 'none', url: '', model: '', key_set: false, auto_allowed: false, followups: 2 }
+    await mount(<FollowupsCard />)
+    expect(box.textContent).not.toContain('Höchstens so viele Fragen')
   })
 })
 

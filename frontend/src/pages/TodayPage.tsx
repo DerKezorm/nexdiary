@@ -40,7 +40,7 @@ import { PHOTO_ACCEPT } from '../lib/upload'
 import { PendingPhoto, usePendingPhoto } from '../components/PendingPhoto'
 import { PhotoSourceButton } from '../components/PhotoSource'
 import { aiHint } from '../lib/aiProviders'
-import { useAiState } from '../state/ai'
+import { followupCount, useAiState } from '../state/ai'
 import { useImmichDay } from '../state/immich'
 import { useAuth } from '../state/auth'
 import { useToday, type TodayState } from '../state/today'
@@ -327,12 +327,16 @@ function FinishCard({ today, ai, now }: { today: TodayState; ai: AiState | null;
                   ))}
                 </div>
               </div>
-              <button type="button" className={`${SOFT} w-full`} onClick={() => setAsking(true)}>
-                <MessageCircleQuestion size={18} aria-hidden /> {t('followups.button')}
-              </button>
-              <p className="-mt-1 text-xs leading-relaxed text-muted" data-followups-explain>
-                {t('followups.explain')}
-              </p>
+              {followupCount(ai) > 0 && (
+                <>
+                  <button type="button" className={`${SOFT} w-full`} onClick={() => setAsking(true)}>
+                    <MessageCircleQuestion size={18} aria-hidden /> {t('followups.button')}
+                  </button>
+                  <p className="-mt-1 text-xs leading-relaxed text-muted" data-followups-explain>
+                    {t('followups.explain', { count: followupCount(ai) })}
+                  </p>
+                </>
+              )}
               <p className="text-xs leading-relaxed text-muted">
                 {aiHint(ai, t)} {t('write.aiPromise')}
               </p>
@@ -350,6 +354,7 @@ function FinishCard({ today, ai, now }: { today: TodayState; ai: AiState | null;
       </section>
       {asking && (
         <FollowupDialog
+          count={followupCount(ai)}
           date={data.date}
           onClose={() => setAsking(false)}
           onDone={() => {

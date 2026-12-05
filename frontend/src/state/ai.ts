@@ -6,6 +6,11 @@ import { useEffect, useState } from 'react'
 
 import { aiApi, type AiState } from '../api/client'
 
+/** How many questions "Erst fragen lassen" may bring (the operator's number, 0 to 5); 2 from a server before 0.16.0. */
+export function followupCount(ai: AiState | null): number {
+  return ai?.followups ?? 2
+}
+
 export function useAiState(): AiState | null {
   const [state, setState] = useState<AiState | null>(null)
   useEffect(() => {

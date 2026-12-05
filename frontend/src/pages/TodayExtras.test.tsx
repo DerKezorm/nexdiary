@@ -289,13 +289,29 @@ describe('the AI asks first', () => {
     expect(button('Erst fragen lassen')).toBeTruthy()
     // Said right under it what it does; the promise about the notes stays below.
     const explain = box.querySelector('[data-followups-explain]')!
-    expect(explain.textContent).toBe('Die KI stellt dir bis zu zwei Fragen zu dem, was in deinen Notizen offen bleibt. Deine Antworten kommen zu den Notizen, dann schreibt sie die Seite.')
+    expect(explain.textContent).toBe('Die KI stellt dir bis zu 2 Fragen zu dem, was in deinen Notizen offen bleibt. Deine Antworten kommen zu den Notizen, dann schreibt sie die Seite.')
     expect(explain.previousElementSibling!.textContent).toContain('Erst fragen lassen')
     expect(explain.nextElementSibling!.textContent).toContain('Die KI ordnet und glättet nur')
     expect(calls.some((call) => call.url.startsWith('/api/ai/'))).toBe(false)
     close()
     ai = { provider: 'none', to: '', model: '', mine: true, available: false }
     await show(layout)
+    expect(button('Erst fragen lassen')).toBeUndefined()
+    expect(box.querySelector('[data-followups-explain]')).toBeNull()
+  })
+
+  it('says the operator\'s number, and is not there when the operator allows none', async () => {
+    ai = { ...ai, followups: 4 }
+    await show()
+    expect(box.querySelector('[data-followups-explain]')!.textContent).toContain('bis zu 4 Fragen')
+    close()
+    ai = { ...ai, followups: 1 }
+    await show()
+    expect(box.querySelector('[data-followups-explain]')!.textContent).toContain('Die KI stellt dir eine Frage')
+    close()
+    ai = { ...ai, followups: 0 }
+    await show()
+    expect(button('Ausformulieren mit KI')).toBeTruthy()
     expect(button('Erst fragen lassen')).toBeUndefined()
     expect(box.querySelector('[data-followups-explain]')).toBeNull()
   })
@@ -310,7 +326,7 @@ describe('the AI asks first', () => {
     await show()
     await act(async () => button('Erst fragen lassen')!.click())
     expect(dialog().textContent).toContain('Liest deine Notizen')
-    expect(dialog().querySelector('[data-followups-explain]')!.textContent).toContain('Die KI stellt dir bis zu zwei Fragen')
+    expect(dialog().querySelector('[data-followups-explain]')!.textContent).toContain('Die KI stellt dir bis zu 2 Fragen')
     await eventually(() => expect(dialog().textContent).toContain('Was war die Idee?'), 'the questions')
     // The time of the note in the person's zone: 07:40 UTC is 09:40 in Berlin.
     expect(dialog().textContent).toContain('zur Notiz von 09:40 Uhr')

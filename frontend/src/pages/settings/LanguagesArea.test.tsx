@@ -74,7 +74,7 @@ it('is the module card at nexdiary routes, and an upload reaches the language me
   const card = box.querySelector('[data-card="languages"]')!
   expect(card.textContent).toContain('Deutsch und Englisch sind eingebaut.')
   expect([calls[0]?.url, calls[0]?.method, calls[0]?.client?.startsWith('tab-')]).toEqual(['/api/locales', 'GET', true])
-  expect((await languageOptions()).map((option) => option.code)).toEqual(['de', 'en'])
+  expect((await languageOptions()).map((option) => option.code)).toEqual(['de', 'en', 'fr'])
   const code = box.querySelector<HTMLInputElement>('[data-testid="language-code"]')!
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(code, 'nl')
@@ -89,7 +89,7 @@ it('is the module card at nexdiary routes, and an upload reaches the language me
   const put = calls.find((call) => call.method === 'PUT')!
   expect([put.url, put.client?.startsWith('tab-')]).toEqual(['/api/locales/nl', true])
   expect(box.querySelector('[data-testid="languages-problem"]')).toBeNull()
-  expect((await languageOptions()).map((option) => option.code)).toEqual(['de', 'en', 'nl'])
+  expect((await languageOptions()).map((option) => option.code)).toEqual(['de', 'en', 'fr', 'nl'])
 })
 
 it('makes the template from nexdiary English texts', () => {

@@ -41,6 +41,8 @@ class AiOut(Shape):
     mine: bool
     allowed: bool
     auto_allowed: bool
+    #: How many questions "ask me first" may bring (0 to 5); 0: no such button.
+    followups: int
     available: bool
 
 

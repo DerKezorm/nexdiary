@@ -1,8 +1,8 @@
 """The operator's own languages, from the shared module ``sprachen`` (``vendor/nexsprachen``, bauplaene/sprachen
 1.0.0): JSON files in ``<data_dir>/locales`` (``NEXDIARY_LOCALES_DIR``), one per language, named after its code.
 
-German, English and French ship inside the frontend; a file for one of them lays its texts over the shipped ones. The folder
-stays where it was in 0.12.0, so every file there keeps working. The names of before (``available``, ``load``,
+German, English and French ship inside the frontend; a file for one of them lays its texts over the shipped ones. The
+folder stays where it was in 0.12.0, so every file there keeps working. The names of before (``available``, ``load``,
 ``valid_code``, ``save``, ``remove``, ``MAX_BYTES``, ``LocaleError``) come from the module unchanged.
 """
 

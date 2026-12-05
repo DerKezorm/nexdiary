@@ -140,11 +140,11 @@ const VIEW = {
 }
 
 describe('the AI under Server', () => {
-  it('shows the cards of the module and then nexdiary\'s own for the morning writing', async () => {
+  it('shows the cards of the module and then nexdiary\'s own for the morning writing and the questions first', async () => {
     settings = { provider: 'local', url: 'http://ollama:11434/v1/', model: 'llama3.1:8b', key_set: false, auto_allowed: false }
     await show(<AiProviderSettings />)
     const cards = [...box.querySelectorAll('[data-card]')].map((card) => card.getAttribute('data-card'))
-    expect(cards).toEqual(['ai-service', 'ai-who', 'ai-limits', 'ai-auto'])
+    expect(cards).toEqual(['ai-service', 'ai-who', 'ai-limits', 'ai-auto', 'ai-followups'])
     expect(calls.some((call) => call.url === '/api/server/ai')).toBe(true)
   })
 

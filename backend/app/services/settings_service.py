@@ -102,6 +102,8 @@ DEFAULTS: dict[str, Any] = {
     #: Whether a person may let the AI write up the day before on its own, in the morning (``services/autowrite.py``).
     #: Off from the start: the operator opens it, and each person still has to switch it on for themselves.
     "ai_auto_allowed": False,
+    #: How many questions "Erst fragen lassen" may bring (``services/ai.py``, 0 to 5); 0 takes the button away.
+    "ai_followups_max": 2,
     #: The shared module ki (``services/ki_store.py``): None means never stored. "KI auf diesem Server erlaubt" (K3) is
     #: set at the first start (``settings.adopt``): on where a service is set up, else off.
     "ai_enabled": None,

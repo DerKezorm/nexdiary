@@ -838,7 +838,12 @@
       "keyOptional": "API-Schlüssel (falls nötig)",
       "keyLocalHint": "Nur, wenn der Dienst einen verlangt, etwa LiteLLM. Ollama braucht keinen.",
       "autoAllowed": "Automatisches Ausformulieren erlauben",
-      "autoAllowedHint": "Aus: Niemand kann sich den Vortag am Morgen von allein ausformulieren lassen. An: Jede Person entscheidet in ihrem Konto selbst, ab Werk ist es dort aus. Die Notizen gehen dann ohne Knopfdruck an den eingestellten Dienst."
+      "autoAllowedHint": "Aus: Niemand kann sich den Vortag am Morgen von allein ausformulieren lassen. An: Jede Person entscheidet in ihrem Konto selbst, ab Werk ist es dort aus. Die Notizen gehen dann ohne Knopfdruck an den eingestellten Dienst.",
+      "followupsTitle": "Rückfragen vor dem Ausformulieren",
+      "followupsHint": "Mit „Erst fragen lassen“ stellt die KI vor dem Schreiben Fragen zu dem, was in den Notizen offen bleibt. Gilt für alle in der Familie.",
+      "followupsLabel": "Höchstens so viele Fragen",
+      "followupsNone": "Keine",
+      "followupsNoneHint": "Keine: Der Knopf „Erst fragen lassen“ erscheint nicht."
     },
     "push": {
       "title": "Web Push",
@@ -1166,7 +1171,8 @@
   },
   "followups": {
     "button": "Erst fragen lassen",
-    "explain": "Die KI stellt dir bis zu zwei Fragen zu dem, was in deinen Notizen offen bleibt. Deine Antworten kommen zu den Notizen, dann schreibt sie die Seite.",
+    "explain_one": "Die KI stellt dir eine Frage zu dem, was in deinen Notizen offen bleibt. Deine Antwort kommt zu den Notizen, dann schreibt sie die Seite.",
+    "explain_other": "Die KI stellt dir bis zu {{count}} Fragen zu dem, was in deinen Notizen offen bleibt. Deine Antworten kommen zu den Notizen, dann schreibt sie die Seite.",
     "title": "Erst ein paar Fragen",
     "reading": "Liest deine Notizen …",
     "intro": "Zu deinen Notizen ist noch etwas offen. Antworte, so viel du magst. Leeres wird einfach übergangen. Deine Antworten kommen zu den Notizen.",
@@ -1302,6 +1308,7 @@
     "ai_provider_unknown": "Diese Art von KI-Dienst gibt es nicht.",
     "ai_address_missing": "Gib die Adresse des Dienstes an.",
     "ai_address_invalid": "Das ist keine Adresse eines Dienstes, etwa http://ollama:11434/v1.",
+    "ai_followups_invalid": "Wähle zwischen keiner und fünf Fragen.",
     "ai_https_required": "Ein Dienst im Internet wird nur über https erreicht.",
     "ai_address_refused": "Diese Adresse wird nie aufgerufen.",
     "ai_address_private": "Diese Adresse liegt im eigenen Netz. Wähle dafür „Lokales Modell“.",

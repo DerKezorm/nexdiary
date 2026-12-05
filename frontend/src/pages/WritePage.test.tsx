@@ -860,6 +860,6 @@ describe('"Erst fragen lassen" in the bar', () => {
     day = page({ title: 'Kastanien', text: 'Die Nacht war kurz.', revision: 3 })
     dayNotes = [{ id: 'n1', date: DATE, text: 'kastanien', prompt: null, created_at: '2026-10-06T16:00:00+00:00', photo_id: null, unreadable: false }]
     await show()
-    expect(button('Erst fragen lassen').title).toBe('Die KI stellt dir bis zu zwei Fragen zu dem, was in deinen Notizen offen bleibt. Deine Antworten kommen zu den Notizen, dann schreibt sie die Seite.')
+    expect(button('Erst fragen lassen').title).toBe('Die KI stellt dir bis zu 2 Fragen zu dem, was in deinen Notizen offen bleibt. Deine Antworten kommen zu den Notizen, dann schreibt sie die Seite.')
   })
 })

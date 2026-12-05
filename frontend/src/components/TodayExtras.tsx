@@ -266,7 +266,7 @@ export function FamilyHint({ today }: { today: TodayState }) {
 
 /** Before writing: the AI asks about what the notes leave open (two questions at most). The answers become notes of
  * the day with their question, then the day is written up with all of them (`onDone`). */
-export function FollowupDialog({ date, onClose, onDone }: { date: string; onClose: () => void; onDone: () => void }) {
+export function FollowupDialog({ date, count = 2, onClose, onDone }: { date: string; count?: number; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation()
   const { me } = useAuth()
   const [questions, setQuestions] = useState<Followup[] | null>(null)
@@ -322,7 +322,7 @@ export function FollowupDialog({ date, onClose, onDone }: { date: string; onClos
       {questions === null ? (
         <>
           <p className="-mt-2 text-sm text-ink-2" data-followups-explain>
-            {t('followups.explain')}
+            {t('followups.explain', { count })}
           </p>
           <p className="flex items-center gap-2 py-8 text-ink-2" role="status">
             <Loader2 size={18} className="animate-spin text-accent" aria-hidden /> {t('followups.reading')}

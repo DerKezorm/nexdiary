@@ -718,8 +718,8 @@ export type AiProvider = 'none' | 'local' | 'openai' | 'messages'
 export type AiLength = 'short' | 'long'
 /** What a person may know about the AI: whether there is one for them (`available`), of which kind, the host the notes
  * go to for a service on the internet (`to`), and the own switch (`mine`). */
-export type AiState = { provider: AiProvider; to: string; model: string; mine: boolean; allowed?: boolean; available: boolean; auto_allowed?: boolean }
-export type AiSettings = { provider: AiProvider; url: string; model: string; key_set: boolean; auto_allowed?: boolean }
+export type AiState = { provider: AiProvider; to: string; model: string; mine: boolean; allowed?: boolean; available: boolean; auto_allowed?: boolean; followups?: number }
+export type AiSettings = { provider: AiProvider; url: string; model: string; key_set: boolean; auto_allowed?: boolean; followups?: number }
 export type AiModel = { id: string; name: string }
 /** A question of the AI about a note of the day (`note_id`, written at `at`). */
 export type Followup = { question: string; note_id: string; at: string }

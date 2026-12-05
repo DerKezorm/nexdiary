@@ -828,6 +828,11 @@
       "keyLocalHint": "Seulement quand le service en demande une, comme LiteLLM. Ollama n’en a pas besoin.",
       "autoAllowed": "Autoriser la rédaction automatique",
       "autoAllowedHint": "Désactivé : personne ne peut faire rédiger automatiquement la veille le matin. Activé : chacun décide dans son propre compte, où c’est désactivé au départ. Les notes partent alors vers le service configuré ici sans appui sur un bouton.",
+      "followupsTitle": "Questions avant la rédaction",
+      "followupsHint": "Avec « Me demander d’abord », l’IA pose des questions sur ce que les notes laissent ouvert avant de rédiger. S’applique à toute la famille.",
+      "followupsLabel": "Au plus ce nombre de questions",
+      "followupsNone": "Aucune",
+      "followupsNoneHint": "Aucune : le bouton « Me demander d’abord » n’apparaît pas.",
       "which": "Service"
     },
     "push": {
@@ -1168,7 +1173,8 @@
   },
   "followups": {
     "button": "Me demander d’abord",
-    "explain": "L’IA vous pose jusqu’à deux questions sur ce que vos notes laissent ouvert. Vos réponses s’ajoutent aux notes, puis elle rédige la page.",
+    "explain_one": "L’IA vous pose une question sur ce que vos notes laissent ouvert. Votre réponse s’ajoute aux notes, puis elle rédige la page.",
+    "explain_other": "L’IA vous pose jusqu’à {{count}} questions sur ce que vos notes laissent ouvert. Vos réponses s’ajoutent aux notes, puis elle rédige la page.",
     "title": "Quelques questions d’abord",
     "reading": "Lecture de vos notes …",
     "intro": "Quelque chose reste ouvert dans vos notes. Répondez autant que vous voulez. Ce qui reste vide est simplement passé. Vos réponses accompagnent vos notes.",
@@ -1297,6 +1303,7 @@
     "ai_provider_unknown": "Il n’existe pas de tel type de service d’IA.",
     "ai_address_missing": "Donnez l’adresse du service.",
     "ai_address_invalid": "Ce n’est pas l’adresse d’un service, comme http://ollama:11434/v1.",
+    "ai_followups_invalid": "Choisissez entre aucune et cinq questions.",
     "ai_https_required": "Un service sur Internet n’est joint qu’en https.",
     "ai_address_refused": "Cette adresse n’est jamais appelée.",
     "ai_address_private": "Cette adresse se trouve dans le réseau local. Choisissez « Modèle local » pour elle.",
