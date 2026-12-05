@@ -418,8 +418,9 @@ export const passkeyApi = {
   list: () => api<Passkey[]>('/api/auth/passkeys'),
   /** The password (or a fresh sign-in at the provider) first; the options come as JSON text. */
   begin: (password = '') => api<{ options: string; token: string }>('/api/auth/passkeys/begin', { method: 'POST', body: { password } }),
-  add: (token: string, credential: unknown, name: string) =>
-    api<{ passkey: Passkey; recovery_codes: string[] | null; account: Me }>('/api/auth/passkeys', { method: 'POST', body: { token, credential, name } }),
+  /** The password once more: the server needs it only where the addition was not confirmed at its beginning. */
+  add: (token: string, credential: unknown, name: string, password = '') =>
+    api<{ passkey: Passkey; recovery_codes: string[] | null; account: Me }>('/api/auth/passkeys', { method: 'POST', body: { token, credential, name, password } }),
   remove: (id: string, password: string) => api<Me>(`/api/auth/passkeys/${encodeURIComponent(id)}/remove`, { method: 'POST', body: { password } }),
   signInBegin: () => api<{ options: string }>('/api/auth/passkey/begin', { method: 'POST' }),
   signIn: (credential: unknown, remember: boolean) => api<Me>('/api/auth/passkey', { method: 'POST', body: { credential, remember } }),
@@ -1102,8 +1103,9 @@ export function capsulePhotoUrl(id: string, photo: string, preview = false): str
 }
 
 /** The calls the module's boxes of "Sign-in and security" use (konten 1.4.0, `SecurityBoxes`); the routes stay these.
- * A row of "Signed-in devices" in the module's fields only: nexdiary's `device` of 0.12.0 is the browser's name, the
- * module's is a paired app (`kind`). */
+ * A row of "Signed-in devices" in the module's fields: nexdiary's `device` of 0.12.0 is the browser's name, the
+ * module's is a paired app (`kind`); the phone symbol from the browser's system, and as its address the network it
+ * came from (never the address itself, as in 0.12.0). */
 export const securityCalls: SecurityCalls = {
   totpWaiting: () => authApi.totpWaiting(),
   totpBegin: () => authApi.totpBegin(),
@@ -1113,7 +1115,7 @@ export const securityCalls: SecurityCalls = {
   passkeys: () => passkeyApi.list(),
   // The options come as JSON text; the module's `createPasskey` reads that as well.
   passkeyBegin: (password) => passkeyApi.begin(password),
-  passkeyFinish: (step, credential, name) => passkeyApi.add(step.token ?? '', credential, name),
+  passkeyFinish: (step, credential, name, password) => passkeyApi.add(step.token ?? '', credential, name, password),
   passkeyRemove: (uid, password) => passkeyApi.remove(uid, password),
   sessions: () =>
     authApi.sessions().then((rows) =>
@@ -1121,7 +1123,9 @@ export const securityCalls: SecurityCalls = {
         uid: row.uid ?? row.id,
         label: row.label || row.device,
         device: row.kind === 'device',
+        phone: row.phone,
         current: row.current ?? row.here,
+        address: row.network || null,
         created_at: row.created_at,
         last_seen_at: row.last_seen_at,
       })),

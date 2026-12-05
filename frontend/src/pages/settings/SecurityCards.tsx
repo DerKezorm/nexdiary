@@ -27,7 +27,6 @@ import {
   SecondFactorBoxes,
   SecondFactorOffNotice as ModuleSecondFactorOffNotice,
   SessionsBox,
-  type AccessRow,
   type SecurityAccount,
 } from '../../vendor/nexkonten/SecurityBoxes'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, formatDay, Notice, Row, Rows } from '../../vendor/nexui'
@@ -40,6 +39,10 @@ export function securityAccount(me: Me): SecurityAccount {
     app: 'nexdiary',
     name: me.name,
     withPassword: me.sign_in === 'password',
+    // An account without a password sets up the app too, confirmed by a fresh sign-in at its provider
+    // (`routers/totp`, `confirmed_without_password`); new codes need a second factor, a passkey will do.
+    totpWithoutPassword: true,
+    codesWithoutApp: true,
     totp: me.totp,
     factorState: me.factor_state,
     recoveryLeft: me.two_factor_recovery_left,
@@ -84,19 +87,20 @@ export function AccountNotices({ me }: { me: Me }) {
 
 /** After a password set through a link: what still has access (API tokens, passkeys; each with its kind),
  * "Disconnect all", or put the list away; the module's box. Disconnecting needs a sign-in of the last minutes; the
- * server says so otherwise. nexdiary shows nothing while nothing has access: the operator's link has its own notice
- * above (`password_reset_notice`), a link the person asked for needs none. */
+ * server says so otherwise. With nothing left that has access the box stays away (no `byOperator`): the operator's
+ * link has its own notice above (`password_reset_notice`, read on its own), a link the person asked for needs none. */
 export function RemainingAccess({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation()
-  const [entries, setEntries] = useState<AccessRow[] | null>(null)
-  useEffect(() => {
-    securityCalls.access().then(
-      (found) => setEntries(found.map((entry) => (accessKindText(entry.kind) ? { ...entry, label: `${t(accessKindText(entry.kind))}: ${entry.label}` } : entry))),
-      () => setEntries([]),
-    )
-  }, [t])
-  const calls = useMemo(() => ({ ...securityCalls, access: () => Promise.resolve(entries ?? []) }), [entries])
-  if (entries === null || entries.length === 0) return null
+  const calls = useMemo(
+    () => ({
+      ...securityCalls,
+      access: () =>
+        securityCalls
+          .access()
+          .then((found) => found.map((entry) => (accessKindText(entry.kind) ? { ...entry, label: `${t(accessKindText(entry.kind))}: ${entry.label}` } : entry))),
+    }),
+    [t],
+  )
   return <ModuleRemainingAccess t={t} problem={problemText} calls={calls} onDone={onDone} />
 }
 
@@ -109,7 +113,8 @@ export function SecurityCard({ me }: { me: Me }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
-  // A second factor or a passkey that was the first: its recovery codes, shown once in the part "Recovery codes".
+  // A second factor or a passkey that was the first: its recovery codes, shown once in the part "Recovery codes"
+  // (also for an account without a password: the server makes codes for it, `codesWithoutApp`).
   const [codes, setCodes] = useState<string[] | null>(null)
 
   const run = useCallback(
@@ -143,9 +148,8 @@ export function SecurityCard({ me }: { me: Me }) {
       </div>
       {!restricted && <PasswordBox me={me} onDone={(text) => setDone(text)} />}
       <SecondFactorBoxes {...common} account={account} onChanged={refresh} codes={codes} onCodes={setCodes} />
-      {/* The codes of a first passkey go to the part "Recovery codes", which an account without a password does not
-          have: there the box of the passkeys shows them itself. */}
-      <PasskeysBox {...common} account={account} onChanged={refresh} onCodes={account.withPassword ? setCodes : undefined} signInHref="/settings/sign-in" />
+      {/* The codes of a first passkey go to the part "Recovery codes" above. */}
+      <PasskeysBox {...common} account={account} onChanged={refresh} onCodes={setCodes} signInHref="/settings/sign-in" />
       {!restricted && (
         <>
           <SessionsBox {...common} busy={busy} onEverywhere={() => run(() => authApi.logoutOthers(), t('me.devices.endedAll'))} />

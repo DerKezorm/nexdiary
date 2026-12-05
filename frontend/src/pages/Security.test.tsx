@@ -276,13 +276,20 @@ describe('the own account, Security', () => {
     await show(<SecurityCard me={me} />, '/settings/security')
     const rows = [...part('sessions')!.querySelectorAll('li')]
     expect(rows[0].textContent).toContain('Dieser Browser')
-    // The module's row (konten 1.4.0): the browser and the one form of all nex apps for a moment (E65): "heute,
-    // 14:05", just after midnight "gestern, 22:05"; the network of 0.12.0 is no longer shown.
-    expect(rows[1].textContent).toMatch(/^Safari auf iPhone(heute|gestern), \d\d:\d\d/)
+    // This browser: only its network, as in 0.12.0 never the address itself.
+    expect(rows[0].textContent).toContain('Netz 203.0.113.0/24')
+    // The module's row (konten 1.4.0): the browser, the one form of all nex apps for a moment (E65): "heute, 14:05",
+    // just after midnight "gestern, 22:05", then the network; a browser on a phone with the phone symbol.
+    expect(rows[1].textContent).toMatch(/^Safari auf iPhone(heute|gestern), \d\d:\d\d · eigenes Netz 192\.168\.1\.0\/24/)
+    expect(rows[1].querySelector('svg.lucide-smartphone')).not.toBeNull()
+    expect(rows[0].querySelector('svg.lucide-smartphone')).toBeNull()
     expect(button('Abmelden', rows[0])).toBeUndefined()
     await click(button('Abmelden', rows[1]))
     expect(calls.some((call) => call.method === 'DELETE' && call.url === `/api/auth/sessions/${'b'.repeat(32)}`)).toBe(true)
+    // "Sign out everywhere else" asks once more (konten 1.4.0).
     await click(button('Überall sonst abmelden', box))
+    expect(calls.some((call) => call.url === '/api/auth/logout-all')).toBe(false)
+    await submit(document.querySelector<HTMLFormElement>('[data-testid="sign-out-everywhere-dialog"] form'))
     expect(calls.some((call) => call.url === '/api/auth/logout-all')).toBe(true)
     expect(box.textContent).toContain('Alle anderen Geräte sind abgemeldet.')
     const mail = part('new-sign-in-mail') as HTMLInputElement
@@ -408,7 +415,8 @@ describe('the own account, Security', () => {
       if (password) await type(dialog.querySelector<HTMLInputElement>('input[type="password"]'), password)
       await submit(dialog.querySelector('form'))
       expect(calls.find((call) => call.url === '/api/auth/passkeys/begin')!.body).toEqual({ password: password ?? '' })
-      expect(calls.find((call) => call.method === 'POST' && call.url === '/api/auth/passkeys')!.body).toMatchObject({ token: 'step', name: expect.any(String) })
+      // The password comes with the answer too (the server needs it only where the beginning did not confirm).
+      expect(calls.find((call) => call.method === 'POST' && call.url === '/api/auth/passkeys')!.body).toMatchObject({ token: 'step', name: expect.any(String), password: password ?? '' })
     }
 
     it('shows them once in the part "Recovery codes" of an account with a password', async () => {
@@ -419,12 +427,12 @@ describe('the own account, Security', () => {
       expect([...part('recovery-part')!.querySelectorAll('li')].map((item) => item.textContent)).toEqual(codes)
     })
 
-    it('shows them in the box of the passkeys of an account without a password, which has no such part', async () => {
+    it('shows them in the part "Recovery codes" of an account without a password too (codesWithoutApp)', async () => {
       aDeviceThatMakesOne()
       await show(<SecurityCard me={{ ...fresh, sign_in: 'oidc' }} />, '/settings/security')
       await addOne()
-      expect(part('recovery-part')).toBeNull()
-      expect([...part('passkeys')!.querySelectorAll('[data-testid="recovery-codes"] li')].map((item) => item.textContent)).toEqual(codes)
+      expect([...part('recovery-part')!.querySelectorAll('li')].map((item) => item.textContent)).toEqual(codes)
+      expect(part('passkeys')!.querySelector('[data-testid="recovery-codes"]')).toBeNull()
     })
   })
 
@@ -445,6 +453,13 @@ describe('the own account, Security', () => {
     await show(<SecurityCard me={{ ...me, totp: false, two_factor: false, factor_state: 'none', second_factor_required: false }} />, '/settings/security')
     expect(part('second-factor-state')!.textContent).toBe('Aus')
     expect(part('totp-secret')!.textContent).toBe('ABCD EFGH IJKL MNOP')
+  })
+
+  it('sets up the app and makes new codes for an account without a password too (totpWithoutPassword, codesWithoutApp)', async () => {
+    await show(<SecurityCard me={{ ...me, sign_in: 'oidc', totp: false, two_factor: false, factor_state: 'none', passkeys: 1, two_factor_recovery_left: 8, second_factor_required: false }} />, '/settings/security')
+    expect(part('second-factor')!.textContent).not.toContain('beim Anbieter')
+    expect(part('totp-setup')).not.toBeNull()
+    expect(part('recovery-codes-new')).not.toBeNull()
   })
 })
 

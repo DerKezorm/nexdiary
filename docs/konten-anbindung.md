@@ -29,12 +29,18 @@ des Kontos, Kontenliste aus dem Modul.
 `SecondFactorOffNotice` aus `vendor/nexkonten/SecurityBoxes`; die Aufrufe stehen als `securityCalls` in
 `api/client.ts` (Sitzungen in den Feldern des Moduls: `device` ist dort ein gekoppeltes Gerät, nicht der Browsername).
 App-eigen bleiben: Passwort, „Mail bei neuer Anmeldung“, Anbieter, der eingeschränkte Modus während der
-Pflicht-Einrichtung, die Erfolgsmeldungen; „Diese Geräte haben noch Zugriff“ bleibt leer unsichtbar und nennt die Art
-je Eintrag. Codes eines ersten Passkeys zeigt bei einem Konto mit Passwort der Teil „Wiederherstellungscodes“, ohne
-Passwort der Kasten „Passkeys“. `lib/webauthn.ts` ist nur noch `passkeysAvailable` und `answerWithPasskey` über
-`getPasskey`. Weggefallen: Netz je Sitzung, Kopieren der Codes über http, Handy-Symbol für Handy-Browser, „Authenticator-App“ und neue Codes für
-Konten ohne Passwort (`account.factorAtProvider`), die Wiederherstellungscodes eines Kontos nur mit Passkey, der
-Ersatz `authApi.methods()` für `passkeys_can_add`, das Ausblenden des Kastens „Passkeys“ ohne https.
+Pflicht-Einrichtung, die Erfolgsmeldungen, der eigene Hinweis zum Link des Betreibers (`password_reset_notice`);
+„Diese Geräte haben noch Zugriff“ nennt die Art je Eintrag. `lib/webauthn.ts` ist nur noch `passkeysAvailable` und
+`answerWithPasskey` über `getPasskey`.
+
+Nachgezogen auf den Stand des Moduls (09be939, 722cad5): `totpWithoutPassword` und `codesWithoutApp` an (der Server
+richtet die App mit frischer Anmeldung beim Anbieter ein und macht Codes auch für einen Passkey allein), Codes eines
+ersten Passkeys stehen für jedes Konto im Teil „Wiederherstellungscodes“; `passkeyFinish` reicht das Passwort mit;
+je Sitzung wieder Handy-Symbol (`phone`) und Netz (`address` = `network`, nie die Adresse selbst); die Rückfrage vor
+„Überall sonst abmelden“ und das Kopieren über http kommen aus dem Modul. `RemainingAccess` ohne `byOperator`: bei
+leerer Liste bleibt der Kasten weg, den Link des Betreibers sagt der eigene Hinweis (eigener Schalter, eigenes
+„Erledigt“). Weggefallen bleiben: der Ersatz `authApi.methods()` für `passkeys_can_add`, das Ausblenden des Kastens
+„Passkeys“ ohne https, die Zeile „Netz · zuletzt …“ (jetzt „Zeit · Netz“, für diesen Browser nur das Netz).
 
 ### Durchgang „Module“ (26.11.2026, Zweig `einst-module`)
 
@@ -676,16 +682,8 @@ count(*) > 1`), Namen ohne Groß/Klein zählen, ob `two_factor_required` eine Ze
 5. **Tabelle der Schalter** in `konten/README.md` („Was ist neu in 0.3.9“) zeigt für nexdiary `rename` und
    `emailRemove` als „–“; nach dem Umbau sind beide da (Entwurf: Betreiber ändert Namen, entfernt Adressen).
 
-6. **konten 1.4.0 braucht ui ≥ 1.6.0** (`useNexuiTexts().cancel` in `SecurityBoxes.tsx`); weder README noch
-   `sync.py` sagen das, `tsc` fällt erst in der App.
-7. **`SecondFactorBoxes` und Konten ohne Passwort bzw. nur mit Passkey:** ohne Passwort nur `account.factorAtProvider`
-   (nexdiary erlaubte die Authenticator-App mit frischer Anmeldung beim Anbieter, der Server kann es weiter); der Teil
-   „Wiederherstellungscodes“ hängt an `totp`, ein Konto nur mit Passkey hat Codes, sieht aber weder Zahl noch „Neue
-   Codes erzeugen“.
-8. **`RemainingAccess` bei leerer Liste** zeigt `account.resetByOperator` als Titel, auch nach einem selbst
-   angeforderten Link (Herkunft `self`), und doppelt neben dem eigenen Hinweis zum Link des Betreibers.
-9. **„Kopieren“ der Codes** in `RecoveryCodesShown` nimmt nur `navigator.clipboard`; über http im Heimnetz tut der
-   Knopf nichts (nexdiarys `lib/copy.ts` hatte den Ersatz über `execCommand`).
+6.–9. (konten 1.4.0: ui ≥ 1.6.0, Konten ohne Passwort bzw. nur mit Passkey, `RemainingAccess` bei leerer Liste,
+   Kopieren über http) sind im Modul behoben (09be939, 722cad5) und hier nachgezogen.
 
 ## 15. Offene Fragen (entscheidet der Besitzer der Apps)
 
