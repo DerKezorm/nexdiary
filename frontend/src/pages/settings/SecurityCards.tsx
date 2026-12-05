@@ -38,11 +38,9 @@ export function securityAccount(me: Me): SecurityAccount {
   return {
     app: 'nexdiary',
     name: me.name,
+    // An account without a password sets up no app (its provider checks the second factor, `oidc_account`); one it
+    // has from before it turns off after a fresh sign-in there. Every second factor has its codes, a passkey too.
     withPassword: me.sign_in === 'password',
-    // An account without a password sets up the app too, confirmed by a fresh sign-in at its provider
-    // (`routers/totp`, `confirmed_without_password`); new codes need a second factor, a passkey will do.
-    totpWithoutPassword: true,
-    codesWithoutApp: true,
     totp: me.totp,
     factorState: me.factor_state,
     recoveryLeft: me.two_factor_recovery_left,
@@ -114,7 +112,7 @@ export function SecurityCard({ me }: { me: Me }) {
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   // A second factor or a passkey that was the first: its recovery codes, shown once in the part "Recovery codes"
-  // (also for an account without a password: the server makes codes for it, `codesWithoutApp`).
+  // (for every account, one without a password too: every second factor has its codes).
   const [codes, setCodes] = useState<string[] | null>(null)
 
   const run = useCallback(

@@ -307,7 +307,7 @@ export function LoginPage() {
         if ('second_factor' in answer) {
           setPassword('')
           setCode('')
-          // `code: false`: the passkey is the only second step (the module's `next` = `passkey`).
+          // `code: false`: the passkey is the only second step and no recovery code is left.
           setWaiting({ passkey: answer.passkey, code: answer.code !== false })
           setStep('code')
           return

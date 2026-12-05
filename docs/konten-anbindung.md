@@ -33,14 +33,21 @@ Pflicht-Einrichtung, die Erfolgsmeldungen, der eigene Hinweis zum Link des Betre
 „Diese Geräte haben noch Zugriff“ nennt die Art je Eintrag. `lib/webauthn.ts` ist nur noch `passkeysAvailable` und
 `answerWithPasskey` über `getPasskey`.
 
-Nachgezogen auf den Stand des Moduls (09be939, 722cad5): `totpWithoutPassword` und `codesWithoutApp` an (der Server
-richtet die App mit frischer Anmeldung beim Anbieter ein und macht Codes auch für einen Passkey allein), Codes eines
-ersten Passkeys stehen für jedes Konto im Teil „Wiederherstellungscodes“; `passkeyFinish` reicht das Passwort mit;
+Nachgezogen auf den Stand des Moduls (09be939, 722cad5), Codes eines ersten Passkeys stehen für jedes Konto im Teil
+„Wiederherstellungscodes“; `passkeyFinish` reicht das Passwort mit;
 je Sitzung wieder Handy-Symbol (`phone`) und Netz (`address` = `network`, nie die Adresse selbst); die Rückfrage vor
 „Überall sonst abmelden“ und das Kopieren über http kommen aus dem Modul. `RemainingAccess` ohne `byOperator`: bei
 leerer Liste bleibt der Kasten weg, den Link des Betreibers sagt der eigene Hinweis (eigener Schalter, eigenes
 „Erledigt“). Weggefallen bleiben: der Ersatz `authApi.methods()` für `passkeys_can_add`, das Ausblenden des Kastens
 „Passkeys“ ohne https, die Zeile „Netz · zuletzt …“ (jetzt „Zeit · Netz“, für diesen Browser nur das Netz).
+
+In allen Apps gleich (Besitzer der Apps, 05.12.2026, Modul 785f015): Konten ohne Passwort richten **keine**
+Authenticator-App mehr ein (`totp/begin` und `totp/confirm` antworten `oidc_account`, 409), eine App von früher
+schalten sie mit frischer Anmeldung beim Anbieter aus; die Schalter `totpWithoutPassword`/`codesWithoutApp` gibt es
+nicht mehr. Neue Codes gehen mit jedem zweiten Faktor (`factor.new_codes`), der erste Passkey bringt Codes mit, `me`
+nennt `passkeys`. Nach dem Passwort antwortet die Anmeldung `code: false` nur noch, wenn der Passkey der zweite
+Schritt ist **und** keine Codes übrig sind; sonst nimmt das Codefeld einen Wiederherstellungscode. Die Codes beim
+letzten Passkey leert das Modul (`passkeys.remove`), nicht mehr `routers/passkeys.py`.
 
 ### Durchgang „Module“ (26.11.2026, Zweig `einst-module`)
 

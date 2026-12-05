@@ -462,8 +462,8 @@ def park(request: Request, response: Response, db: DbSession, account: AccountRo
          *, code: bool = True) -> dict[str, Any]:
     """The first step went through and the account has a second factor: nothing opens yet. The browser gets a
     short-lived cookie that names the waiting sign-in and nothing else, and learns which factors it may give.
-    ``code`` False: the second step is a passkey only (the operator asks a second factor of everybody and the
-    account's is a passkey)."""
+    ``code`` False: the second step is a passkey only and no recovery code is left (the operator asks a second factor
+    of everybody and the account's is a passkey)."""
     response.set_cookie(
         PENDING_COOKIE,
         totp.start_pending(account.id, remember),
@@ -517,7 +517,10 @@ def login(payload: LoginIn, request: Request, response: Response, db: DbSession)
     if step in (nexkonten.NEXT_SECOND_FACTOR, nexkonten.NEXT_PASSKEY):
         # With a second factor, only the code ends the count of failures (``login.succeeded``): otherwise whoever
         # knows the password could guess codes forever, a new password step before each lockout.
-        return park(request, response, db, account, payload.remember, code=step == nexkonten.NEXT_SECOND_FACTOR)
+        # ``code`` False only where the passkey is the second step and no recovery code is left: with codes left the
+        # code step takes one (konten 1.4.0, the same in every app).
+        code = step == nexkonten.NEXT_SECOND_FACTOR or bool(store.recovery_hashes(account.id))
+        return park(request, response, db, account, payload.remember, code=code)
     konten_login.succeeded(store, account.id)
     return sign_in(db, request, response, account, remember=payload.remember)
 

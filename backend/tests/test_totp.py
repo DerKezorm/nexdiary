@@ -391,12 +391,12 @@ def test_required_mode_lets_an_account_without_a_second_factor_only_enrol(
     assert anna.get("/api/api-tokens").status_code == 200
 
 
-def test_an_account_through_providers_only_is_not_made_to_set_one_up_and_may_enrol_one_of_its_own(
+def test_an_account_through_providers_only_is_not_made_to_set_one_up_and_enrols_no_app(
     client: TestClient, operator: Account, clock: Clock
 ) -> None:
     """With "Require a second factor" on, only accounts with a password set one up. An account that comes
-    in through providers only is not sent to the setup, whatever its provider's entry says; it may still enrol one of
-    its own right after signing in."""
+    in through providers only is not sent to the setup, whatever its provider's entry says; nor does it set up an
+    authenticator of its own (konten 1.4.0, the same in every app): its provider checks the second factor."""
     with SessionLocal() as db:
         row = Account(name="idp-user", role="member", sign_in=SIGN_IN_OIDC, email="u@example.com")
         db.add(row)
@@ -419,34 +419,60 @@ def test_an_account_through_providers_only_is_not_made_to_set_one_up_and_may_enr
     sign_in(blocked, member)
     held = blocked.get("/api/push")
     assert held.status_code == 403 and held.json()["detail"]["code"] == "second_factor_setup_required"
-    # The provider-only account may enrol one of its own, without a password: right after signing in.
+    # The provider-only account sets up no app, not even right after signing in: neither begun nor confirmed.
     begun = other.post("/api/auth/totp/begin")
-    assert begun.status_code == 200
-    confirmed = other.post("/api/auth/totp/confirm", json={"code": current_code(begun.json()["secret"])})
-    assert confirmed.status_code == 200 and len(confirmed.json()["recovery_codes"]) == totp.RECOVERY_CODES
+    assert begun.status_code == 409 and begun.json()["detail"]["code"] == "oidc_account"
+    confirmed = other.post("/api/auth/totp/confirm", json={"code": "123456"})
+    assert confirmed.status_code == 409 and confirmed.json()["detail"]["code"] == "oidc_account"
     with SessionLocal() as db:
-        assert db.scalar(select(Account.totp_secret_enc).where(Account.name == "idp-user")) != ""
+        assert db.scalar(select(Account.totp_secret_enc).where(Account.name == "idp-user")) == ""
+    # An account with a password still sets one up.
+    enrol(blocked)
 
 
-def test_an_account_from_a_provider_changes_its_factor_only_soon_after_signing_in(
+def _app_from_before(name: str) -> tuple[TestClient, str]:
+    """An account through a provider only that set up an app before konten 1.4.0 (straight through the module, as the
+    route allowed then); a client with a session of a moment ago, and the seed."""
+    from app.services.konten_store import KontenStore
+
+    with SessionLocal() as db:
+        row = Account(name=name, role="member", sign_in=SIGN_IN_OIDC, email=f"{name}@example.com")
+        db.add(row)
+        db.commit()
+        store = KontenStore(db)
+        seed = factor.begin_totp(store, row.id, issuer=totp.ISSUER).seed
+        factor.confirm_totp(store, row.id, totp.code_at(seed, totp.time.time()), actor_confirmed=True)
+        db.refresh(row)
+        token = start_session(db, row, "127.0.0.1", "tests")
+    other = TestClient(app, base_url="http://testserver", headers={"X-Nexdiary-Client": "tab-idpuser0"})
+    other.cookies.set(SESSION_COOKIE, token)
+    return other, seed
+
+
+def test_an_account_from_a_provider_turns_off_an_app_from_before_only_soon_after_signing_in(
     client: TestClient, operator: Account, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """No new app for an account without a password (konten 1.4.0), but one from before it may turn off, confirmed by
+    a fresh sign-in at its provider; a session older than that is asked to sign in again."""
     from datetime import timedelta
 
     from app import clock as app_clock
 
-    with SessionLocal() as db:
-        row = Account(name="idp-user", role="member", sign_in=SIGN_IN_OIDC, email="u@example.com")
-        db.add(row)
-        db.commit()
-        token = start_session(db, row, "127.0.0.1", "tests")
-    other = TestClient(app, base_url="http://testserver", headers={"X-Nexdiary-Client": "tab-idpuser0"})
-    other.cookies.set(SESSION_COOKIE, token)
-    later = app_clock.now() + timedelta(minutes=11)
+    other, _seed = _app_from_before("idp-user")
+    me = other.get("/api/auth/me").json()
+    assert me["totp"] is True and me["two_factor_recovery_left"] == totp.RECOVERY_CODES
+    # Not set up anew while the old one is on.
+    assert other.post("/api/auth/totp/begin").json()["detail"]["code"] == "oidc_account"
+    now = app_clock.now
+    later = now() + timedelta(minutes=11)
     monkeypatch.setattr(app_clock, "now", lambda: later)
-    begun = other.post("/api/auth/totp/begin")
-    stale = other.post("/api/auth/totp/confirm", json={"code": current_code(begun.json()["secret"])})
+    stale = other.post("/api/auth/totp/disable", json={"password": ""})
     assert stale.status_code == 403 and stale.json()["detail"]["code"] == "sign_in_again"
+    monkeypatch.setattr(app_clock, "now", now)
+    off = other.post("/api/auth/totp/disable", json={"password": ""})
+    assert off.status_code == 200, off.text
+    assert off.json()["totp"] is False and off.json()["two_factor"] is False
+    assert off.json()["two_factor_recovery_left"] == 0
 
 
 # --- Recovery codes are kept as keyed hashes (B10) ------------------------------------------------------------------

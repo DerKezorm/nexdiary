@@ -73,7 +73,7 @@ export function SessionDialog() {
       const answer = await authApi.login(me?.name || me?.email || '', password)
       if ('second_factor' in answer) {
         setPassword('')
-        // `code: false`: the passkey is the only second step (the module's `next` = `passkey`).
+        // `code: false`: the passkey is the only second step and no recovery code is left.
         setStep(answer.code === false ? 'passkey' : 'second_factor')
         return
       }

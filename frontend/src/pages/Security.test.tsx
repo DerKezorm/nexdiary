@@ -167,6 +167,7 @@ describe('signing in', () => {
     expect(button('Mit Passkey anmelden')).toBeTruthy()
     act(() => root.unmount())
     box.remove()
+    // No recovery code left: the passkey is the only second step.
     answers['POST /api/auth/login'] = { second_factor: true, totp: false, passkey: true, code: false }
     await show(<LoginPage />)
     await type(field('Benutzername oder E-Mail', box), 'jule')
@@ -427,7 +428,7 @@ describe('the own account, Security', () => {
       expect([...part('recovery-part')!.querySelectorAll('li')].map((item) => item.textContent)).toEqual(codes)
     })
 
-    it('shows them in the part "Recovery codes" of an account without a password too (codesWithoutApp)', async () => {
+    it('shows them in the part "Recovery codes" of an account without a password too', async () => {
       aDeviceThatMakesOne()
       await show(<SecurityCard me={{ ...fresh, sign_in: 'oidc' }} />, '/settings/security')
       await addOne()
@@ -455,11 +456,17 @@ describe('the own account, Security', () => {
     expect(part('totp-secret')!.textContent).toBe('ABCD EFGH IJKL MNOP')
   })
 
-  it('sets up the app and makes new codes for an account without a password too (totpWithoutPassword, codesWithoutApp)', async () => {
+  it('sets up no app for an account without a password, but makes new codes for its passkey (konten 1.4.0)', async () => {
     await show(<SecurityCard me={{ ...me, sign_in: 'oidc', totp: false, two_factor: false, factor_state: 'none', passkeys: 1, two_factor_recovery_left: 8, second_factor_required: false }} />, '/settings/security')
-    expect(part('second-factor')!.textContent).not.toContain('beim Anbieter')
-    expect(part('totp-setup')).not.toBeNull()
+    expect(part('second-factor')!.textContent).toContain('über den Anbieter')
+    expect(part('totp-setup')).toBeNull()
     expect(part('recovery-codes-new')).not.toBeNull()
+  })
+
+  it('lets an account without a password turn off an app it has from before', async () => {
+    await show(<SecurityCard me={{ ...me, sign_in: 'oidc', second_factor_required: false }} />, '/settings/security')
+    expect(part('second-factor')!.textContent).not.toContain('über den Anbieter')
+    expect(part('totp-remove')).not.toBeNull()
   })
 })
 

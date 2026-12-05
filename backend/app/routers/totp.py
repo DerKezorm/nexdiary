@@ -10,7 +10,8 @@ The password step of a sign-in lives in ``routers/auth.py``; when the account ha
 Right after signing in, a session that may only set up the second factor (``STAGE_SETUP``) enrols without giving the
 password again: it was given a moment ago. Confirming the code moves that session on to ``STAGE_CODES``, where it shows
 the recovery codes and waits for "I have kept them" (``/api/auth/setup/done``). From the account page a full session
-enrols with the password (an account without one: a fresh sign-in at its provider).
+enrols with the password. An account without one sets up no authenticator (``oidc_account``, konten 1.4.0): its
+provider checks the second factor; one from before it turns off after a fresh sign-in there.
 """
 
 from __future__ import annotations
@@ -22,7 +23,15 @@ from fastapi import APIRouter, Path, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import update
 
-from ..deps import Account, DbSession, OperatorAccount, confirm_operator, confirmed_without_password, session_of
+from ..deps import (
+    Account,
+    DbSession,
+    OperatorAccount,
+    confirm_operator,
+    confirmed_without_password,
+    has_password,
+    session_of,
+)
 from ..errors import error
 from ..models import STAGE_CODES, STAGE_SETUP, AuthSession
 from ..models import Account as AccountRow
@@ -72,12 +81,11 @@ def _clear_pending_cookie(response: Response) -> None:
     response.delete_cookie(PENDING_COOKIE, path="/api/auth")
 
 
-def _confirmed(request: Request, row: AccountRow) -> bool:
-    """``actor_confirmed`` for the module: a session that sets up the second factor right after the sign-in is
-    confirmed; an account without a password by a fresh sign-in at its provider; one with a password gives it."""
-    if session_of(request).stage == STAGE_SETUP:
-        return True
-    return confirmed_without_password(request, row)
+def _with_password(row: AccountRow) -> None:
+    """No authenticator for an account without a password (konten 1.4.0, the same in every app): its provider checks
+    the second factor. One it has from before it turns off after a fresh sign-in there (``disable``)."""
+    if not has_password(row):
+        raise error("oidc_account", "This account signs in through OIDC.", 409)
 
 
 def enrolled(request: Request, db: DbSession, row: AccountRow, made: list[str] | None = None) -> list[str] | None:
@@ -112,7 +120,9 @@ def _enrolment_view(enrolment: factor.Enrolment) -> dict[str, Any]:
 @router.post("/auth/totp/begin", summary="Start enrolling an authenticator app; the seed is shown once")
 def begin(account: Account, db: DbSession) -> dict[str, Any]:
     """The seed waits ten minutes for its first code, sealed in the database (a restart in between loses nothing).
-    Replacing an authenticator that is set up already is asked at the confirmation (the password)."""
+    Replacing an authenticator that is set up already is asked at the confirmation (the password). An account without
+    a password sets none up (``oidc_account``)."""
+    _with_password(_row(db, account))
     try:
         enrolment = factor.begin_totp(KontenStore(db), account.id, issuer=totp.ISSUER)
     except nexkonten.AccountError as exc:
@@ -129,9 +139,11 @@ def pending_setup(account: Account, db: DbSession) -> dict[str, Any] | None:
 @router.post("/auth/totp/confirm", summary="Finish enrolling: a code from the app (and the password, later on)")
 def confirm(payload: ConfirmIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
     row = _row(db, account)
+    _with_password(row)
     try:
+        # Right after the sign-in, a session that sets up the second factor gave the password a moment ago.
         done = factor.confirm_totp(KontenStore(db), row.id, payload.code, password=payload.password,
-                                   actor_confirmed=_confirmed(request, row))
+                                   actor_confirmed=session_of(request).stage == STAGE_SETUP)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
     codes = enrolled(request, db, row, done.codes)
@@ -141,6 +153,8 @@ def confirm(payload: ConfirmIn, request: Request, account: Account, db: DbSessio
 
 @router.post("/auth/totp/disable", summary="Turn the code from the app off; needs the password")
 def disable(payload: PasswordIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """An account without a password that has an app from before turns it off after a fresh sign-in at its provider
+    (konten 1.4.0); it sets none up."""
     row = _row(db, account)
     if not row.totp_secret_enc:
         raise error("totp_not_enabled", "The second factor is not on.", 409)
@@ -157,6 +171,8 @@ def disable(payload: PasswordIn, request: Request, account: Account, db: DbSessi
 
 @router.post("/auth/totp/recovery", summary="New recovery codes; the old ones stop working")
 def new_recovery_codes(payload: PasswordIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """With any second factor, a passkey alone too (``factor.new_codes``; without one ``totp_not_enabled``): confirmed
+    with the password, an account without one by a fresh sign-in at its provider (konten 1.4.0)."""
     row = _row(db, account)
     try:
         codes = factor.new_codes(KontenStore(db), row.id, password=payload.password,

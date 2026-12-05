@@ -168,11 +168,8 @@ def remove(uid: Uid, payload: PasswordIn, request: Request, account: Account, db
         raise fail(exc) from exc
     if not gone:
         raise error("not_found", "No such passkey.", 404)
+    # With the last second factor the recovery codes went too (the module's ``passkeys.remove``, konten 1.4.0).
     db.refresh(row)
-    if not totp.has_second_factor(db, row):
-        # The last factor went; recovery codes for nothing would only be a way around it.
-        row.totp_recovery = ""
-        db.commit()
     logger.info("Passkey removed name=%s", row.name)
     return account_view(row)
 

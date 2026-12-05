@@ -293,7 +293,51 @@ def test_removing_needs_the_password_and_the_last_factor_stays_where_one_is_requ
     gone = client.post(f"/api/auth/passkeys/{uid}/remove", json={"password": PASSWORD})
     assert gone.status_code == 200 and gone.json()["two_factor"] is False
     assert gone.json()["two_factor_recovery_left"] == 0
+    # With the last second factor the recovery codes went too (the module's ``passkeys.remove``).
+    with SessionLocal() as db:
+        row = db.get(Account, operator.id)
+        assert row is not None and row.totp_recovery in ("", "[]")
     assert passkey_sign_in(browser(), key)[0].status_code == 401
+
+
+def test_new_recovery_codes_with_a_passkey_alone_but_not_without_a_second_factor(
+    client: TestClient, operator: Account
+) -> None:
+    """Every second factor has recovery codes, a passkey alone too (konten 1.4.0, ``factor.new_codes``)."""
+    none = client.post("/api/auth/totp/recovery", json={"password": PASSWORD})
+    assert none.status_code == 409 and none.json()["detail"]["code"] == "totp_not_enabled"
+    first = add_key(client, SoftKey()).json()["recovery_codes"]
+    assert client.post("/api/auth/totp/recovery", json={"password": WRONG}).status_code == 401
+    renewed = client.post("/api/auth/totp/recovery", json={"password": PASSWORD})
+    assert renewed.status_code == 200, renewed.text
+    new = renewed.json()["recovery_codes"]
+    assert len(new) == 10 and not set(new) & set(first)
+    assert renewed.json()["account"]["two_factor_recovery_left"] == 10 and renewed.json()["account"]["totp"] is False
+
+
+def test_a_passkey_account_with_codes_left_gets_the_code_field_and_signs_in_with_a_code(
+    client: TestClient, operator: Account
+) -> None:
+    """After the password, ``code: false`` only where the passkey is the second step and no recovery code is left
+    (konten 1.4.0); with codes left the code step takes one."""
+    codes = add_key(client, SoftKey()).json()["recovery_codes"]
+    require_second_factor()
+    other = browser()
+    first = other.post("/api/auth/login", json={"name": "tester", "password": PASSWORD})
+    assert first.json()["second_factor"] is True and first.json()["passkey"] is True
+    assert "code" not in first.json()
+    assert other.post("/api/auth/login/totp", json={"code": "000000"}).status_code == 401
+    used = other.post("/api/auth/login/totp", json={"code": codes[0]})
+    assert used.status_code == 200, used.text
+    assert used.json()["session_stage"] == "full" and used.json()["two_factor_recovery_left"] == 9
+    # No code left: the passkey is the only second step, no field for a code.
+    with SessionLocal() as db:
+        row = db.get(Account, operator.id)
+        assert row is not None
+        row.totp_recovery = ""
+        db.commit()
+    last = browser("203.0.113.6").post("/api/auth/login", json={"name": "tester", "password": PASSWORD})
+    assert last.json()["second_factor"] is True and last.json()["code"] is False
 
 
 def test_nobody_removes_another_accounts_passkey(client: TestClient, operator: Account) -> None:

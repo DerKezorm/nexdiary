@@ -244,7 +244,7 @@ export type Me = {
 
 export type SessionStage = 'full' | 'setup' | 'codes'
 /** The first step went through and the account has a second factor: which kinds it may give. `code: false`: the
- * passkey is the only second step (no code to ask). */
+ * passkey is the only second step and no recovery code is left (no code to ask; with codes left the field takes one). */
 export type SecondFactorWaiting = { second_factor: true; totp: boolean; passkey: boolean; code?: false }
 
 export type SetupState = { needs_setup: boolean; code_required: boolean; signed_in: boolean; version: string; min_password: number }
