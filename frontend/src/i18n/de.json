@@ -876,8 +876,7 @@
     "removePages_one": "{{count}} Tagebuchseite",
     "removePages_other": "{{count}} Tagebuchseiten",
     "removePhotos_one": "{{count}} Foto",
-    "removePhotos_other": "{{count}} Fotos",
-    "twoFactorExempt": "Konten von einem Anmeldeanbieter bringen dessen eigenen mit. Ein Konto mit Passwort ist ebenfalls nicht betroffen, wenn es über einen Anbieter kommt, bei dem „{{trusts}}“ an ist."
+    "removePhotos_other": "{{count}} Fotos"
   },
   "editor": {
     "tools": "Formatieren",

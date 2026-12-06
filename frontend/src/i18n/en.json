@@ -876,8 +876,7 @@
     "removePages_one": "{{count}} diary page",
     "removePages_other": "{{count}} diary pages",
     "removePhotos_one": "{{count}} photo",
-    "removePhotos_other": "{{count}} photos",
-    "twoFactorExempt": "Accounts from a sign-in provider bring the provider’s. An account with a password is not affected either when it comes in through a provider for which “{{trusts}}” is on."
+    "removePhotos_other": "{{count}} photos"
   },
   "editor": {
     "tools": "Formatting",

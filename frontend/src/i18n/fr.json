@@ -878,8 +878,7 @@
     "removePages_one": "{{count}} page de journal",
     "removePages_other": "{{count}} pages de journal",
     "removePhotos_one": "{{count}} photo",
-    "removePhotos_other": "{{count}} photos",
-    "twoFactorExempt": "Les comptes venant d’un fournisseur de connexion apportent celui du fournisseur. Un compte avec mot de passe n’est pas concerné non plus lorsqu’il arrive par un fournisseur pour lequel « {{trusts}} » est activé."
+    "removePhotos_other": "{{count}} photos"
   },
   "editor": {
     "tools": "Mise en forme",
