@@ -74,5 +74,9 @@
   "0.16.0": {
     "de": "sha256-GYWz1+B2SxhKrZc8Pe3RPTQN0WqgUeoco5A9mWBxGYA=",
     "en": "sha256-1X1PypSBcNArppVmCHTKpOMldhggXe+aODfHfz2SDyI="
+  },
+  "0.17.0": {
+    "de": "sha256-DUoEQXw0KN6lGOOLlDY67slaKhqouLxMTojPoTRSItE=",
+    "en": "sha256-nq2rpzlPHB4pBqZrgB6eEwPbZpAG6dP7CfttmHg7gnA="
   }
 }
