@@ -154,6 +154,13 @@ describe('the sign-in page', () => {
     expect(box.querySelector('[data-testid="provider-buttons"] button')).toBeNull()
   })
 
+  it('takes the page a direct link asked for along to the provider, the pairing of the app too', async () => {
+    const pairing = '/app-connect?state=s-1&challenge=c-1'
+    await show(<LoginPage />, `/login?next=${encodeURIComponent(pairing)}`)
+    await click(button('Mit Microsoft anmelden'))
+    expect(went).toEqual([`/api/oidc/entra/start?next=${encodeURIComponent(pairing)}`])
+  })
+
   it('tells a code from the way back in the words of the shared module, never the code itself', async () => {
     await show(<LoginPage />, '/login?error=oidc_no_account')
     const alert = box.querySelector('[role="alert"]')?.textContent ?? ''
@@ -191,6 +198,24 @@ describe('the second step after a provider', () => {
     } finally {
       Object.defineProperty(navigator, 'credentials', { value: undefined, configurable: true })
     }
+  })
+})
+
+describe('the code step after a provider', () => {
+  it('lands on the page the direct link asked for once the code is given', async () => {
+    answers['POST /api/auth/login/totp'] = me
+    answers['GET /api/auth/me'] = me
+    await show(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/tag/:date" element={<p data-testid="landed">landed</p>} />
+      </Routes>,
+      `/login?step=code&next=${encodeURIComponent('/tag/2026-10-01')}`,
+    )
+    await type(field('Code', box), '123456')
+    await submit(box.querySelector('form'))
+    expect(calls.some((call) => call.method === 'POST' && call.url === '/api/auth/login/totp')).toBe(true)
+    expect(box.querySelector('[data-testid="landed"]')).toBeTruthy()
   })
 })
 

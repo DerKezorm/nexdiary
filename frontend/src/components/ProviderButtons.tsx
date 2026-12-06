@@ -14,11 +14,14 @@ import { AccountButton } from './AccountButton'
 export function ProviderButtons({
   providers,
   invite,
+  next,
   withOr = false,
 }: {
   providers: ProviderButton[]
   /** The invitation's key: the buttons say "Continue with" and take it along. */
   invite?: string
+  /** The page a direct link asked for: the sign-in lands there. */
+  next?: string
   /** The line "or" above the buttons (under a form or the passkey button). */
   withOr?: boolean
 }) {
@@ -29,7 +32,7 @@ export function ProviderButtons({
       {withOr && <OrLine>{t('oidc.login.or')}</OrLine>}
       <div className="flex flex-col gap-2" data-testid="provider-buttons">
         {providers.map((provider) => (
-          <AccountButton key={provider.slug} name="oidc.login.button" wide onClick={() => go(startAddress(provider.slug, { invite }))}>
+          <AccountButton key={provider.slug} name="oidc.login.button" wide onClick={() => go(startAddress(provider.slug, { invite, next }))}>
             {invite ? t('oidc.invite.button', { name: provider.label }) : t('oidc.login.button', { name: provider.label })}
           </AccountButton>
         ))}

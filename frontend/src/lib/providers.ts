@@ -1,9 +1,11 @@
 /** The way to a sign-in provider (the shared sign-in module's start route, `vendor/nexoidc`). */
 
-/** Where a provider's button leads: its start, with the invitation when one is accepted. */
-export function startAddress(slug: string, { invite }: { invite?: string } = {}): string {
+/** Where a provider's button leads: its start, with the invitation when one is accepted, or the page a direct link
+ * asked for (the server keeps it beside the attempt and lands there, through its code step too). */
+export function startAddress(slug: string, { invite, next }: { invite?: string; next?: string } = {}): string {
   const start = `/api/oidc/${encodeURIComponent(slug)}/start`
-  return invite ? `${start}?invite=${encodeURIComponent(invite)}` : start
+  if (invite) return `${start}?invite=${encodeURIComponent(invite)}`
+  return next && next !== '/' ? `${start}?next=${encodeURIComponent(next)}` : start
 }
 
 /** Off to the provider (a full page load: the way back comes to the server, not to this page). */

@@ -128,7 +128,7 @@ export function SessionDialog() {
             }
           })}
         </form>
-        {parts.includes('or') && <ProviderButtons providers={methods?.providers ?? []} withOr={withPassword} />}
+        {parts.includes('or') && <ProviderButtons providers={methods?.providers ?? []} next={window.location.pathname + window.location.search} withOr={withPassword} />}
         <div className="text-center">
           <TextLink onClick={leave} testId="session-leave">
             {t('auth.backToLogin')}

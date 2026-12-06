@@ -9,7 +9,10 @@ The return leg is a browser redirect, not an API answer: the provider sends the 
 sees whatever comes out. So every outcome of a callback ends in a redirect: to ``/`` with the session cookie (or to
 the sign-in page, which sets up a second factor first where the operator asks for one), to the sign-in page with
 ``?error=<code>``, to ``/login?step=code`` when the code of nexdiary's own second factor is still due, or to the
-account page after linking.
+account page after linking. A direct link opened without a session survives the way: the sign-in page hands its
+``next`` to the start, a cookie beside the attempt keeps it, and the return lands there (or hands it on to the code
+step, the setup of a second factor or the sign-in page after a refusal); only a page of nexdiary's own
+(``landing.safe_next``).
 
 A sign-in through a provider opens exactly the account its link names (``(provider_id, subject)``), never one found by
 an address or a name; the diary of that account is read with its own data key, as after its password.
@@ -23,7 +26,7 @@ Paths (all below ``/api/oidc``):
 | PUT | ``/admin/providers/order`` | operator: ``{"ids": [...]}`` |
 | PUT, DELETE | ``/admin/providers/{id}`` | operator: save (``dropped`` links), remove (``count``, ``only``) |
 | GET | ``/admin/providers/{id}/impact?issuer=`` | operator: the numbers for the two confirmations |
-| GET | ``/{slug}/start[?invite=<token>]`` | anybody: off to the provider |
+| GET | ``/{slug}/start[?invite=<token>][&next=<page>]`` | anybody: off to the provider |
 | GET | ``/{slug}/callback``, ``/callback`` | anybody: the return (the second belongs to the entry ``oidc``) |
 | GET | ``/me`` | signed in: every active entry with ``linked`` |
 | POST, DELETE | ``/{slug}/link`` | signed in: link (``{"password"}`` → ``{"url"}``), unlink |
@@ -44,11 +47,13 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Path, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
+from ..config import get_settings
 from ..db import SessionLocal
 from ..deps import (
     Account,
@@ -66,6 +71,7 @@ from ..models import STAGE_FULL, STAGE_SETUP
 from ..models import Account as AccountRow
 from ..security import SESSION_COOKIE, brake, current_session
 from ..services import accounts, logs, notices, totp
+from ..services.landing import safe_next
 from ..services.oidc_store import SqlStore
 from ..vendor.nexoidc import OidcError, ProviderInvalid, attempt, authentik, flow, providers
 from ..vendor.nexoidc import accounts as oidc_accounts
@@ -81,6 +87,22 @@ CODE_STEP = "/login?step=code"
 #: Codes that cost nothing to produce (a forged return, a braked sender, a provider that is not there): they never
 #: count against the sender.
 FREE_REFUSALS = ("oidc_state_mismatch", "too_many_attempts", "oidc_not_configured")
+#: The page a direct link asked for travels next to the attempt (the module's cookie knows nothing of it), at the same
+#: path and for as long; it is checked by ``safe_next`` going in and coming back.
+NEXT_COOKIE = "nexdiary_oidc_next"
+
+
+def _next_cookie() -> str:
+    """With the suffix that keeps two instances on one host apart (``NEXDIARY_COOKIE_SUFFIX``), as the module's
+    attempt cookie (``AppConfig.cookie_suffix``)."""
+    return NEXT_COOKIE + get_settings().cookie_name_suffix()
+
+
+def _with_next(location: str, landing: str | None) -> str:
+    """``location`` (a page of the sign-in) with the page a direct link asked for, so it lands there afterwards."""
+    if not landing:
+        return location
+    return location + ("&" if "?" in location else "?") + f"next={quote(landing, safe='')}"
 
 
 class ProviderIn(BaseModel):
@@ -133,14 +155,19 @@ def _base(request: Request) -> str:
     return str(request.base_url)
 
 
-def _redirect(target: flow.Redirect, request: Request) -> RedirectResponse:
+def _redirect(target: flow.Redirect, request: Request, *, landing: str | None = None) -> RedirectResponse:
     """The module's way on as a response: 303 (the browser loads the target with GET whatever way it came), the
-    attempt cookie set or deleted where the module says."""
-    response = RedirectResponse(target.location, status_code=303)
+    attempt cookie set or deleted where the module says; the page a direct link asked for goes with it. ``landing``:
+    a refused sign-in keeps the page asked for, so a second try still lands there."""
+    location = target.location
+    if location.startswith(current().login_page + "?"):
+        location = _with_next(location, landing)
+    response = RedirectResponse(location, status_code=303)
     cookie = target.cookie
     secure = cookie.secure or secure_cookie(request)
     if cookie.max_age == 0:
         response.delete_cookie(cookie.name, path=cookie.path, secure=secure, httponly=True, samesite="lax")
+        response.delete_cookie(_next_cookie(), path=cookie.path, secure=secure, httponly=True, samesite="lax")
     else:
         response.set_cookie(cookie.name, cookie.value, max_age=cookie.max_age, path=cookie.path,
                             httponly=cookie.http_only, samesite="lax", secure=secure)
@@ -240,16 +267,29 @@ async def start(
     slug: Annotated[str, Path(max_length=40)],
     request: Request,
     invite: Annotated[str | None, Query(max_length=64, pattern=r"^[A-Za-z0-9_-]+$")] = None,
+    # No length rule here: a ``next`` too long or not one of ours is dropped by ``safe_next``, never a JSON refusal.
+    next_path: Annotated[str | None, Query(alias="next")] = None,
 ) -> RedirectResponse:
-    # Public: this is the sign-in button. Failures land on the sign-in page with a code.
+    # Public: this is the sign-in button. Failures land on the sign-in page with a code. ``next`` is the page the
+    # button was pressed for (a direct link, the pairing of the app); only a page of nexdiary's own goes along.
+    landing = safe_next(next_path)
     with store() as s:
         try:
             if brake.wait_seconds(_brake_key(request)):
                 raise OidcError("too_many_attempts", "sender is braked")
             target = await flow.begin(s, slug, request_base=_base(request), invite=invite)
         except OidcError as exc:
-            return _redirect(flow.refused(exc, None), request)
-    return _redirect(target, request)
+            return _redirect(flow.refused(exc, None), request, landing=landing)
+    response = _redirect(target, request)
+    cookie = target.cookie
+    secure = cookie.secure or secure_cookie(request)
+    if landing:
+        response.set_cookie(_next_cookie(), landing, max_age=cookie.max_age, path=cookie.path, httponly=True,
+                            samesite="lax", secure=secure)
+    else:
+        # A page an earlier, unfinished attempt asked for is not this sign-in's.
+        response.delete_cookie(_next_cookie(), path=cookie.path, secure=secure, httponly=True, samesite="lax")
+    return response
 
 
 def _waiting_step(db: Any, row: AccountRow, *, trusted: bool) -> tuple[str, bool] | None:
@@ -281,6 +321,7 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
     """The return from the provider. The order is the module's: the provider's own error, our cookie and state, the
     single use of the state, then the provider; nothing is written before all that passed."""
     cookie = request.cookies.get(current().cookie_name)
+    landing = safe_next(request.cookies.get(_next_cookie()))
     key = _brake_key(request)
     # Only a return that brings an attempt this server started may cost its sender a try: a bare ``?error=``, a slug
     # nobody has or a made-up cookie would otherwise let a stranger lock everybody behind one proxy out for nothing.
@@ -300,7 +341,7 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         except OidcError as exc:
             if ours and exc.code not in FREE_REFUSALS:
                 brake.failed(key)
-            return _redirect(flow.refused(exc, cookie), request)
+            return _redirect(flow.refused(exc, cookie), request, landing=landing)
         brake.succeeded(key)
         row = s.db.get(AccountRow, signed.account_id)
         assert row is not None
@@ -311,11 +352,11 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
             # sign-in, the second step of the sign-in page finishes it.
             waiting = _waiting_step(s.db, row, trusted=arrival.provider.trusts_second_factor)
             if waiting is not None:
-                response = _redirect(flow.arrived(arrival, waiting[0]), request)
+                response = _redirect(flow.arrived(arrival, _with_next(waiting[0], landing)), request)
                 auth_router.park(request, response, s.db, row, True, code=waiting[1])
                 logger.info("Provider accepted, second factor waiting name=%s", row.name)
                 return response
-        response = _redirect(flow.arrived(arrival), request)
+        response = _redirect(flow.arrived(arrival, landing), request)
         # A provider that checks the second factor itself has checked it: this session is not sent to set one up. The
         # same account signing in with its password is asked as before (``totp.setup_required``).
         stage = auth_router.start(s.db, request, response, row,
@@ -323,7 +364,7 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
         if stage == STAGE_SETUP:
             # An account without a second factor where one is required (konten 1.4.0: also one without a password,
             # which adds a passkey there, unless none can be added here): the sign-in page sets it up first.
-            response.headers["location"] = current().login_page
+            response.headers["location"] = _with_next(current().login_page, landing)
             logger.info("Signed in via OIDC, second factor to be set up first name=%s", row.name)
         return response
 

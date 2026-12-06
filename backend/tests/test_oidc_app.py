@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,14 +22,17 @@ from app.models import SIGN_IN_OIDC, Account, OidcLink, UserKey
 from app.security import DEVICE_COOKIE, SESSION_COOKIE, decrypt_secret, encrypt_secret, start_session
 from app.services import apitokens, mcp_store, notices, oidc_store, settings_service, totp, verbinden_store
 from app.vendor.nexoidc import secret_context
+from app.vendor.nexoidc.config import current
 
 from .conftest import PASSWORD, TAB, make_account, require_second_factor, sign_in
 from .oidc_helpers import (
     FakeProvider,
     add_provider,
+    come_back,
     configure,
     error_in,
     fresh_browser,
+    link,
     location,
     sign_in_via_oidc,
     start,
@@ -791,3 +795,121 @@ def test_a_linking_ends_only_in_a_full_session_of_the_account_that_started_it(
     assert error_in(answer) == "oidc_link_mismatch"
     with SessionLocal() as db:
         assert db.scalar(select(OidcLink.id)) is None
+
+
+# --- A direct link survives the provider ------------------------------------------------------------------------------
+
+#: The pairing of the iPhone app in the browser: the page the app opens, with its query.
+PAIRING = "/app-connect?state=s-1&challenge=c-1"
+
+
+def next_cookie_of(browser: TestClient) -> str | None:
+    value = browser.cookies.get("nexdiary_oidc_next")
+    return value.strip('"') if value is not None else None
+
+
+def test_a_direct_link_survives_the_provider_and_the_page_is_forgotten_afterwards(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    configure(client, provider)
+    browser = fresh_browser()
+    provider.person = {"sub": "person-1", "preferred_username": "newcomer"}
+    target = start(browser, next=PAIRING)
+    assert next_cookie_of(browser) == PAIRING
+    answer = come_back(browser, provider, target)
+    assert location(answer) == PAIRING
+    assert me_of(browser)["session_stage"] == "full"
+    assert next_cookie_of(browser) is None, "the page goes with the attempt"
+
+
+def test_a_direct_link_survives_the_code_step_and_the_setup_of_a_second_factor_after_a_provider(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    configure(client, provider, auto_create=False, trusts_second_factor=False)
+    make_account("alex")
+    link_directly("alex", "sso", "person-1")
+    require_second_factor()
+    provider.person = {"sub": "person-1"}
+    # Without a factor of its own: the sign-in page sets one up first and lands on the page afterwards.
+    browser = fresh_browser()
+    answer = come_back(browser, provider, start(browser, next=PAIRING))
+    assert location(answer) == f"/login?next={quote(PAIRING, safe='')}"
+    assert me_of(browser)["session_stage"] == "setup"
+    # With one: the code step takes the page along.
+    with SessionLocal() as db:
+        row = db.scalar(select(Account).where(Account.name == "alex"))
+        assert row is not None
+        row.totp_secret_enc = totp.seal_seed(totp.generate_seed())
+        db.commit()
+    later = fresh_browser()
+    answer = come_back(later, provider, start(later, next=PAIRING))
+    assert location(answer) == f"/login?step=code&next={quote(PAIRING, safe='')}"
+    assert later.get("/api/auth/me").status_code == 401
+    assert next_cookie_of(later) is None
+
+
+@pytest.mark.parametrize("foreign", [
+    "https://evil.example/x", "//evil.example/x", "/\\evil.example", "/%2F%2Fevil.example", "/api/auth/me",
+    "/API/auth/me", "/%61pi/auth/me", "/./api/x", "/tag/../api/x", "/", "tag/2026-10-01", "/" + "a" * 600,
+])
+def test_a_page_not_of_nexdiary_never_goes_along(
+    client: TestClient, boss: Account, provider: FakeProvider, foreign: str
+) -> None:
+    configure(client, provider)
+    browser = fresh_browser()
+    provider.person = {"sub": "person-1", "preferred_username": "newcomer"}
+    target = start(browser, next=foreign)
+    assert next_cookie_of(browser) is None
+    assert location(come_back(browser, provider, target)) == "/"
+
+
+def test_a_start_without_a_page_forgets_the_page_of_an_earlier_start(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    configure(client, provider)
+    browser = fresh_browser()
+    start(browser, next="/tag/2026-10-01")
+    assert next_cookie_of(browser) == "/tag/2026-10-01"
+    provider.person = {"sub": "person-1", "preferred_username": "newcomer"}
+    target = start(browser)
+    assert next_cookie_of(browser) is None
+    assert location(come_back(browser, provider, target)) == "/"
+
+
+def test_a_refused_sign_in_keeps_the_page_for_the_next_try(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    configure(client, provider)
+    wanted = f"next={quote(PAIRING, safe='')}"
+    # Refused on the way out (no such entry) and on the way back (the provider's own error).
+    assert location(fresh_browser().get("/api/oidc/nobody/start", params={"next": PAIRING})) == \
+        f"/login?error=oidc_not_configured&{wanted}"
+    browser = fresh_browser()
+    target = start(browser, next=PAIRING)
+    answer = come_back(browser, provider, target, error="access_denied")
+    assert location(answer) == f"/login?error=oidc_provider_error&{wanted}"
+    assert next_cookie_of(browser) is None
+
+
+def test_linking_keeps_its_own_page_whatever_page_an_earlier_start_asked_for(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    configure(client, provider)
+    alex = make_account("alex")
+    member = fresh_browser()
+    sign_in(member, alex)
+    start(member, next=PAIRING)
+    answer = link(member, provider, PASSWORD, sub="person-9")
+    assert location(answer) == f"{current().account_page}?linked=sso"
+    assert next_cookie_of(member) is None
+
+
+@pytest.mark.parametrize(("value", "kept"), [
+    ("/tag/2026-10-01", True), (PAIRING, True), ("/schnell?geteilt=abc", True), ("/apix", True),
+    (None, False), ("", False), ("/", False), ("//evil", False), ("/\\evil", False), ("/%5Cevil", False),
+    ("/%252F/evil", False), ("/Api", False), ("/a b", False), ("javascript:alert(1)", False),
+])
+def test_safe_next_takes_only_pages_of_nexdiary(value: str | None, kept: bool) -> None:
+    from app.services.landing import safe_next
+
+    assert safe_next(value) == (value if kept else None)
