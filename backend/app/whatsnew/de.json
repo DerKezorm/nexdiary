@@ -1,4 +1,16 @@
 {
+  "0.18.0": {
+    "lead": "Werte lassen sich jetzt auch für vergangene Tage nachtragen.",
+    "sections": [
+      {
+        "title": "Werte nachtragen",
+        "where": "Seite eines Tages; Tag aufschreiben",
+        "body": "Hast du an einem Tag vergessen, ihn zu bewerten, tippst du auf seiner Seite auf „Werte nachtragen“ und wählst die Zahlen nachträglich. Gesetzte Werte änderst du dort genauso. Beim Aufschreiben stehen die Werte neben den Tags, also auch an einem Tag, den du später nachträgst. Verschlossene Tage bleiben, wie sie sind."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.17.0": {
     "lead": "Anmeldung und Sicherheit sind jetzt in allen nex-Apps gleich. Ein Passkey zählt als zweiter Faktor, auch für Konten ohne Passwort und nach der Anmeldung beim Anbieter, und für jeden zweiten Faktor gibt es Wiederherstellungscodes.",
     "sections": [

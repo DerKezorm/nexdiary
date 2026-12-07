@@ -1,4 +1,16 @@
 {
+  "0.18.0": {
+    "lead": "Values can now be added to days gone by as well.",
+    "sections": [
+      {
+        "title": "Add ratings afterwards",
+        "where": "Page of a day; writing a day up",
+        "body": "Forgot to rate a day? Tap \"Add ratings\" on its page and pick the numbers afterwards. Ratings you set are changed there the same way. When you write a day up, the values stand beside the tags, so a day you add later gets them too. Locked days stay as they are."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.17.0": {
     "lead": "Sign-in and security are now the same in every nex app. A passkey counts as a second factor, also for accounts without a password and after signing in at the provider, and every second factor comes with recovery codes.",
     "sections": [
