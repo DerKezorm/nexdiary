@@ -1399,6 +1399,9 @@
     "deleteUnsaved": "Was du hier noch nicht gespeichert hast, geht auch verloren.",
     "deleteGo": "Löschen",
     "deleted": "Seite gelöscht. Deine Notizen sind noch da.",
+    "howWasIt": "Wie war der Tag?",
+    "ratingsAdd": "Werte nachtragen",
+    "ratingsChange": "Werte ändern",
     "write": "Den Tag aufschreiben"
   },
   "share": {

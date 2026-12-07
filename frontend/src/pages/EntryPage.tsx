@@ -9,7 +9,7 @@
  * the day ("Fotos dazulegen", several at once, from the device or the own Immich), which never become its cover. A
  * locked day shows its attachments and takes nothing new.
  */
-import { ChevronDown, Crop, Heart, ImageIcon, Loader2, Lock, PenLine, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { ChevronDown, Crop, Heart, ImageIcon, Loader2, Lock, PenLine, Share2, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -17,6 +17,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, diaryApi, familyApi, journalApi, photosApi, photoUrl, sharingApi, type CoverCropValue, type DayPage, type DayShares, type FamilyCard, type ImmichPhoto, type JournalDay, type Note, type Photo, type ValueDef } from '../api/client'
 import { Attachments } from '../components/Attachments'
 import { Avatar } from '../components/Avatar'
+import { ValueScales } from '../components/DayValues'
 import { CoverCropDialog } from '../components/CropEditor'
 import { DeletePageDialog } from '../components/DeletePage'
 import { LockDialog, LockedMark } from '../components/LockDay'
@@ -29,6 +30,7 @@ import { FamilyOfDay } from '../components/TodayExtras'
 import { YearAgo } from '../components/YearAgo'
 import { CoverImage, CoverPicker } from '../covers/Cover'
 import { addDays, longDate, timeOf, yearBefore } from '../lib/dates'
+import { valuesOfDay } from '../lib/dayValues'
 import { errorText } from '../lib/errors'
 import { nameOf } from '../lib/people'
 import { uploadPhoto } from '../lib/upload'
@@ -74,6 +76,8 @@ export function EntryPage() {
   /** Photos laid onto the day ("Fotos dazulegen"): how far the upload is; the own Immich to pick from. */
   const [adding, setAdding] = useState<{ n: number; total: number } | null>(null)
   const [addingImmich, setAddingImmich] = useState(false)
+  /** The scales of the values are open: a rating forgotten on the day is added afterwards, or one changed. */
+  const [rating, setRating] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -95,6 +99,7 @@ export function EntryPage() {
   useEffect(() => {
     setData(null)
     setRaw(false)
+    setRating(false)
     void load()
     setFamily(null)
     // Never a reason for the day not to show: without it, the page is as it was.
@@ -109,6 +114,25 @@ export function EntryPage() {
       )
     }
   }, [date, load])
+
+  /** A rating from 1 to 10, or null to take it back; shown at once, put right if the server refuses. */
+  const rate = async (valueId: string, value: number | null) => {
+    setData((current) => {
+      if (!current) return current
+      const values = { ...current.day.values }
+      if (value === null) delete values[valueId]
+      else values[valueId] = value
+      return { ...current, day: { ...current.day, values } }
+    })
+    try {
+      const day = await diaryApi.rate(date, { [valueId]: value })
+      setData((current) => (current && current.day.date === day.date ? { ...current, day } : current))
+      setProblem(null)
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.code : 'internal_error')
+      void load()
+    }
+  }
 
   const say = (notice: string) => navigate(location.pathname, { replace: true, state: { notice } })
 
@@ -215,6 +239,7 @@ export function EntryPage() {
   // A cover taken from the notes goes to whoever the day is shared with, notes or not: the dialog says so.
   const coverFromNotes = coverPhoto !== null && (onNotes.has(coverPhoto) || photos.some((photo) => photo.id === coverPhoto && photo.on_note))
   const rated = values.filter((value) => day.values[value.id] !== undefined)
+  const offered = day.locked ? [] : valuesOfDay(values, day.values)
   /** The big view runs through all the photos of this day. */
   const openPhoto = (id: string, opener: HTMLElement) => viewOwn(photos.map((photo) => ({ id: photo.id })), Math.max(0, photos.findIndex((photo) => photo.id === id)), opener)
   const zone = me?.profile?.timezone
@@ -298,7 +323,7 @@ export function EntryPage() {
             ))}
           </div>
         </div>
-        {rated.length > 0 && (
+        {rated.length > 0 && !rating && (
           <div className="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
             {rated.map((value) => (
               <div key={value.id} className="bg-sheet px-5 py-4">
@@ -311,6 +336,27 @@ export function EntryPage() {
             ))}
           </div>
         )}
+        {offered.length > 0 &&
+          (rating ? (
+            <div className="border-t border-line px-6 py-6 sm:px-12" data-day-values>
+              <div className="mb-4 flex items-baseline justify-between gap-3">
+                <h2 className="font-display text-lg font-semibold">{t('entry.howWasIt')}</h2>
+                <span className="text-sm text-muted">{t('today.voluntary')}</span>
+              </div>
+              <ValueScales values={offered} rated={day.values} onRate={(valueId, value) => void rate(valueId, value)} />
+              <div className="mt-5 flex justify-end">
+                <button type="button" onClick={() => setRating(false)} className="inline-flex h-8 items-center justify-center rounded-full bg-accent px-3.5 text-sm font-semibold text-accent-ink shadow-soft transition hover:brightness-105">
+                  {t('common.done')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="border-t border-line px-6 py-3 sm:px-12">
+              <button type="button" onClick={() => setRating(true)} className="inline-flex h-8 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-ink-2 transition hover:bg-sheet-2 -ml-3" data-day-values-open>
+                <SlidersHorizontal size={15} aria-hidden /> {rated.length > 0 ? t('entry.ratingsChange') : t('entry.ratingsAdd')}
+              </button>
+            </div>
+          ))}
         <div className="border-t border-line px-6 py-4 sm:px-12">
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
             <span className="inline-flex items-center gap-2">

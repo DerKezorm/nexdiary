@@ -31,7 +31,7 @@ import { PhotoTile } from '../components/PhotoViews'
 import { ReviewTeaser } from '../components/ReviewTeaser'
 import { StreakBadges } from '../components/Streak'
 import { FamilyHint, FamilyQuestion, FollowupDialog, ShortEntry } from '../components/TodayExtras'
-import { Scale } from '../components/Scale'
+import { ValueScales } from '../components/DayValues'
 import { TagPicker } from '../components/TagPicker'
 import { longDate, timeOf } from '../lib/dates'
 import { DiaryImmichPicker, useImmichProblemText } from '../immich/Picker'
@@ -746,17 +746,7 @@ function ValuesBlock({ today, bare = false }: { today: TodayState; bare?: boolea
   if (asked.length === 0) return null
   return (
     <Block title={t('today.howWasIt')} bare={bare} extra={<span className="text-sm text-muted">{t('today.voluntary')}</span>}>
-      <div className="space-y-4">
-        {asked.map((value) => (
-          <div key={value.id}>
-            <div className="mb-1.5 flex items-baseline justify-between gap-3">
-              <span className="font-semibold">{value.name}</span>
-              <span className="text-xs text-muted">{value.hint}</span>
-            </div>
-            <Scale label={value.name} value={data.day?.values[value.id]} low={value.low} high={value.high} onChange={(rating) => void today.rate(value.id, rating)} />
-          </div>
-        ))}
-      </div>
+      <ValueScales values={asked} rated={data.day?.values ?? {}} onRate={(valueId, rating) => void today.rate(valueId, rating)} />
     </Block>
   )
 }

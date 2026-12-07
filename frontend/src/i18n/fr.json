@@ -1401,6 +1401,9 @@
     "deleteUnsaved": "Ce que vous n’avez pas encore enregistré ici est perdu aussi.",
     "deleteGo": "Supprimer",
     "deleted": "Page supprimée. Vos notes sont toujours là.",
+    "howWasIt": "Comment était cette journée ?",
+    "ratingsAdd": "Ajouter des valeurs",
+    "ratingsChange": "Modifier les valeurs",
     "write": "Rédiger la journée"
   },
   "share": {

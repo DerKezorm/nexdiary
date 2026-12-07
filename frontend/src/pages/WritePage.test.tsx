@@ -42,6 +42,9 @@ let seenState: unknown = 'unset'
 let suggestion: { title: string; text: string } | string = { title: 'Kastanien', text: 'Am Abend habe ich mit Mia Kastanien gesammelt.' }
 /** Whether nexfolk is connected (the card "Aus deinen anderen Apps" offers people then). */
 let folk = false
+/** The own values, as "Mein Konto › Schreiben" holds them. */
+let valueDefs: Record<string, unknown>[] = []
+const MOOD = { id: 'v1', name: 'Stimmung', low: 'mies', high: 'super', hint: '', active: true }
 const CONTACT = '3f2a9c1e-7b4d-4e2a-9f00-1c2d3e4f5a6b'
 
 function page(fields: Partial<Day>): Day {
@@ -69,6 +72,16 @@ function serve(): void {
         }
         return json(draft)
       }
+      if (url === `/api/days/${DATE}/values` && method === 'PUT') {
+        const values: Record<string, number> = { ...((day?.values as Record<string, number> | undefined) ?? {}) }
+        for (const [id, rating] of Object.entries(body!.values as Record<string, number | null>)) {
+          if (rating === null) delete values[id]
+          else values[id] = rating
+        }
+        day = day ? { ...day, values, revision: day.revision + 1 } : page({ values, revision: 0 })
+        return json(day)
+      }
+      if (url === '/api/values') return json(valueDefs)
       if (url === `/api/days/${DATE}/shares`) return json({ date: DATE, people: sharedWith, with_values: false, with_notes: false })
       if (url === `/api/days/${DATE}` && method === 'DELETE') {
         day = null
@@ -202,6 +215,7 @@ beforeEach(async () => {
   dayNotes = []
   sharedWith = []
   folk = false
+  valueDefs = []
   draftGate = null
   seenState = 'unset'
   aiState = { provider: 'local', to: '', model: 'llama3.1:8b', mine: true, available: true }
@@ -861,5 +875,47 @@ describe('"Erst fragen lassen" in the bar', () => {
     dayNotes = [{ id: 'n1', date: DATE, text: 'kastanien', prompt: null, created_at: '2026-10-06T16:00:00+00:00', photo_id: null, unreadable: false }]
     await show()
     expect(button('Erst fragen lassen').title).toBe('Die KI stellt dir bis zu 2 Fragen zu dem, was in deinen Notizen offen bleibt. Deine Antworten kommen zu den Notizen, dann schreibt sie die Seite.')
+  })
+})
+
+describe('the values of the day beside the writing', () => {
+  const scale = (n: number) => box.querySelector<HTMLButtonElement>(`[data-write-values] button[aria-label="${n} von 10"]`)!
+
+  it('rates a day written up afterwards at once, and the page saved after it keeps the rating', async () => {
+    valueDefs = [MOOD, { ...MOOD, id: 'v2', name: 'Schlaf', active: false }]
+    await show()
+    const card = box.querySelector('[data-write-values]')!
+    expect(card.textContent).toContain('Wie war der Tag?')
+    // A value not asked any more and not rated that day is not offered.
+    expect(card.textContent).not.toContain('Schlaf')
+    await act(async () => scale(6).click())
+    await idle()
+    expect(calls.filter((call) => call.url === `/api/days/${DATE}/values`).map((call) => call.body)).toEqual([{ values: { v1: 6 } }])
+    expect(scale(6).getAttribute('aria-pressed')).toBe('true')
+    // The rating made the day on the server; the writing began without one and is saved on top of it.
+    await typeInEditor('Nachgetragen')
+    await act(async () => saveButtons()[0].click())
+    await idle()
+    expect(puts().map((call) => call.body!.base_revision)).toEqual([-1, 0])
+    expect(day).toMatchObject({ text: 'Nachgetragen', values: { v1: 6 }, revision: 1 })
+    expect(box.textContent).toContain('woanders')
+  })
+
+  it('offers a value not asked any more while the day holds a rating of it, to change or take it back', async () => {
+    valueDefs = [MOOD, { ...MOOD, id: 'v2', name: 'Schlaf', active: false }]
+    day = page({ title: 'Kastanien', revision: 2, values: { v2: 3 } })
+    await show()
+    expect(box.querySelector('[data-write-values]')!.textContent).toContain('Schlaf')
+    const three = [...box.querySelectorAll<HTMLButtonElement>('[data-write-values] [role="group"][aria-label="Schlaf"] button')][2]
+    expect(three.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => three.click())
+    await idle()
+    expect(calls.filter((call) => call.url === `/api/days/${DATE}/values`).map((call) => call.body)).toEqual([{ values: { v2: null } }])
+    expect(day!.values).toEqual({})
+  })
+
+  it('shows no values without any asked', async () => {
+    await show()
+    expect(box.querySelector('[data-write-values]')).toBeNull()
   })
 })

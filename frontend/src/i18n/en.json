@@ -1399,6 +1399,9 @@
     "deleteUnsaved": "What you have not saved here yet is lost too.",
     "deleteGo": "Delete",
     "deleted": "Page deleted. Your notes are still there.",
+    "howWasIt": "How was the day?",
+    "ratingsAdd": "Add ratings",
+    "ratingsChange": "Change ratings",
     "write": "Write the day down"
   },
   "share": {

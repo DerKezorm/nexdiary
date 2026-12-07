@@ -17,14 +17,17 @@ vi.mock('../state/auth', () => ({
 }))
 
 const DATE = '2026-10-06'
-type Call = { method: string; url: string }
+type Call = { method: string; url: string; body?: Record<string, unknown> }
 let calls: Call[] = []
-let day: Record<string, unknown> | null = null
+let day: (Record<string, unknown> & { revision: number }) | null = null
 let family: unknown = null
 let shared: Record<string, unknown>[] = []
 let todayDate = '2026-10-09'
+/** The own values, as "Mein Konto › Schreiben" holds them. */
+let valueDefs: Record<string, unknown>[] = []
+const MOOD = { id: 'v1', name: 'Stimmung', low: 'mies', high: 'super', hint: '', active: true }
 
-function page(extra: Record<string, unknown> = {}): Record<string, unknown> {
+function page(extra: Record<string, unknown> = {}): Record<string, unknown> & { revision: number } {
   return { date: DATE, title: 'Kastanien', text: 'Ein langer Tag.', tags: [], values: {}, cover: 'illu:baum.abend.herbst', cover_chosen: false, written_by: 'self', words: 3, revision: 2, locked: false, locked_at: null, created_at: '', updated_at: '', ...extra }
 }
 
@@ -45,9 +48,20 @@ function serve(): void {
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET'
-      calls.push({ method, url })
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined
+      calls.push({ method, url, body })
       const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
       if (url === `/api/family/day/${DATE}`) return json(family)
+      if (url === `/api/days/${DATE}/values` && method === 'PUT') {
+        const values: Record<string, number> = { ...((day?.values as Record<string, number> | undefined) ?? {}) }
+        for (const [id, rating] of Object.entries(body!.values as Record<string, number | null>)) {
+          if (rating === null) delete values[id]
+          else values[id] = rating
+        }
+        day = day ? { ...day, values, revision: day.revision + 1 } : page({ values, revision: 0 })
+        return json(day)
+      }
+      if (url === '/api/values') return json(valueDefs)
       if (url === `/api/days/${DATE}` && method === 'DELETE') {
         day = null
         return new Response(null, { status: 204 })
@@ -97,6 +111,7 @@ beforeEach(async () => {
   family = null
   shared = []
   todayDate = '2026-10-09'
+  valueDefs = []
   serve()
 })
 
@@ -172,5 +187,41 @@ describe('deleting the page', () => {
     day = page({ locked: true, locked_at: '2026-10-07T10:00:00+00:00' })
     await entry()
     expect(button('Seite löschen')).toBeUndefined()
+  })
+})
+
+describe('the values of a day before', () => {
+  const scale = (n: number) => box.querySelector<HTMLButtonElement>(`[data-day-values] button[aria-label="${n} von 10"]`)!
+
+  it('adds a rating forgotten on the day: the scales open on a tap, a tap saves at once', async () => {
+    valueDefs = [MOOD]
+    await entry()
+    expect(box.querySelector('[data-day-values]')).toBeNull()
+    await act(async () => button('Werte nachtragen')!.click())
+    expect(box.querySelector('[data-day-values]')!.textContent).toContain('Wie war der Tag?')
+    await act(async () => scale(8).click())
+    await idle()
+    expect(calls.filter((call) => call.url === `/api/days/${DATE}/values`).map((call) => call.body)).toEqual([{ values: { v1: 8 } }])
+    expect(day!.values).toEqual({ v1: 8 })
+    await act(async () => button('Fertig')!.click())
+    // Closed again, the rating stands among the others, and the button now says it changes them.
+    expect(box.querySelector('[data-day-values]')).toBeNull()
+    expect(box.textContent).toContain('8/10')
+    expect(button('Werte ändern')).toBeDefined()
+  })
+
+  it('offers nothing to change on a locked day', async () => {
+    valueDefs = [MOOD]
+    day = page({ locked: true, locked_at: '2026-10-07T10:00:00+00:00', values: { v1: 5 } })
+    await entry()
+    expect(box.textContent).toContain('5/10')
+    expect(button('Werte ändern')).toBeUndefined()
+    expect(button('Werte nachtragen')).toBeUndefined()
+  })
+
+  it('offers nothing while no value is asked and none was rated that day', async () => {
+    valueDefs = [{ ...MOOD, active: false }]
+    await entry()
+    expect(button('Werte nachtragen')).toBeUndefined()
   })
 })

@@ -36,7 +36,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { aiApi, ApiError, diaryApi, NO_TEMPLATE, photosApi, photoUrl, promptsApi, templatesApi, type AiLength, type CoverCropValue, type DayChange, type DayPage, type Draft, type DraftIn, type ImmichPhoto, type Note, type Photo, type Question, type Template, type TemplateSet } from '../api/client'
+import { aiApi, ApiError, diaryApi, NO_TEMPLATE, photosApi, photoUrl, promptsApi, templatesApi, type AiLength, type CoverCropValue, type DayChange, type DayPage, type Draft, type DraftIn, type ImmichPhoto, type Note, type Photo, type Question, type Template, type TemplateSet, type ValueDef } from '../api/client'
 import { AddNote } from '../components/AddNote'
 import { ElsewhereCard } from '../components/ElsewhereCard'
 import { Attachments } from '../components/Attachments'
@@ -47,6 +47,7 @@ import { Dialog } from '../components/Dialog'
 import { LockDialog, LockedMark } from '../components/LockDay'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { TagPicker } from '../components/TagPicker'
+import { ValueScales } from '../components/DayValues'
 import { FollowupDialog } from '../components/TodayExtras'
 import { CoverImage, CoverPicker, defaultCover } from '../covers/Cover'
 import { timeOfHour, type Time } from '../covers/suggest'
@@ -54,6 +55,7 @@ import { DiaryEditor, type DiaryEditorHandle } from '../editor/DiaryEditor'
 import { copyText } from '../lib/copy'
 import { aiHint } from '../lib/aiProviders'
 import { longDate, timeOf } from '../lib/dates'
+import { valuesOfDay } from '../lib/dayValues'
 import { errorText } from '../lib/errors'
 import { scaffold, templateOf, tidy, untouchedText, withoutEmptySections } from '../lib/templates'
 import { coverCropOf } from '../lib/textPhoto'
@@ -204,6 +206,10 @@ export default function WritePage() {
   const [askingFirst, setAskingFirst] = useState(false)
   /** The person's templates (none: an empty list) and the one the page is written under, by its id. */
   const [templateSet, setTemplateSet] = useState<TemplateSet | null>(null)
+  /** The own values and the ratings of this day. A rating is saved at once and apart from the writing; a save that
+   * finds the day changed by it keeps it (only other fields changed meanwhile). */
+  const [values, setValues] = useState<ValueDef[]>([])
+  const [rated, setRated] = useState<Record<string, number>>({})
   const [chosen, setChosen] = useState<string | null>(null)
   const titleField = useRef<HTMLTextAreaElement>(null)
   /** How this writing came about: from a suggestion of the AI (and the length asked for), or not. Kept with the draft. */
@@ -348,16 +354,19 @@ export default function WritePage() {
     let gone = false
     void (async () => {
       try {
-        const [found, dayNotes, dayPhotos, draft, ownTemplates] = await Promise.all([
+        const [found, dayNotes, dayPhotos, draft, ownTemplates, ownValues] = await Promise.all([
           orNull(diaryApi.day(date)),
           diaryApi.notes(date),
           photosApi.list(date),
           diaryApi.draft(date),
-          // Templates are a help, never a reason for the page not to open.
+          // Templates are a help, never a reason for the page not to open; the values neither.
           templatesApi.get().catch(() => null),
+          diaryApi.values().catch(() => [] as ValueDef[]),
         ])
         if (gone) return
         setDay(found)
+        setValues(ownValues)
+        setRated(found?.values ?? {})
         setNotes(dayNotes)
         setPhotos(dayPhotos)
         setTemplateSet(ownTemplates)
@@ -376,6 +385,23 @@ export default function WritePage() {
       gone = true
     }
   }, [date, zone])
+
+  /** A rating from 1 to 10, or null to take it back; shown at once, put right if the server refuses. */
+  const rate = async (valueId: string, value: number | null) => {
+    setRated((current) => {
+      const next = { ...current }
+      if (value === null) delete next[valueId]
+      else next[valueId] = value
+      return next
+    })
+    try {
+      setRated((await diaryApi.rate(date, { [valueId]: value })).values)
+    } catch (error) {
+      setProblem(codeOf(error))
+      const current = await orNull(diaryApi.day(date)).catch(() => null)
+      setRated(current?.values ?? {})
+    }
+  }
 
   // --- The draft ----------------------------------------------------------------------------------------------------
 
@@ -1122,6 +1148,15 @@ export default function WritePage() {
           <section className="card p-5">
             <h2 className="mb-3 font-display text-lg font-semibold">{t('today.tags')}</h2>
             <TagPicker tags={page.tags} onChange={(tags) => changed({ tags })} />
+          </section>
+        )}
+        {loaded && valuesOfDay(values, rated).length > 0 && (
+          <section className="card p-5" data-write-values>
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-lg font-semibold">{t('entry.howWasIt')}</h2>
+              <span className="text-sm text-muted">{t('today.voluntary')}</span>
+            </div>
+            <ValueScales values={valuesOfDay(values, rated)} rated={rated} onRate={(valueId, value) => void rate(valueId, value)} />
           </section>
         )}
         <section className="card p-5">
