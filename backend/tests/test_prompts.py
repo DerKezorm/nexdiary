@@ -66,12 +66,13 @@ def own_texts(client: TestClient) -> list[str]:
     return [entry["text"] for entry in client.get("/api/prompts").json()["own"]]
 
 
-def test_the_groups_come_in_both_languages_alike() -> None:
+def test_the_groups_come_in_every_language_alike() -> None:
     assert [entry["id"] for entry in prompts.SETS] == ["schoen", "gefuehle", "wuensche", "dank", "menschen",
                                                        "rueckblick"]
     for entry in prompts.SETS:
-        assert len(entry["de"][1]) == len(entry["en"][1]) >= 3, entry["id"]
-        for text in [entry["de"][0], entry["en"][0], *entry["de"][1], *entry["en"][1]]:
+        assert len(entry["de"][1]) == len(entry["en"][1]) == len(entry["fr"][1]) >= 3, entry["id"]
+        for text in [entry["de"][0], entry["en"][0], entry["fr"][0], *entry["de"][1], *entry["en"][1],
+                     *entry["fr"][1]]:
             assert "–" not in text and "—" not in text and len(text) <= prompts.QUESTION_MAX, text
     # The German questions, word for word.
     assert prompts.SETS[0]["de"][1][0] == "Was hat dich heute glücklich gemacht?"
@@ -91,6 +92,10 @@ def test_four_groups_are_on_from_the_start(client: TestClient, account: Account,
     client.put("/api/me/language", json={"language": "en"})
     assert client.get("/api/prompts").json()["sets"][0]["name"] == "Lovely moments"
     assert text_of(client) in {text for entry in prompts.SETS for text in entry["en"][1]}
+    client.put("/api/me/language", json={"language": "fr"})
+    assert client.get("/api/prompts").json()["sets"][0]["name"] == "Beaux moments"
+    assert text_of(client) in {text for entry in prompts.SETS for text in entry["fr"][1]}
+    assert prompts.language_of("fr-CA") == "fr" and prompts.language_of("es") == "en"
 
 
 def test_the_question_of_the_day_stays_all_day_and_moves_on_the_next(client: TestClient, account: Account,
