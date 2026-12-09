@@ -120,7 +120,8 @@ def prompts_set() -> dict[str, Any]:
         "hash": "SHA-256 of '<key>|<question id>' as UTF-8, sorted by the digest bytes",
         "sunday_group": prompts.SUNDAY,
         "sets": [{"id": entry["id"], "on": entry["on"], "de": {"name": entry["de"][0], "questions": entry["de"][1]},
-                  "en": {"name": entry["en"][0], "questions": entry["en"][1]}} for entry in prompts.SETS],
+                  "en": {"name": entry["en"][0], "questions": entry["en"][1]},
+                  "fr": {"name": entry["fr"][0], "questions": entry["fr"][1]}} for entry in prompts.SETS],
         "ordered": ordered,
         "days": days,
     }
