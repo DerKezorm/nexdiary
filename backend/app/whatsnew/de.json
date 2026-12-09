@@ -1,4 +1,16 @@
 {
+  "0.19.0": {
+    "lead": "Die Frage des Tages gibt es jetzt auch auf Französisch.",
+    "sections": [
+      {
+        "title": "Fragen auf Französisch",
+        "where": "Heute; Mein Konto › Schreiben",
+        "body": "Wer nexdiary auf Französisch nutzt, bekommt die Frage des Tages und die Namen der Fragegruppen jetzt auch auf Französisch. Die Reihenfolge der Fragen bleibt, wie sie ist, und frühere Antworten bleiben ihrer Frage zugeordnet. Danke an Alan, der die Fragen übersetzt hat."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.18.0": {
     "lead": "Werte lassen sich jetzt auch für vergangene Tage nachtragen.",
     "sections": [

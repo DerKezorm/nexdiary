@@ -1,4 +1,16 @@
 {
+  "0.19.0": {
+    "lead": "The question of the day now comes in French as well.",
+    "sections": [
+      {
+        "title": "Questions in French",
+        "where": "Today; My account › Writing",
+        "body": "If you use nexdiary in French, the question of the day and the names of the question groups are now in French too. The order of the questions stays as it is, and earlier answers keep their question. Thanks to Alan, who translated the questions."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.18.0": {
     "lead": "Values can now be added to days gone by as well.",
     "sections": [
