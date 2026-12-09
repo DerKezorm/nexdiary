@@ -1,8 +1,8 @@
 """Writing prompts: small questions for the days when nothing comes to mind.
 
-Six groups ship with nexdiary, each in German and English; a person switches groups on and off and adds questions of
-their own. What a person chose is sealed with their data key like the diary (``WritingPrompts``): the own questions
-say something about the person, and so do the groups.
+Six groups ship with nexdiary, each in German, English and French; a person switches groups on and off and adds
+questions of their own. What a person chose is sealed with their data key like the diary (``WritingPrompts``): the own
+questions say something about the person, and so do the groups.
 
 The question of the day is the same all day for the same person, on every device and in every language, and not the
 same for everybody: every question has a stable id (``schoen.0`` for the first of a group, ``own.<hex>`` for an own
@@ -56,6 +56,12 @@ SETS: list[dict[str, Any]] = [
             "Which moment of today should stay?",
             "What was easier today than you thought?",
         ]),
+        "fr": ("Beaux moments", [
+            "Qu’est-ce qui vous a fait plaisir aujourd’hui ?",
+            "De quoi avez-vous ri aujourd’hui ?",
+            "Quel moment d’aujourd’hui voulez-vous garder ?",
+            "Qu’est-ce qui a été plus facile que prévu aujourd’hui ?",
+        ]),
     },
     {
         "id": "gefuehle",
@@ -71,6 +77,12 @@ SETS: list[dict[str, Any]] = [
             "What annoyed you, and why?",
             "What were you afraid of today?",
             "What is on your mind right now?",
+        ]),
+        "fr": ("Émotions", [
+            "Qu’est-ce qui vous a fait de la peine aujourd’hui ?",
+            "Qu’est-ce qui vous a tapé sur les nerfs, et pourquoi ?",
+            "De quoi avez-vous eu peur aujourd’hui ?",
+            "Qu’avez-vous sur le cœur en ce moment ?",
         ]),
     },
     {
@@ -88,6 +100,12 @@ SETS: list[dict[str, Any]] = [
             "What would you like to do differently tomorrow?",
             "Where do you want to be in a year?",
         ]),
+        "fr": ("Envies et objectifs", [
+            "Quel est votre plus grand souhait en ce moment ?",
+            "Qu’attendez-vous avec impatience ?",
+            "Que voudriez-vous faire autrement demain ?",
+            "Où voulez-vous en être dans un an ?",
+        ]),
     },
     {
         "id": "dank",
@@ -101,6 +119,11 @@ SETS: list[dict[str, Any]] = [
             "What are you grateful for today?",
             "Who was good for you today?",
             "Which small thing made your day better?",
+        ]),
+        "fr": ("Gratitude", [
+            "Pour quoi aimeriez-vous dire merci aujourd’hui ?",
+            "Qui vous a fait du bien aujourd’hui ?",
+            "Quel petit rien a embelli votre journée ?",
         ]),
     },
     {
@@ -116,6 +139,11 @@ SETS: list[dict[str, Any]] = [
             "Who would you like to write to again?",
             "What kind thing did someone say to you today?",
         ]),
+        "fr": ("Famille et amis", [
+            "Avec qui avez-vous aimé passer du temps aujourd’hui ?",
+            "À qui aimeriez-vous donner des nouvelles ?",
+            "Qu’est-ce que quelqu’un vous a dit de gentil aujourd’hui ?",
+        ]),
     },
     {
         "id": SUNDAY,
@@ -130,6 +158,11 @@ SETS: list[dict[str, Any]] = [
             "What did you learn this week?",
             "What do you plan for next week?",
         ]),
+        "fr": ("Bilan du dimanche", [
+            "Quel a été le meilleur moment de cette semaine ?",
+            "Qu’avez-vous appris cette semaine ?",
+            "Que vous fixez-vous pour la semaine prochaine ?",
+        ]),
     },
 ]
 SET_IDS = tuple(entry["id"] for entry in SETS)
@@ -137,8 +170,9 @@ _OWN_ID = re.compile(r"^own\.[0-9a-f]{12}$")
 
 
 def language_of(code: str) -> str:
-    """The language the shipped questions come in: German for German, English for every other."""
-    return "de" if (code or "").split("-")[0].lower() == "de" else "en"
+    """The language the shipped questions come in: German for German, French for French, English for every other."""
+    base = (code or "").split("-")[0].lower()
+    return base if base in ("de", "fr") else "en"
 
 
 def default_choice() -> dict[str, Any]:
@@ -367,8 +401,8 @@ def _groups(choice: dict[str, Any], day: date) -> tuple[list[str], list[str]]:
 
 def _answered(db: Session, account_id: int, dek: bytes, day: str, choice: dict[str, Any]) -> set[str]:
     """The ids answered on a day. A note keeps the id of its question; a note from before the ids is known by its
-    words in either language."""
-    by_words = {text: qid for lang in ("de", "en") for qid, text in _shipped(lang).items()}
+    words in any of the languages."""
+    by_words = {text: qid for lang in ("de", "en", "fr") for qid, text in _shipped(lang).items()}
     by_words.update({entry["text"]: entry["id"] for entry in choice["own"]})
     found: set[str] = set()
     for note in diary.list_notes(db, account_id, dek, day):

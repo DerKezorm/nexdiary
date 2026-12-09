@@ -26,6 +26,15 @@
      "Which moment of today should stay?",
      "What was easier today than you thought?"
     ]
+   },
+   "fr": {
+    "name": "Beaux moments",
+    "questions": [
+     "Qu’est-ce qui vous a fait plaisir aujourd’hui ?",
+     "De quoi avez-vous ri aujourd’hui ?",
+     "Quel moment d’aujourd’hui voulez-vous garder ?",
+     "Qu’est-ce qui a été plus facile que prévu aujourd’hui ?"
+    ]
    }
   },
   {
@@ -47,6 +56,15 @@
      "What annoyed you, and why?",
      "What were you afraid of today?",
      "What is on your mind right now?"
+    ]
+   },
+   "fr": {
+    "name": "Émotions",
+    "questions": [
+     "Qu’est-ce qui vous a fait de la peine aujourd’hui ?",
+     "Qu’est-ce qui vous a tapé sur les nerfs, et pourquoi ?",
+     "De quoi avez-vous eu peur aujourd’hui ?",
+     "Qu’avez-vous sur le cœur en ce moment ?"
     ]
    }
   },
@@ -70,6 +88,15 @@
      "What would you like to do differently tomorrow?",
      "Where do you want to be in a year?"
     ]
+   },
+   "fr": {
+    "name": "Envies et objectifs",
+    "questions": [
+     "Quel est votre plus grand souhait en ce moment ?",
+     "Qu’attendez-vous avec impatience ?",
+     "Que voudriez-vous faire autrement demain ?",
+     "Où voulez-vous en être dans un an ?"
+    ]
    }
   },
   {
@@ -89,6 +116,14 @@
      "What are you grateful for today?",
      "Who was good for you today?",
      "Which small thing made your day better?"
+    ]
+   },
+   "fr": {
+    "name": "Gratitude",
+    "questions": [
+     "Pour quoi aimeriez-vous dire merci aujourd’hui ?",
+     "Qui vous a fait du bien aujourd’hui ?",
+     "Quel petit rien a embelli votre journée ?"
     ]
    }
   },
@@ -110,6 +145,14 @@
      "Who would you like to write to again?",
      "What kind thing did someone say to you today?"
     ]
+   },
+   "fr": {
+    "name": "Famille et amis",
+    "questions": [
+     "Avec qui avez-vous aimé passer du temps aujourd’hui ?",
+     "À qui aimeriez-vous donner des nouvelles ?",
+     "Qu’est-ce que quelqu’un vous a dit de gentil aujourd’hui ?"
+    ]
    }
   },
   {
@@ -129,6 +172,14 @@
      "What was the best thing about this week?",
      "What did you learn this week?",
      "What do you plan for next week?"
+    ]
+   },
+   "fr": {
+    "name": "Bilan du dimanche",
+    "questions": [
+     "Quel a été le meilleur moment de cette semaine ?",
+     "Qu’avez-vous appris cette semaine ?",
+     "Que vous fixez-vous pour la semaine prochaine ?"
     ]
    }
   }
