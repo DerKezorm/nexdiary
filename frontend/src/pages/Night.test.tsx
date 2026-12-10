@@ -318,8 +318,9 @@ describe('moving a note', () => {
     await act(async () => more.click())
     const items = [...box.querySelectorAll('[role=menuitem]')].map((item) => item.textContent)
     // Today is the last day a note may go to: no "next day".
-    expect(items).toEqual(['Zum Vortag verschieben'])
-    await act(async () => (box.querySelector('[role=menuitem]') as HTMLButtonElement).click())
+    expect(items).toEqual(['Gefühl benennen', 'Zum Vortag verschieben'])
+    const back = [...box.querySelectorAll<HTMLButtonElement>('[role=menuitem]')].find((item) => item.textContent === 'Zum Vortag verschieben')!
+    await act(async () => back.click())
     await until(() => box.textContent?.includes('Die Notiz ist zum Dienstag, 6. Oktober verschoben.'), 'the line saying where the note went')
     expect(calls.find((call) => call.url.endsWith('/move'))).toMatchObject({ method: 'POST', body: { direction: 'previous' } })
     expect(box.textContent).not.toContain('kam spät heim')
@@ -329,7 +330,7 @@ describe('moving a note', () => {
     today = base('2026-10-06', { notes: [{ ...NOTE, date: '2026-10-06' }], night: night('yesterday') })
     await show()
     await act(async () => box.querySelector<HTMLButtonElement>('button[aria-label="Mehr zur Notiz"]')!.click())
-    expect([...box.querySelectorAll('[role=menuitem]')].map((item) => item.textContent)).toEqual(['Zum Vortag verschieben', 'Zum Folgetag verschieben'])
+    expect([...box.querySelectorAll('[role=menuitem]')].map((item) => item.textContent)).toEqual(['Gefühl benennen', 'Zum Vortag verschieben', 'Zum Folgetag verschieben'])
     act(() => root.unmount())
     box.remove()
     today = base('2026-10-06', { notes: [{ ...NOTE, date: '2026-10-06' }], day: { date: '2026-10-06', title: 'Zu', text: 'Ein Tag.', tags: [], values: {}, locked: true, revision: 1 } })

@@ -87,8 +87,10 @@ def drop_feelings(connection: sqlite3.Connection) -> None:
 def drop_v18(connection: sqlite3.Connection) -> None:
     """Takes away what version 18 and everything after it added (the attachments of a day, with the triggers of a
     locked day), and what the account and device modules, the app's stamps and the feelings added on top of it."""
-    drop_feelings(connection)
+    # The stamps' triggers first: dropping a column checks every trigger, and an older test has taken away tables
+    # they name already.
     drop_app_sync(connection)
+    drop_feelings(connection)
     drop_geraete(connection)
     drop_accounts(connection)
     connection.execute("DROP TABLE attachments")

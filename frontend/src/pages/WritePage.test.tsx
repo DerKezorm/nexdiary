@@ -914,8 +914,10 @@ describe('the values of the day beside the writing', () => {
     expect(day!.values).toEqual({})
   })
 
-  it('shows no values without any asked', async () => {
+  it('shows no values without any asked, only the feeling of the day', async () => {
     await show()
-    expect(box.querySelector('[data-write-values]')).toBeNull()
+    const card = box.querySelector('[data-write-values]')!
+    expect(card.querySelector('[role="group"]')).toBeNull()
+    expect(card.textContent).toContain('Gefühl')
   })
 })
