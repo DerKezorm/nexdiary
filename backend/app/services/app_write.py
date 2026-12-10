@@ -39,11 +39,14 @@ MONTHS = {
            "November", "Dezember"),
     "en": ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
            "November", "December"),
+    "fr": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+           "décembre"),
 }
 
 
 def language_of(account: Account) -> str:
-    return "de" if (account.language or "").lower().startswith("de") else "en"
+    base = (account.language or "").split("-")[0].lower()
+    return base if base in ("de", "fr") else "en"
 
 
 def stamp_of(moment: datetime) -> str:
@@ -60,12 +63,16 @@ def capped(moment: datetime) -> datetime:
 def _day_words(lang: str, day: str) -> str:
     value = datetime.fromisoformat(day)
     month = MONTHS[lang][value.month - 1]
-    return f"{value.day}. {month} {value.year}" if lang == "de" else f"{value.day} {month} {value.year}"
+    if lang == "de":
+        return f"{value.day}. {month} {value.year}"
+    first = "1er" if lang == "fr" and value.day == 1 else str(value.day)
+    return f"{first} {month} {value.year}"
 
 
 def _moment_words(account: Account, lang: str, moment: datetime) -> str:
     local = moment.astimezone(diary.zone_of(account))
-    return f"{_day_words(lang, local.date().isoformat())}, {local:%H:%M}"
+    joint = " à " if lang == "fr" else ", "
+    return f"{_day_words(lang, local.date().isoformat())}{joint}{local:%H:%M}"
 
 
 def conflict_prompt(account: Account, *, what: str, saved: datetime, locked: bool = False) -> str:
@@ -76,6 +83,10 @@ def conflict_prompt(account: Account, *, what: str, saved: datetime, locked: boo
         thing = "dieser Seite" if what == "page" else "dieser Notiz"
         line = f"Andere Fassung {thing}, gespeichert am {_moment_words(account, lang, saved)}"
         return f"{line}, der Tag war schon verschlossen" if locked else line
+    if lang == "fr":
+        thing = "cette page" if what == "page" else "cette note"
+        line = f"Autre version de {thing}, enregistrée le {_moment_words(account, lang, saved)}"
+        return f"{line}, le jour était déjà verrouillé" if locked else line
     thing = "this page" if what == "page" else "this note"
     line = f"Other version of {thing}, saved on {_moment_words(account, lang, saved)}"
     return f"{line}, the day was already locked" if locked else line

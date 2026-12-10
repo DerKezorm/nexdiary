@@ -67,7 +67,7 @@ SHARED_KIND = PushKind(
     title={"de": "Geteilte Tage", "en": "Shared days", "fr": "Jours partagés"},
     hint={"de": "Wenn dir jemand einen Tag aus dem Tagebuch zeigt.",
           "en": "When somebody shows you a day of their diary.",
-          "fr": "Quand quelqu'un te montre un jour de son journal."},
+          "fr": "Quand quelqu’un vous montre un jour de son journal."},
 )
 #: Somebody else answered today's family question.
 FAMILY_KIND = PushKind(
@@ -75,7 +75,7 @@ FAMILY_KIND = PushKind(
     title={"de": "Familienfrage", "en": "Family question", "fr": "Question de famille"},
     hint={"de": "Wenn jemand aus der Familie die Frage des Tages beantwortet hat.",
           "en": "When somebody in the family answered the question of the day.",
-          "fr": "Quand quelqu'un de la famille a répondu à la question du jour."},
+          "fr": "Quand quelqu’un de la famille a répondu à la question du jour."},
 )
 #: A time capsule came for you, or one has opened.
 CAPSULE_KIND = PushKind(
@@ -83,7 +83,7 @@ CAPSULE_KIND = PushKind(
     title={"de": "Zeitkapseln", "en": "Time capsules", "fr": "Capsules temporelles"},
     hint={"de": "Wenn eine Zeitkapsel für dich ankommt und wenn sie sich öffnet.",
           "en": "When a time capsule comes for you and when it opens.",
-          "fr": "Quand une capsule temporelle arrive pour toi et quand elle s'ouvre."},
+          "fr": "Quand une capsule temporelle arrive pour vous et quand elle s’ouvre."},
 )
 
 #: The words of the notifications, in the person's language. A name, a date, never what anybody wrote.
@@ -104,12 +104,23 @@ WORDS = {
         "capsule_opened_self": ("Time capsule", "Your letter to yourself has opened."),
         "capsule_opened_gone": ("Time capsule", "A time capsule from a deleted account has opened."),
     },
+    "fr": {
+        SHARED: ("Jour partagé", "{name} a partagé un jour avec vous : {date}."),
+        FAMILY: ("Question de famille", "{name} a répondu à la question de famille."),
+        "capsule_arrived": ("Capsule temporelle",
+                            "{name} vous a envoyé une capsule temporelle. Elle s’ouvrira le {date}."),
+        "capsule_opened": ("Capsule temporelle", "Une capsule temporelle de {name} s’est ouverte."),
+        "capsule_opened_self": ("Capsule temporelle", "Votre lettre à vous-même s’est ouverte."),
+        "capsule_opened_gone": ("Capsule temporelle", "Une capsule temporelle d’un compte supprimé s’est ouverte."),
+    },
 }
 MONTHS = {
     "de": ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
            "Dezember"),
     "en": ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
            "November", "December"),
+    "fr": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+           "décembre"),
 }
 
 
@@ -466,14 +477,18 @@ def _mail_paired(account_id: int, device: Device) -> None:
 
 
 def language_of(code: str) -> str:
-    return "de" if (code or "").split("-")[0].lower() == "de" else "en"
+    base = (code or "").split("-")[0].lower()
+    return base if base in ("de", "fr") else "en"
 
 
 def date_words(day: str, language: str) -> str:
-    """``2026-12-03`` as "3. Dezember 2026" or "3 December 2026"."""
+    """``2026-12-03`` as "3. Dezember 2026", "3 December 2026" or "3 décembre 2026" ("1er" for the first)."""
     moment = date.fromisoformat(day)
     month = MONTHS[language][moment.month - 1]
-    return f"{moment.day}. {month} {moment.year}" if language == "de" else f"{moment.day} {month} {moment.year}"
+    if language == "de":
+        return f"{moment.day}. {month} {moment.year}"
+    first = "1er" if language == "fr" and moment.day == 1 else str(moment.day)
+    return f"{first} {month} {moment.year}"
 
 
 def message(account: Account, kind: str, words: str, *, name: str = "", day: str = "", **fields: Any) -> dict[str, Any]:

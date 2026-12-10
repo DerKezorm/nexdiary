@@ -322,6 +322,8 @@ def test_mails_pushes_and_answers_name_the_places_of_today(client: TestClient, o
     assert "My account › Security" in notices.UNLINKED_TEXTS["en"][1]
     assert "Mein Konto › Sicherheit" in notices.UNLINKED_MAIL["de"][1][1]
     assert "My account › Security" in notices.UNLINKED_MAIL["en"][1][1]
+    assert "Mon compte › Sécurité" in notices.UNLINKED_TEXTS["fr"][1]
+    assert "Mon compte › Sécurité" in notices.UNLINKED_MAIL["fr"][1][1]
     words = str(notices.UNLINKED_TEXTS) + str(notices.UNLINKED_MAIL)
     assert "Kontoeinstellungen" not in words and "account settings" not in words
     answer = client.get("/api/v1/me", headers={"Authorization": "Bearer nxa_nothing"})

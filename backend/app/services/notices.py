@@ -19,7 +19,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor, wait
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from .. import clock
@@ -45,6 +45,8 @@ MONTHS = {
            "Dezember"),
     "en": ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
            "November", "December"),
+    "fr": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+           "décembre"),
 }
 TEXTS = {
     "de": {
@@ -67,11 +69,22 @@ TEXTS = {
         "browser": "A browser",
         "system": "an unknown system",
     },
+    "fr": {
+        "title": "Nouvelle connexion à nexdiary",
+        "body": "{device}, {when}. Ce n’était pas vous ? Touchez ici.",
+        "on": "{browser} sous {system}",
+        "network": "réseau {network}",
+        "own": "réseau privé {network}",
+        "unknown": "réseau inconnu",
+        "browser": "Un navigateur",
+        "system": "un système inconnu",
+    },
 }
 
 
 def language_of(code: str) -> str:
-    return "de" if (code or "").split("-")[0].lower() == "de" else "en"
+    base = (code or "").split("-")[0].lower()
+    return base if base in ("de", "fr") else "en"
 
 
 # --- What the notice says -------------------------------------------------------------------------------------------
@@ -127,7 +140,24 @@ def when_of(moment: datetime, account: Account, lang: str) -> str:
     month = MONTHS[language_of(lang)][local.month - 1]
     if language_of(lang) == "de":
         return f"{local.day}. {month}, {local:%H:%M}"
+    if language_of(lang) == "fr":
+        return f"{day_of_month(local.day, 'fr')} {month} à {local:%H:%M}"
     return f"{local.day} {month}, {local:%H:%M}"
+
+
+def day_of_month(day: int, lang: str) -> str:
+    """The day before the month: "1er" in French for the first ("1er décembre"), else the number."""
+    return "1er" if lang == "fr" and day == 1 else str(day)
+
+
+def date_words(day: str, lang: str) -> str:
+    """``2026-12-03`` as "3. Dezember 2026", "3 December 2026" or "3 décembre 2026" (``lang`` as ``language_of``
+    gives it)."""
+    moment = date.fromisoformat(day)
+    month = MONTHS[lang][moment.month - 1]
+    if lang == "de":
+        return f"{moment.day}. {month} {moment.year}"
+    return f"{day_of_month(moment.day, lang)} {month} {moment.year}"
 
 
 # --- Sending --------------------------------------------------------------------------------------------------------
@@ -244,6 +274,9 @@ RESET_TEXTS = {
     "en": ("Second factor reset", (
         "The operator reset your second factor. Set it up again at your next sign-in. "
         "Not asked for by you? Tell the operator.")),
+    "fr": ("Second facteur réinitialisé", (
+        "L’opérateur a réinitialisé votre second facteur. Configurez-le de nouveau à votre prochaine connexion. "
+        "Vous ne l’avez pas demandé ? Prévenez l’opérateur.")),
 }
 
 
@@ -295,6 +328,9 @@ UNLINKED_TEXTS = {
     "en": ("Link removed", (
         "The operator removed the link between your account and {provider}. You sign in here through {provider} again "
         "only once you link your account anew under My account › Security.")),
+    "fr": ("Liaison supprimée", (
+        "L’opérateur a supprimé la liaison de votre compte avec {provider}. Vous ne vous reconnecterez ici via "
+        "{provider} qu’après avoir relié votre compte de nouveau sous Mon compte › Sécurité.")),
 }
 
 
@@ -311,6 +347,12 @@ UNLINKED_MAIL = {
         "The operator ({by}) removed the link between your nexdiary account {name} and {provider}.",
         "You sign in through {provider} again only once you link your account anew under My account › Security.",
         "If you did not expect this, ask the operator.",
+    )),
+    "fr": ("Une liaison de connexion de votre compte nexdiary a été supprimée", (
+        "L’opérateur ({by}) a supprimé la liaison entre votre compte nexdiary {name} et {provider}.",
+        ("Vous ne vous reconnecterez via {provider} qu’après avoir relié votre compte de nouveau sous Mon compte › "
+         "Sécurité."),
+        "Vous ne vous y attendiez pas ? Demandez à l’opérateur.",
     )),
 }
 
@@ -376,10 +418,13 @@ def forget() -> None:
 MCP_TEXTS = {
     "de": {"title": "Ein Programm wartet auf dein Ja", "body": "„{key}“ möchte „{tool}“. Tippe hier zum Ansehen."},
     "en": {"title": "A program waits for your yes", "body": "“{key}” would like to “{tool}”. Tap here to look."},
+    "fr": {"title": "Un programme attend votre accord",
+           "body": "« {key} » voudrait « {tool} ». Touchez ici pour voir."},
 }
 MCP_TOOLS = {
     "de": {"add_note": "eine Notiz anlegen"},
     "en": {"add_note": "add a note"},
+    "fr": {"add_note": "ajouter une note"},
 }
 
 

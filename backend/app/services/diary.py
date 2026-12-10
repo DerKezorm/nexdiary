@@ -527,6 +527,16 @@ STARTING_VALUES: dict[str, list[dict[str, Any]]] = {
         {"name": "Relationship", "hint": "How were you together?", "low": "difficult", "high": "close",
          "active": False},
     ],
+    "fr": [
+        {"name": "Humeur", "hint": "Comment alliez-vous aujourd’hui ?", "low": "pas terrible", "high": "super",
+         "active": True},
+        {"name": "Santé", "hint": "Physiquement", "low": "malade", "high": "en pleine forme", "active": True},
+        {"name": "Sommeil", "hint": "La nuit dernière", "low": "presque pas", "high": "réparateur", "active": True},
+        {"name": "Journée de travail", "hint": "Seulement les jours travaillés", "low": "pénible", "high": "très bonne",
+         "active": True},
+        {"name": "Relation", "hint": "Comment était-ce ensemble ?", "low": "difficile", "high": "complice",
+         "active": False},
+    ],
 }
 
 
@@ -550,7 +560,7 @@ def ensure_values(db: Session, account: Account, dek: bytes, language: str) -> N
         db.rollback()
         return
     moment = now()
-    for position, entry in enumerate(STARTING_VALUES["de" if language == "de" else "en"]):
+    for position, entry in enumerate(STARTING_VALUES[language if language in STARTING_VALUES else "en"]):
         uid = _new_value_id()
         db.add(ValueDef(uid=uid, user_id=account.id, position=position, created_at=moment,
                         data_enc=vault.seal_json(dek, entry, _value_aad(account.id, uid))))
