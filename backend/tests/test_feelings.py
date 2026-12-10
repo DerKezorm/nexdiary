@@ -44,6 +44,9 @@ def test_the_list_has_four_fields_of_a_dozen_words_each_with_one_id_each() -> No
     assert all(len(fid) <= feelings.ID_MAX and fid.isascii() and fid == fid.lower() for fid in ids)
     assert set(feelings.LEANS) == set(feelings.QUADRANTS)
     assert set(feelings.LEANS.values()) <= {entry["id"] for entry in prompts.SETS}
+    # French has a word for every feeling, each its own, and says it in French.
+    assert list(feelings.FRENCH) == ids and len(set(feelings.FRENCH.values())) == len(ids)
+    assert feelings.word("anxious", "fr") == feelings.word("anxious", "fr-CA") == "anxieux"
 
 
 def test_the_interface_shows_the_same_list_in_its_own_words() -> None:
