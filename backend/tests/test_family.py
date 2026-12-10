@@ -395,6 +395,15 @@ def test_the_questions_are_many_light_and_in_both_languages() -> None:
     assert len({english for _, english in family.QUESTIONS}) == len(family.QUESTIONS)
 
 
+def test_the_questions_come_in_french_too() -> None:
+    assert len(family.FRENCH) == len(family.QUESTIONS) == len(set(family.FRENCH))
+    for words in family.FRENCH:
+        assert words.endswith(" ?") and "'" not in words, words
+        assert "–" not in words and "—" not in words and len(words) <= 120
+    assert family.words_of(f"{family.PREFIX}.0", "fr-CA") == family.FRENCH[0]
+    assert family.words_of(f"{family.PREFIX}.0", "it") == family.QUESTIONS[0][1]
+
+
 # --- Reading a date again -------------------------------------------------------------------------------------------
 
 

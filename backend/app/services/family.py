@@ -51,7 +51,8 @@ PEOPLE_MAX = 200
 #: The prefix of the ids of these questions (``familie.0``); a note keeps the id of the question it answers.
 PREFIX = "familie"
 
-#: Light questions for every age (children join in too), in German and English, in the same order. None of them asks
+#: Light questions for every age (children join in too), in German and English, in the same order (French in
+#: ``FRENCH``). None of them asks
 #: for a quarrel or for something that shows anybody up.
 QUESTIONS: tuple[tuple[str, str], ...] = (
     ("Was war heute das Leckerste, das du gegessen hast?", "What was the tastiest thing you ate today?"),
@@ -126,6 +127,75 @@ QUESTIONS: tuple[tuple[str, str], ...] = (
      "Which question would you like to ask the family tomorrow?"),
 )
 
+#: The questions in French, in the order of ``QUESTIONS``. Children answer them too, so they say "tu" like the German
+#: "du" (the interface says "vous"), and they are worded so they do not depend on the gender of the one who answers.
+FRENCH: tuple[str, ...] = (
+    "Qu’as-tu mangé de meilleur aujourd’hui ?",
+    "Qu’est-ce qui t’a fait rire aujourd’hui ?",
+    "Qu’as-tu appris aujourd’hui ?",
+    "Quel animal as-tu vu aujourd’hui ?",
+    "Quel a été ton plus beau moment aujourd’hui ?",
+    "De quelle couleur était ta journée ?",
+    "Quelle a été la surprise de ta journée ?",
+    "Qui as-tu aidé aujourd’hui ?",
+    "Qu’as-tu découvert dehors aujourd’hui ?",
+    "Quelle chanson te trottait dans la tête aujourd’hui ?",
+    "Qu’as-tu fait pour la première fois aujourd’hui ?",
+    "Si ta journée était une météo, laquelle serait-elle ?",
+    "Qu’est-ce qui était un peu drôle aujourd’hui ?",
+    "Avec quoi as-tu préféré jouer ou travailler aujourd’hui ?",
+    "Qu’est-ce qui sentait bon aujourd’hui ?",
+    "Quel bruit as-tu entendu aujourd’hui qui t’a plu ?",
+    "Qu’aimerais-tu refaire demain ?",
+    "Qui t’a fait sourire aujourd’hui ?",
+    "Qu’est-ce qui était doux, chaud ou douillet aujourd’hui ?",
+    "Qu’as-tu construit, dessiné ou fabriqué aujourd’hui ?",
+    "Où était ton endroit préféré aujourd’hui ?",
+    "Quel mot as-tu beaucoup dit aujourd’hui ?",
+    "Qu’as-tu vu dans le ciel aujourd’hui ?",
+    "Qu’attends-tu avec impatience pour demain ?",
+    "Qu’est-ce qui a été plus facile que prévu aujourd’hui ?",
+    "À quel jeu aimerais-tu jouer en famille ?",
+    "Qu’as-tu bu de bon aujourd’hui ?",
+    "Quel a été ton moment héroïque aujourd’hui ?",
+    "Quelle histoire, quel livre ou quel film a accompagné ta journée ?",
+    "Qu’as-tu partagé ou donné aujourd’hui ?",
+    "Quelle est la chose la plus colorée que tu as vue aujourd’hui ?",
+    "Comment as-tu fait tes trajets aujourd’hui ?",
+    "Qu’as-tu trouvé aujourd’hui ?",
+    "Si tu avais pu choisir, qu’aurais-tu mangé aujourd’hui ?",
+    "De quoi peux-tu te féliciter aujourd’hui ?",
+    "Pour quoi aimerais-tu dire merci aujourd’hui ?",
+    "Quel animal aurais-tu aimé être aujourd’hui ?",
+    "Qu’est-ce qui était bruyant aujourd’hui, et qu’est-ce qui était calme ?",
+    "Qu’as-tu porté aujourd’hui que tu aimes bien ?",
+    "Quelle plante ou quelle fleur as-tu remarquée aujourd’hui ?",
+    "Qu’est-ce qui avait meilleur goût que prévu aujourd’hui ?",
+    "Qu’as-tu raconté à quelqu’un aujourd’hui ?",
+    "Quel superpouvoir t’aurait été utile aujourd’hui ?",
+    "Quel objet as-tu le plus utilisé aujourd’hui ?",
+    "Qu’as-tu vu par la fenêtre aujourd’hui ?",
+    "Quelle a été ta meilleure idée aujourd’hui ?",
+    "Que raconterais-tu de ta journée à un ami ?",
+    "Quel moment de la journée a été le plus calme ?",
+    "Qu’est-ce qui était amusant aujourd’hui ?",
+    "Si aujourd’hui était un livre, quel serait son titre ?",
+    "Qu’as-tu essayé aujourd’hui ?",
+    "Qu’est-ce qui t’a fait penser à quelqu’un de la famille aujourd’hui ?",
+    "Quel a été ton plus beau moment à table aujourd’hui ?",
+    "Qu’as-tu ramassé aujourd’hui ?",
+    "Quel temps faisait-il chez toi aujourd’hui, et qu’en as-tu pensé ?",
+    "Quel endroit d’aujourd’hui aimerais-tu revoir ?",
+    "Qu’as-tu préparé en cuisine aujourd’hui ?",
+    "Quel dessin ferais-tu de ta journée ?",
+    "Qu’est-ce qui a brillé, scintillé ou étincelé aujourd’hui ?",
+    "Quelle blague ou quel dicton colle bien à ta journée ?",
+    "Qu’est-ce qui est passé plus vite que prévu aujourd’hui ?",
+    "Qu’as-tu fait de tes mains aujourd’hui ?",
+    "Qu’est-ce qui t’a donné du courage aujourd’hui ?",
+    "Quelle question aimerais-tu poser à la famille demain ?",
+)
+
 #: Every question once, in an order of its own (a hash of its id), so that the days walk through all of them before
 #: one comes again, and neighbouring days do not get neighbouring questions.
 _ORDER: tuple[int, ...] = tuple(sorted(range(len(QUESTIONS)),
@@ -160,7 +230,10 @@ def question_of(day: str) -> str:
 def words_of(question_id: str, language: str) -> str:
     index = int(question_id.split(".", 1)[1])
     german, english = QUESTIONS[index]
-    return german if language.split("-")[0].lower() == "de" else english
+    base = language.split("-")[0].lower()
+    if base == "fr":
+        return FRENCH[index]
+    return german if base == "de" else english
 
 
 def server_zone() -> tzinfo:
@@ -387,5 +460,5 @@ def leave(db: Session, account_id: int) -> None:
     db.execute(delete(FamilyAnswer).where(FamilyAnswer.user_id == account_id))
 
 
-__all__ = ["ANSWER_MAX", "QUESTIONS", "answer", "hint_due", "joined", "leave", "members", "question_of", "taking_part",
-           "today", "view", "view_of_date", "waits", "words_of"]
+__all__ = ["ANSWER_MAX", "FRENCH", "QUESTIONS", "answer", "hint_due", "joined", "leave", "members", "question_of",
+           "taking_part", "today", "view", "view_of_date", "waits", "words_of"]
