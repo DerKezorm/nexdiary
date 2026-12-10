@@ -1,4 +1,21 @@
 {
+  "0.20.0": {
+    "lead": "Notizen und Tage können jetzt ein Gefühl tragen.",
+    "sections": [
+      {
+        "title": "Gefühle benennen",
+        "where": "Heute; Schnellnotiz; Tagesseite; Schreiben",
+        "body": "An jeder Notiz lässt sich über „Gefühl benennen“ ein Gefühl wählen, dazu eins für den ganzen Tag. Die 48 Wörter stehen in vier Feldern, nach Energie und danach, wie angenehm es sich anfühlt: Voller Schwung, Unter Strom, Im Reinen und Gedämpft. Die Tagesseite zeigt sie als kleine Zeitleiste „Im Lauf des Tages“. Der Wert sagt, wie gut der Tag war, das Gefühl, was er war. Gefühle sind verschlüsselt wie deine Notizen. Danke an Alan für die Idee."
+      },
+      {
+        "title": "Die KI kennt deine Gefühle",
+        "where": "Schreiben",
+        "body": "Beim Ausformulieren und bei den Rückfragen bekommt die KI die Gefühle mit, die du benannt hast, und kann danach fragen. Die Frage des Tages richtet sich nach dem Feld deines Tages."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.19.0": {
     "lead": "Die Frage des Tages gibt es jetzt auch auf Französisch.",
     "sections": [

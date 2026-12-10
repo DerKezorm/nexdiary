@@ -1,4 +1,21 @@
 {
+  "0.20.0": {
+    "lead": "Notes and days can now carry a feeling.",
+    "sections": [
+      {
+        "title": "Naming a feeling",
+        "where": "Today; Quick note; Day page; Writing",
+        "body": "On every note, \"Name a feeling\" lets you pick a feeling, and one more for the whole day. The 48 words stand in four fields, by energy and by how pleasant it feels: Upbeat, On edge, At ease and Low. The day page shows them as a small timeline, \"Through the day\". The rating says how good the day was, the feeling says what it was. Feelings are sealed like your notes. Thanks to Alan for the idea."
+      },
+      {
+        "title": "The AI knows your feelings",
+        "where": "Writing",
+        "body": "When writing a day up and in the questions before it, the AI gets the feelings you named and can ask about them. The question of the day leans on the field of your day."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.19.0": {
     "lead": "The question of the day now comes in French as well.",
     "sections": [
