@@ -48,6 +48,7 @@ import { LockDialog, LockedMark } from '../components/LockDay'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { TagPicker } from '../components/TagPicker'
 import { ValueScales } from '../components/DayValues'
+import { DayFeeling, FeelingChip } from '../components/Feelings'
 import { FollowupDialog } from '../components/TodayExtras'
 import { CoverImage, CoverPicker, defaultCover } from '../covers/Cover'
 import { timeOfHour, type Time } from '../covers/suggest'
@@ -57,6 +58,7 @@ import { aiHint } from '../lib/aiProviders'
 import { longDate, timeOf } from '../lib/dates'
 import { valuesOfDay } from '../lib/dayValues'
 import { errorText } from '../lib/errors'
+import { fieldOf } from '../lib/feelings'
 import { scaffold, templateOf, tidy, untouchedText, withoutEmptySections } from '../lib/templates'
 import { coverCropOf } from '../lib/textPhoto'
 import { uploadPhoto } from '../lib/upload'
@@ -210,6 +212,7 @@ export default function WritePage() {
    * finds the day changed by it keeps it (only other fields changed meanwhile). */
   const [values, setValues] = useState<ValueDef[]>([])
   const [rated, setRated] = useState<Record<string, number>>({})
+  const [feeling, setFeeling] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const titleField = useRef<HTMLTextAreaElement>(null)
   /** How this writing came about: from a suggestion of the AI (and the length asked for), or not. Kept with the draft. */
@@ -367,6 +370,7 @@ export default function WritePage() {
         setDay(found)
         setValues(ownValues)
         setRated(found?.values ?? {})
+        setFeeling(found?.feeling ?? null)
         setNotes(dayNotes)
         setPhotos(dayPhotos)
         setTemplateSet(ownTemplates)
@@ -400,6 +404,18 @@ export default function WritePage() {
       setProblem(codeOf(error))
       const current = await orNull(diaryApi.day(date)).catch(() => null)
       setRated(current?.values ?? {})
+    }
+  }
+
+  /** The feeling of the whole day, like a rating: apart from the page and its draft. */
+  const nameFeeling = async (chosen: string | null) => {
+    setFeeling(chosen)
+    try {
+      setFeeling((await diaryApi.setDayFeeling(date, chosen)).feeling ?? null)
+    } catch (error) {
+      setProblem(codeOf(error))
+      const current = await orNull(diaryApi.day(date)).catch(() => null)
+      setFeeling(current?.feeling ?? null)
     }
   }
 
@@ -1150,13 +1166,18 @@ export default function WritePage() {
             <TagPicker tags={page.tags} onChange={(tags) => changed({ tags })} />
           </section>
         )}
-        {loaded && valuesOfDay(values, rated).length > 0 && (
+        {loaded && (
           <section className="card p-5" data-write-values>
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 className="font-display text-lg font-semibold">{t('entry.howWasIt')}</h2>
               <span className="text-sm text-muted">{t('today.voluntary')}</span>
             </div>
-            <ValueScales values={valuesOfDay(values, rated)} rated={rated} onRate={(valueId, value) => void rate(valueId, value)} />
+            <DayFeeling feeling={feeling} notes={notes} onChoose={(chosen) => void nameFeeling(chosen)} timeZone={zone} />
+            {valuesOfDay(values, rated).length > 0 && (
+              <div className="mt-4">
+                <ValueScales values={valuesOfDay(values, rated)} rated={rated} onRate={(valueId, value) => void rate(valueId, value)} />
+              </div>
+            )}
           </section>
         )}
         <section className="card p-5">
@@ -1172,6 +1193,7 @@ export default function WritePage() {
                   <span className="min-w-0 text-ink-2">
                     {note.prompt && <span className="block font-serif text-accent italic">{note.prompt}</span>}
                     {note.text}
+                    {fieldOf(note.feeling) && <FeelingChip feeling={note.feeling} className="ml-1.5 align-middle" />}
                     {note.photo_id && (
                       <span className="relative mt-1.5 block w-24">
                         <button

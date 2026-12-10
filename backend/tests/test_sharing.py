@@ -172,7 +172,7 @@ def test_values_and_notes_come_only_when_shared_with_them(family: Family) -> Non
     assert "values" not in body, "taken back: no more ratings"
     assert [(note["text"], note["photo_id"]) for note in body["notes"]] == [
         (f"rohe notiz {family.secret}", None), ("", family.note_photo)]
-    assert set(body["notes"][0]) == {"text", "prompt", "photo_id", "created_at"}
+    assert set(body["notes"][0]) == {"text", "prompt", "photo_id", "created_at", "feeling"}
     assert family.ben.get(f"{family.path}/photos/{family.note_photo}").status_code == 200
     assert family.secret not in family.ben.get("/api/shared").text
 

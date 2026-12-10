@@ -143,7 +143,26 @@
   --nexui-avatar-text: #f2e7da;
 }
 
+/* The four fields of feeling (components/Feelings.tsx), nexdiary's own: apricot for lively and good, rose for lively
+ * and tense, teal for calm and good, indigo for low and heavy. The same in every palette, lighter by night. */
+:root {
+  --feel-high-pleasant: #c97a2b;
+  --feel-high-unpleasant: #c2525a;
+  --feel-low-pleasant: #2f8a7c;
+  --feel-low-unpleasant: #5763a6;
+}
+:root[data-theme='dark'] {
+  --feel-high-pleasant: #f1b36f;
+  --feel-high-unpleasant: #f09aa0;
+  --feel-low-pleasant: #7fcbbd;
+  --feel-low-unpleasant: #a3acf0;
+}
+
 @theme inline {
+  --color-feel-high-pleasant: var(--feel-high-pleasant);
+  --color-feel-high-unpleasant: var(--feel-high-unpleasant);
+  --color-feel-low-pleasant: var(--feel-low-pleasant);
+  --color-feel-low-unpleasant: var(--feel-low-unpleasant);
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
   --color-sheet-2: var(--sheet-2);

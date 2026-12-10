@@ -62,7 +62,7 @@ def state(account: Account, db: DbSession) -> dict[str, Any]:
 
 
 @router.post("/ai/formulate", summary="A suggestion for the page of a day, made from its notes by the AI")
-def formulate(payload: FormulateIn, account: Account, db: DbSession) -> dict[str, str]:
+def formulate(payload: FormulateIn, account: Account, db: DbSession, request: Request) -> dict[str, str]:
     """Never on its own: only when the person presses the button. The notes stay as they are; the suggestion goes
     back to the writing view and is saved only when the person saves the page."""
     switch = own_switch(account)
@@ -73,9 +73,12 @@ def formulate(payload: FormulateIn, account: Account, db: DbSession) -> dict[str
     dek = vault.dek_for(account.id)
     # The template is read here, by its id, from the person's own sealed list: nothing of it comes from the browser.
     chosen = templates.resolve(db, account.id, dek, payload.template)
+    from .prompts import language
+
     notes = diary.list_notes(db, account.id, dek, day)
     return ai.formulate(db, account.id, switch, notes, diary.zone_of(account), payload.length,
-                        sections=chosen["sections"] if chosen else None)
+                        sections=chosen["sections"] if chosen else None,
+                        day_feeling=diary.day_feeling(db, account.id, dek, day), language=language(account, request))
 
 
 @router.post("/ai/followups", summary="Up to two questions of the AI about what the notes of a day leave open")
@@ -90,9 +93,11 @@ def followups(payload: FollowupsIn, request: Request, account: Account, db: DbSe
     ai.usable(db, switch, account.id)
     day = diary.check_date(account, payload.date)
     diary.ensure_open(db, account.id, day)
-    notes = diary.list_notes(db, account.id, vault.dek_for(account.id), day)
+    dek = vault.dek_for(account.id)
+    notes = diary.list_notes(db, account.id, dek, day)
     return {"questions": ai.followups(db, account.id, switch, notes, diary.zone_of(account),
-                                      language(account, request))}
+                                      language(account, request),
+                                      day_feeling=diary.day_feeling(db, account.id, dek, day))}
 
 
 # --- The operator ---------------------------------------------------------------------------------------------------

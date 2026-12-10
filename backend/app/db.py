@@ -15,7 +15,7 @@ One exception, ``ADDITIONS`` (as nexpaper has them): new tables and new columns 
 version before opens without knowing them. They are made at every start when missing (a backup first, the first time)
 and do not raise the version, so that version can still start on this database (it refuses one of a higher version):
 the way back for one version (the shared account module, back to 0.12.0; the device module geraete and the stamps of
-the app's ``changes``, back to 0.15.0).
+the app's ``changes``, back to 0.15.0; the feeling of a note, back to 0.19.0).
 The record of the current version holds them; ``tests/schema/released/`` keeps what the released version made. Like a
 step, each is written out as its tables stood, not taken from the models; from ``ADDITIONS_ON`` on they run before
 every later step too, so that a step finds their tables.
@@ -941,8 +941,21 @@ def _additions_app_sync(connection: Connection) -> None:
             f"CREATE TRIGGER IF NOT EXISTS {name} {event} FOR EACH ROW{condition} BEGIN {body} END")
 
 
+def feelings_missing(connection: Connection) -> bool:
+    """The database still lacks the feeling of a note (made by 0.19.0 or before)."""
+    return not _has_column(connection, "notes", "feeling_enc")
+
+
+def _additions_feelings(connection: Connection) -> None:
+    """The feeling a person names on a note (issue #9), sealed like its text. Nullable: 0.19.0 writes notes without it,
+    and a note it moves keeps a feeling that no longer opens, which counts as none. The feeling of a whole day lives in
+    the sealed content of the page and needs no column."""
+    if feelings_missing(connection):
+        connection.exec_driver_sql("ALTER TABLE notes ADD COLUMN feeling_enc BLOB")
+
+
 ADDITIONS: list[Callable[[Connection], None]] = [_additions_accounts, _additions_mcp, _additions_geraete,
-                                                 _additions_app_sync]
+                                                 _additions_app_sync, _additions_feelings]
 
 #: The schema the additions are made on: the one of 0.12.0. From there on they run before every later step too.
 ADDITIONS_ON = 18
@@ -1068,7 +1081,7 @@ def _init(schema: Engine) -> None:
     with schema.begin() as connection:
         accounts = accounts_missing(connection)
         missing = (accounts or mcp_missing(connection) or geraete_missing(connection)
-                   or app_sync_missing(connection))
+                   or app_sync_missing(connection) or feelings_missing(connection))
     if missing and current >= SCHEMA_VERSION:
         # The additions change the database of the version before: the backup is the way back, as before a step.
         from .services import backups

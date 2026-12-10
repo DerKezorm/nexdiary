@@ -171,7 +171,9 @@ def write_up(db: Session, account: Account, day: str, length: str) -> bool:
     try:
         chosen = templates.default_of(db, account.id, dek)
         suggestion = ai.formulate(db, account.id, own_switch(account), notes, diary.zone_of(account), length,
-                                  automatic=True, sections=chosen["sections"] if chosen else None)
+                                  automatic=True, sections=chosen["sections"] if chosen else None,
+                                  day_feeling=diary.day_feeling(db, account.id, dek, day),
+                                  language=account.language or "")
     except HTTPException as exc:
         code = exc.detail.get("code") if isinstance(exc.detail, dict) else exc.status_code
         logger.warning("Automatic writing did not work code=%s", code)

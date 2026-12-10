@@ -24,6 +24,7 @@ import { AutoDraftCard, CatchUpCard } from '../components/CatchUp'
 import { Dialog } from '../components/Dialog'
 import { LockedMark } from '../components/LockDay'
 import { NightDialog, NightHint } from '../components/NightChoice'
+import { DayFeeling, FeelingButton } from '../components/Feelings'
 import { NoteMenu } from '../components/NoteMenu'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { useDeletePhotos } from '../components/PhotoDelete'
@@ -36,6 +37,7 @@ import { TagPicker } from '../components/TagPicker'
 import { longDate, timeOf } from '../lib/dates'
 import { DiaryImmichPicker, useImmichProblemText } from '../immich/Picker'
 import { errorText } from '../lib/errors'
+import { fieldOf } from '../lib/feelings'
 import { PHOTO_ACCEPT } from '../lib/upload'
 import { PendingPhoto, usePendingPhoto } from '../components/PendingPhoto'
 import { PhotoSourceButton } from '../components/PhotoSource'
@@ -568,12 +570,14 @@ function Header({ now, today, onDay }: { now?: Date; today: TodayState; onDay?: 
 function Capture({ today, chat = false }: { today: TodayState; chat?: boolean }) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
+  const [feeling, setFeeling] = useState<string | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const pending = usePendingPhoto(today)
   const add = async () => {
     if (!text.trim() && !pending.photo) return
-    if (await today.addNote(text, pending.photo?.id ?? null)) {
+    if (await today.addNote(text, pending.photo?.id ?? null, null, feeling)) {
       setText('')
+      setFeeling(null)
       pending.sent()
     }
     field.current?.focus()
@@ -600,6 +604,7 @@ function Capture({ today, chat = false }: { today: TodayState; chat?: boolean })
         className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-1 py-2.5 text-[1.02rem] text-ink placeholder:text-muted focus:outline-none"
       />
       {today.data && !today.data.day?.locked && <RecordButton date={today.data.date} resolveDate={today.attachDay} onAdded={today.keepAttachment} className="rounded-full p-2.5 text-muted hover:bg-sheet-2 hover:text-accent" size={20} />}
+      <FeelingButton value={feeling} onChoose={setFeeling} title={t('feelings.forNote')} icon className={feeling ? 'mb-2.5' : 'rounded-full p-2.5 text-muted hover:bg-sheet-2 hover:text-accent'} />
       <button type="button" onClick={() => void add()} disabled={!text.trim() && !pending.photo} className="rounded-full bg-accent p-2.5 text-accent-ink transition disabled:opacity-30" aria-label={t('today.add')}>
         <ArrowUp size={20} />
       </button>
@@ -676,6 +681,11 @@ function NoteRow({ note, today }: { note: Note; today: TodayState }) {
         />
         )}
         {note.photo_id && <PhotoTile src={photoUrl(note.photo_id, true)} alt={t('photos.alt')} onOpen={(opener) => view(note.photo_id as string, opener)} className="mt-2 h-24 w-36 rounded-lg" imageClassName="h-full w-full" />}
+        {fieldOf(note.feeling) && (
+          <div className="mt-1">
+            <FeelingButton value={note.feeling} onChoose={(feeling) => void today.setNoteFeeling(note.id, feeling)} title={t('feelings.forOne')} locked={!!today.data?.day?.locked} />
+          </div>
+        )}
       </div>
       <NoteMenu note={note} today={today} />
       <button
@@ -718,7 +728,10 @@ function Bubbles({ today }: { today: TodayState }) {
             <div className="max-w-[85%] rounded-[1.3rem] rounded-br-md bg-accent-soft px-4 py-2.5 text-ink">
               {note.photo_id && <PhotoTile src={photoUrl(note.photo_id, true)} alt={t('photos.alt')} onOpen={(opener) => view(note.photo_id as string, opener)} className="mb-2 block aspect-[16/10] w-56 max-w-full rounded-xl" imageClassName="h-full w-full" />}
               {note.unreadable ? <p className="text-muted italic">{t('today.unreadable')}</p> : note.text && <p className="leading-relaxed break-words whitespace-pre-wrap">{note.text}</p>}
-              <p className="mt-0.5 text-right text-[0.7rem] font-bold text-muted tabular-nums">{timeOf(note.created_at, me?.profile?.timezone)}</p>
+              <p className="mt-0.5 flex items-center justify-end gap-2 text-right text-[0.7rem] font-bold text-muted tabular-nums">
+                {fieldOf(note.feeling) && <FeelingButton value={note.feeling} onChoose={(feeling) => void today.setNoteFeeling(note.id, feeling)} title={t('feelings.forOne')} locked={!!today.data?.day?.locked} />}
+                {timeOf(note.created_at, me?.profile?.timezone)}
+              </p>
             </div>
           </div>
         </div>
@@ -742,11 +755,17 @@ function Block({ title, extra, bare = false, children }: { title: string; extra?
 function ValuesBlock({ today, bare = false }: { today: TodayState; bare?: boolean }) {
   const { t } = useTranslation()
   const data = today.data as TodayData
+  const { me } = useAuth()
   const asked: ValueDef[] = data.values.filter((value) => value.active)
-  if (asked.length === 0) return null
+  if (asked.length === 0 && data.day?.locked && !fieldOf(data.day.feeling) && !data.notes.some((note) => fieldOf(note.feeling))) return null
   return (
     <Block title={t('today.howWasIt')} bare={bare} extra={<span className="text-sm text-muted">{t('today.voluntary')}</span>}>
-      <ValueScales values={asked} rated={data.day?.values ?? {}} onRate={(valueId, rating) => void today.rate(valueId, rating)} />
+      <DayFeeling feeling={data.day?.feeling} notes={data.notes} onChoose={(feeling) => void today.setDayFeeling(feeling)} locked={!!data.day?.locked} timeZone={me?.profile?.timezone} />
+      {asked.length > 0 && (
+        <div className="mt-4">
+          <ValueScales values={asked} rated={data.day?.values ?? {}} onRate={(valueId, rating) => void today.rate(valueId, rating)} />
+        </div>
+      )}
     </Block>
   )
 }

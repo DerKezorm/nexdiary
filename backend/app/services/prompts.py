@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from ..errors import error
 from ..models import Account, WritingPrompts
-from . import diary, quota, vault
+from . import diary, feelings, quota, vault
 
 #: The own questions a person may keep, and how long one may be (as long as the question a note keeps).
 OWN_MAX = 50
@@ -381,8 +381,10 @@ def _ordered(account_id: int | str, ids: list[str]) -> list[str]:
     return sorted(dict.fromkeys(ids), key=lambda qid: hashlib.sha256(f"{account_id}|{qid}".encode()).digest())
 
 
-def _groups(choice: dict[str, Any], day: date) -> tuple[list[str], list[str]]:
-    """The ids the day asks first, and the others. On a Sunday the Sunday group first, if it is on."""
+def _groups(choice: dict[str, Any], day: date, lean: str | None = None) -> tuple[list[str], ...]:
+    """The ids the day asks first, and the others. On a Sunday the Sunday group first, if it is on. ``lean``: a group
+    the field of the day's feeling leans to (``feelings.LEANS``); while it is on, it comes before the others (after the
+    Sunday group)."""
     sunday = day.isoweekday() == 7 and SUNDAY in choice["sets"]
     first: list[str] = []
     rest: list[str] = []
@@ -396,6 +398,10 @@ def _groups(choice: dict[str, Any], day: date) -> tuple[list[str], list[str]]:
             continue
         rest.extend(ids)
     rest.extend(entry["id"] for entry in choice["own"])
+    if lean is not None and lean != SUNDAY and lean in choice["sets"]:
+        leaning = [qid for qid in rest if qid.split(".")[0] == lean]
+        others = [qid for qid in rest if qid.split(".")[0] != lean]
+        return (first, leaning, others) if sunday else (leaning, others)
     return (first, rest) if sunday else (rest, [])
 
 
@@ -413,15 +419,17 @@ def _answered(db: Session, account_id: int, dek: bytes, day: str, choice: dict[s
     return found
 
 
-def order_of_day(account_key: int | str, choice: dict[str, Any], day: date, answered: set[str]) -> list[str]:
+def order_of_day(account_key: int | str, choice: dict[str, Any], day: date, answered: set[str],
+                 lean: str | None = None) -> list[str]:
     """The ids of the questions of ``day`` in their order, the question of the day first: each group in the person's
     own order (``_ordered``; the app without a server takes the fixed key of its installation for the account), turned
     by the day and by how often "another question" was asked that day; the ones answered that day at the end of their
-    group. Pure, so the app can check its own against it (``docs/pruefsaetze``)."""
+    group; with ``lean`` the group the day's feeling leans to first (``lean_of_day``). Pure, so the app can check its
+    own against it (``docs/pruefsaetze``)."""
     key = day.isoformat()
     shift = choice["shift"] if choice["day"] == key else 0
     out: list[str] = []
-    for group in _groups(choice, day):
+    for group in _groups(choice, day, lean):
         ordered = _ordered(account_key, group)
         if not ordered:
             continue
@@ -432,6 +440,13 @@ def order_of_day(account_key: int | str, choice: dict[str, Any], day: date, answ
     return out
 
 
+def lean_of_day(db: Session, account_id: int, dek: bytes, day: str) -> str | None:
+    """The group of questions the field of the day leans to: by the feeling named for the whole day, else by the one
+    named last on a note (``feelings.of_day``); None while none is named."""
+    quadrant = feelings.of_day(diary.day_feeling(db, account_id, dek, day), diary.list_notes(db, account_id, dek, day))
+    return feelings.LEANS.get(quadrant) if quadrant else None
+
+
 def pool(db: Session, account_id: int, dek: bytes, day: date, language: str) -> list[dict[str, str]]:
     """Every question of the day with its id, the question of the day first, then the rest of its group in order,
     then the others: for writing the day up. Empty when the person switched questions off."""
@@ -439,7 +454,7 @@ def pool(db: Session, account_id: int, dek: bytes, day: date, language: str) -> 
     if not choice["on"]:
         return []
     answered = _answered(db, account_id, dek, day.isoformat(), choice)
-    out = order_of_day(account_id, choice, day, answered)
+    out = order_of_day(account_id, choice, day, answered, lean_of_day(db, account_id, dek, day.isoformat()))
     texts = {**_shipped(language_of(language)), **{entry["id"]: entry["text"] for entry in choice["own"]}}
     return [{"id": qid, "text": texts[qid], "answered": qid in answered} for qid in dict.fromkeys(out)]
 

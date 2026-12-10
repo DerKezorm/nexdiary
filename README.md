@@ -295,8 +295,8 @@ or one that speaks the Messages API. Every person can switch it off for their ac
 
 - Nothing is sent without a press of a button ("Write it up with AI", "Ask me first", "Sum it up"), and nothing on a
   schedule.
-- What goes out when a day is written up, or when the AI asks first, are the notes of that one day, with their times and
-  the questions they answer. No name, no date, no photos, no values.
+- What goes out when a day is written up, or when the AI asks first, are the notes of that one day, with their times,
+  the questions they answer and the feelings named for them and for the day. No name, no date, no photos, no values.
 - What goes out when a week or a month is summed up are its pages: weekday, day of the month, title and text. No
   photos, values, tags or notes.
 - Before the button it says where the notes go: they stay at home, or the provider is named.

@@ -19,6 +19,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { photoUrl, type Question } from '../api/client'
 import { RecordButton } from '../components/AttachMenu'
 import { Attachments } from '../components/Attachments'
+import { FeelingButton } from '../components/Feelings'
 import { LogoMark } from '../components/Logo'
 import { NightDialog, NightHint } from '../components/NightChoice'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
@@ -28,6 +29,7 @@ import { PhotoSourceButton } from '../components/PhotoSource'
 import { StreakBadges } from '../components/Streak'
 import { longDate, timeOf } from '../lib/dates'
 import { errorText } from '../lib/errors'
+import { fieldOf } from '../lib/feelings'
 import { sharedText } from '../lib/shared'
 import { SHARE_MAX, shareSignal, takeShared } from '../lib/sharedInbox'
 import { useAiState } from '../state/ai'
@@ -82,6 +84,7 @@ export function QuickPage() {
   /** The question the next note answers, while the person chose to answer it. */
   const [asking, setAsking] = useState<Question | null>(null)
   const [hidePrompt, setHidePrompt] = useState(false)
+  const [feeling, setFeeling] = useState<string | null>(null)
   const ai = useAiState()
   const question = today.data?.question
   const field = useRef<HTMLTextAreaElement>(null)
@@ -108,8 +111,9 @@ export function QuickPage() {
 
   const send = async () => {
     if (!text.trim() && !pending.photo) return
-    if (await today.addNote(text, pending.photo?.id ?? null, asking)) {
+    if (await today.addNote(text, pending.photo?.id ?? null, asking, feeling)) {
       setText('')
+      setFeeling(null)
       setShareProblem(null)
       setAsking(null)
       pending.sent()
@@ -150,6 +154,11 @@ export function QuickPage() {
                   <span className="pt-0.5 text-xs font-bold text-muted tabular-nums">{timeOf(note.created_at, me?.profile?.timezone)}</span>
                   <div className="min-w-0 flex-1">
                     {note.unreadable ? <p className="text-muted italic">{t('today.unreadable')}</p> : note.text && <p className="leading-relaxed break-words whitespace-pre-wrap">{note.text}</p>}
+                    {fieldOf(note.feeling) && (
+                      <div className="mt-1">
+                        <FeelingButton value={note.feeling} onChoose={(chosen) => void today.setNoteFeeling(note.id, chosen)} title={t('feelings.forOne')} locked={!!today.data?.day?.locked} />
+                      </div>
+                    )}
                     {note.photo_id && (
                       <PhotoTile
                         src={photoUrl(note.photo_id, true)}
@@ -230,6 +239,7 @@ export function QuickPage() {
           {!text && today.data && !today.data.day?.locked && (
             <RecordButton date={today.data.date} resolveDate={today.attachDay} onAdded={today.keepAttachment} size={22} className="mb-0.5 -ml-2 rounded-full p-3 text-muted active:bg-sheet-2" />
           )}
+          <FeelingButton value={feeling} onChoose={setFeeling} title={t('feelings.forNote')} icon className={feeling ? 'mb-3.5' : 'mb-0.5 -ml-2 rounded-full p-3 text-muted active:bg-sheet-2'} />
           <textarea
             ref={field}
             autoFocus

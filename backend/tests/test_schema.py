@@ -78,9 +78,16 @@ def drop_app_sync(connection: sqlite3.Connection) -> None:
         connection.execute(f"DROP TABLE IF EXISTS {table}")
 
 
+def drop_feelings(connection: sqlite3.Connection) -> None:
+    """Takes away the feeling of a note, added on top of version 18 without a new number (``db.ADDITIONS``)."""
+    if any(row[1] == "feeling_enc" for row in connection.execute("PRAGMA table_info(notes)")):
+        connection.execute("ALTER TABLE notes DROP COLUMN feeling_enc")
+
+
 def drop_v18(connection: sqlite3.Connection) -> None:
     """Takes away what version 18 and everything after it added (the attachments of a day, with the triggers of a
-    locked day), and what the account and device modules and the app's stamps added on top of it."""
+    locked day), and what the account and device modules, the app's stamps and the feelings added on top of it."""
+    drop_feelings(connection)
     drop_app_sync(connection)
     drop_geraete(connection)
     drop_accounts(connection)

@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..deps import DbSession
 from ..errors import error
-from ..services import app_sync, app_write, brakes, diary, photos, pictures, prompts, vault
+from ..services import app_sync, app_write, brakes, diary, feelings, photos, pictures, prompts, vault
 from ..services import templates as writing_templates
 from .app1 import Shape, Strict, account_of, ready
 from .diary import CoverCropIn
@@ -44,6 +44,8 @@ class NoteShape(Shape):
     photo_id: str | None
     created_at: str
     updated_at: str | None
+    #: The id of the feeling the person named for the note (``GET /api/app/1/feelings``), or null.
+    feeling: str | None = None
 
 
 class PhotoShape(Shape):
@@ -76,6 +78,8 @@ class DayAppIn(Strict):
     written_by: Literal["ai", "self"] | None = None
     cover: str | None = Field(default=None, max_length=diary.COVER_MAX)
     cover_crop: CoverCropIn | None = None
+    #: The feeling named for the whole day (an id of ``GET /api/app/1/feelings``); null takes it back.
+    feeling: str | None = Field(default=None, max_length=feelings.ID_MAX)
     #: The revision the app wrote on (-1: there was no page), and when the person last typed on this version.
     base_revision: int = Field(ge=-1)
     edited_at: AwareDatetime
@@ -198,6 +202,9 @@ class NoteAppIn(Strict):
     prompt: str | None = Field(default=None, max_length=diary.PROMPT_MAX * 4)
     prompt_id: str | None = Field(default=None, max_length=40)
     photo_id: str | None = Field(default=None, max_length=32)
+    #: The feeling named for the note (an id of ``GET /api/app/1/feelings``), null for none. Not sent: it stays as it
+    #: is (an app that does not know feelings yet).
+    feeling: str | None = Field(default=None, max_length=feelings.ID_MAX)
     created_at: AwareDatetime
     edited_at: AwareDatetime
     #: The ``updated_at`` the app changed the note on (null: as it was made).
@@ -222,7 +229,8 @@ def put_note(note_id: str, payload: NoteAppIn, response: Response, caller: Devic
     outcome, new, made = app_write.put_note(
         db, account, dek, uid, day, payload.text, prompt=payload.prompt, prompt_id=payload.prompt_id,
         photo_id=payload.photo_id, created_at=payload.created_at, edited_at=payload.edited_at,
-        base_updated_at=payload.base_updated_at)
+        base_updated_at=payload.base_updated_at,
+        feeling=payload.feeling if "feeling" in payload.model_fields_set else app_write.KEEP)
     response.status_code = 201 if new else 200
     note = app_write.notes_of(db, account.id, dek, [uid])
     return {"outcome": outcome, "note": note[0] if note else None,

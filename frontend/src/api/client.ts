@@ -549,6 +549,8 @@ export type Note = {
   unreadable: boolean
   prompt: string | null
   photo_id: string | null
+  /** A word of the feelings list (`lib/feelings.json`); null: none named. */
+  feeling?: string | null
   created_at: string
   updated_at: string | null
 }
@@ -561,6 +563,8 @@ export type DayPage = {
   text: string
   tags: string[]
   values: Record<string, number>
+  /** The feeling named for the whole day; null: none. */
+  feeling?: string | null
   /** Always one: `illu:<motif>.<time>.<season>` or `photo:<id>`; the suggestion while none was chosen. */
   cover: string
   cover_chosen: boolean
@@ -680,11 +684,22 @@ export type DraftIn = Omit<Draft, 'updated_at' | 'auto'>
 export const diaryApi = {
   today: () => api<TodayData>('/api/today'),
   notes: (date: string) => api<Note[]>('/api/notes', { query: { date } }),
-  addNote: (id: string, text: string, date?: string, photoId?: string | null, prompt?: Question | null) =>
+  addNote: (id: string, text: string, date?: string, photoId?: string | null, prompt?: Question | null, feeling?: string | null) =>
     api<Note>('/api/notes', {
       method: 'POST',
-      body: { id, text, ...(date ? { date } : {}), ...(photoId ? { photo_id: photoId } : {}), ...(prompt ? { prompt: prompt.text, ...(prompt.id ? { prompt_id: prompt.id } : {}) } : {}) },
+      body: {
+        id,
+        text,
+        ...(date ? { date } : {}),
+        ...(photoId ? { photo_id: photoId } : {}),
+        ...(prompt ? { prompt: prompt.text, ...(prompt.id ? { prompt_id: prompt.id } : {}) } : {}),
+        ...(feeling ? { feeling } : {}),
+      },
     }),
+  /** Names the feeling of a note, or takes it back (null). */
+  setNoteFeeling: (id: string, feeling: string | null) => api<Note>(`/api/notes/${encodeURIComponent(id)}/feeling`, { method: 'PUT', body: { feeling } }),
+  /** Names the feeling of the whole day, or takes it back (null). */
+  setDayFeeling: (date: string, feeling: string | null) => api<DayPage>(`/api/days/${encodeURIComponent(date)}/feeling`, { method: 'PUT', body: { feeling } }),
   changeNote: (id: string, text: string) => api<Note>(`/api/notes/${encodeURIComponent(id)}`, { method: 'PUT', body: { text } }),
   /** To the day before or the day after its own; the photo of the note goes along. */
   moveNote: (id: string, direction: 'previous' | 'next') => api<Note>(`/api/notes/${encodeURIComponent(id)}/move`, { method: 'POST', body: { direction } }),
@@ -976,8 +991,10 @@ export type SharedDay = {
   shared_at: string
   /** Only when the day was shared with its ratings. */
   values?: { name: string; low: string; high: string; value: number }[]
+  /** The feeling of the day; only along with the ratings. */
+  feeling?: string | null
   /** Only when the day was shared with its notes. */
-  notes?: { text: string; prompt: string | null; photo_id: string | null; created_at: string }[]
+  notes?: { text: string; prompt: string | null; photo_id: string | null; created_at: string; feeling?: string | null }[]
 }
 
 export const journalApi = {

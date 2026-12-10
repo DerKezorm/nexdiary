@@ -18,6 +18,7 @@ import { ApiError, diaryApi, familyApi, journalApi, photosApi, photoUrl, sharing
 import { Attachments } from '../components/Attachments'
 import { Avatar } from '../components/Avatar'
 import { ValueScales } from '../components/DayValues'
+import { DayFeeling, FeelingChip } from '../components/Feelings'
 import { CoverCropDialog } from '../components/CropEditor'
 import { DeletePageDialog } from '../components/DeletePage'
 import { LockDialog, LockedMark } from '../components/LockDay'
@@ -32,6 +33,7 @@ import { CoverImage, CoverPicker } from '../covers/Cover'
 import { addDays, longDate, timeOf, yearBefore } from '../lib/dates'
 import { valuesOfDay } from '../lib/dayValues'
 import { errorText } from '../lib/errors'
+import { fieldOf } from '../lib/feelings'
 import { nameOf } from '../lib/people'
 import { uploadPhoto } from '../lib/upload'
 import { textPhotoIds } from '../lib/markdown'
@@ -126,6 +128,19 @@ export function EntryPage() {
     })
     try {
       const day = await diaryApi.rate(date, { [valueId]: value })
+      setData((current) => (current && current.day.date === day.date ? { ...current, day } : current))
+      setProblem(null)
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.code : 'internal_error')
+      void load()
+    }
+  }
+
+  /** The feeling of the whole day, like a rating: shown at once, put right if the server refuses. */
+  const nameFeeling = async (feeling: string | null) => {
+    setData((current) => (current ? { ...current, day: { ...current.day, feeling } } : current))
+    try {
+      const day = await diaryApi.setDayFeeling(date, feeling)
       setData((current) => (current && current.day.date === day.date ? { ...current, day } : current))
       setProblem(null)
     } catch (error) {
@@ -357,6 +372,11 @@ export function EntryPage() {
               </button>
             </div>
           ))}
+        {(!day.locked || fieldOf(day.feeling) || notes.some((note) => fieldOf(note.feeling))) && (
+          <div className="border-t border-line px-6 py-4 sm:px-12" data-day-feeling>
+            <DayFeeling feeling={day.feeling} notes={notes} onChoose={(feeling) => void nameFeeling(feeling)} locked={!!day.locked} timeZone={zone} />
+          </div>
+        )}
         <div className="border-t border-line px-6 py-4 sm:px-12">
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
             <span className="inline-flex items-center gap-2">
@@ -399,6 +419,7 @@ export function EntryPage() {
                   <span className="min-w-0 text-ink-2">
                     {note.prompt && <span className="block text-xs font-semibold text-muted">{note.prompt}</span>}
                     {note.text && <span className="break-words whitespace-pre-line">{note.text}</span>}
+                    {fieldOf(note.feeling) && <FeelingChip feeling={note.feeling} className="mt-1 ml-1.5 align-middle" />}
                     {note.photo_id && <PhotoTile src={photoUrl(note.photo_id, true)} alt={t('photos.alt')} onOpen={(opener) => openPhoto(note.photo_id as string, opener)} className="mt-1.5 h-16 w-24 rounded-lg" imageClassName="h-full w-full" />}
                   </span>
                 </li>

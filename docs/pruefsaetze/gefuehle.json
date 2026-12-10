@@ -1,0 +1,320 @@
+{
+ "functions": [
+  "feelings.of_day"
+ ],
+ "quadrants": [
+  {
+   "id": "high_pleasant",
+   "words": [
+    {
+     "id": "happy",
+     "de": "glücklich",
+     "en": "happy"
+    },
+    {
+     "id": "cheerful",
+     "de": "fröhlich",
+     "en": "cheerful"
+    },
+    {
+     "id": "excited",
+     "de": "begeistert",
+     "en": "excited"
+    },
+    {
+     "id": "eager",
+     "de": "voller Vorfreude",
+     "en": "eager"
+    },
+    {
+     "id": "energetic",
+     "de": "voller Energie",
+     "en": "full of energy"
+    },
+    {
+     "id": "motivated",
+     "de": "motiviert",
+     "en": "motivated"
+    },
+    {
+     "id": "inspired",
+     "de": "inspiriert",
+     "en": "inspired"
+    },
+    {
+     "id": "curious",
+     "de": "neugierig",
+     "en": "curious"
+    },
+    {
+     "id": "proud",
+     "de": "stolz",
+     "en": "proud"
+    },
+    {
+     "id": "hopeful",
+     "de": "zuversichtlich",
+     "en": "hopeful"
+    },
+    {
+     "id": "playful",
+     "de": "übermütig",
+     "en": "playful"
+    },
+    {
+     "id": "in_love",
+     "de": "verliebt",
+     "en": "in love"
+    }
+   ]
+  },
+  {
+   "id": "high_unpleasant",
+   "words": [
+    {
+     "id": "stressed",
+     "de": "gestresst",
+     "en": "stressed"
+    },
+    {
+     "id": "nervous",
+     "de": "nervös",
+     "en": "nervous"
+    },
+    {
+     "id": "anxious",
+     "de": "ängstlich",
+     "en": "anxious"
+    },
+    {
+     "id": "worried",
+     "de": "besorgt",
+     "en": "worried"
+    },
+    {
+     "id": "restless",
+     "de": "unruhig",
+     "en": "restless"
+    },
+    {
+     "id": "overwhelmed",
+     "de": "überfordert",
+     "en": "overwhelmed"
+    },
+    {
+     "id": "annoyed",
+     "de": "genervt",
+     "en": "annoyed"
+    },
+    {
+     "id": "irritable",
+     "de": "gereizt",
+     "en": "irritable"
+    },
+    {
+     "id": "frustrated",
+     "de": "frustriert",
+     "en": "frustrated"
+    },
+    {
+     "id": "angry",
+     "de": "wütend",
+     "en": "angry"
+    },
+    {
+     "id": "jealous",
+     "de": "eifersüchtig",
+     "en": "jealous"
+    },
+    {
+     "id": "startled",
+     "de": "erschrocken",
+     "en": "startled"
+    }
+   ]
+  },
+  {
+   "id": "low_pleasant",
+   "words": [
+    {
+     "id": "calm",
+     "de": "ruhig",
+     "en": "calm"
+    },
+    {
+     "id": "relaxed",
+     "de": "entspannt",
+     "en": "relaxed"
+    },
+    {
+     "id": "content",
+     "de": "zufrieden",
+     "en": "content"
+    },
+    {
+     "id": "at_peace",
+     "de": "gelassen",
+     "en": "at peace"
+    },
+    {
+     "id": "balanced",
+     "de": "ausgeglichen",
+     "en": "balanced"
+    },
+    {
+     "id": "cosy",
+     "de": "gemütlich",
+     "en": "cosy"
+    },
+    {
+     "id": "safe",
+     "de": "geborgen",
+     "en": "safe"
+    },
+    {
+     "id": "grateful",
+     "de": "dankbar",
+     "en": "grateful"
+    },
+    {
+     "id": "relieved",
+     "de": "erleichtert",
+     "en": "relieved"
+    },
+    {
+     "id": "touched",
+     "de": "gerührt",
+     "en": "touched"
+    },
+    {
+     "id": "loved",
+     "de": "geliebt",
+     "en": "loved"
+    },
+    {
+     "id": "carefree",
+     "de": "unbeschwert",
+     "en": "carefree"
+    }
+   ]
+  },
+  {
+   "id": "low_unpleasant",
+   "words": [
+    {
+     "id": "tired",
+     "de": "müde",
+     "en": "tired"
+    },
+    {
+     "id": "exhausted",
+     "de": "erschöpft",
+     "en": "exhausted"
+    },
+    {
+     "id": "listless",
+     "de": "lustlos",
+     "en": "listless"
+    },
+    {
+     "id": "bored",
+     "de": "gelangweilt",
+     "en": "bored"
+    },
+    {
+     "id": "sad",
+     "de": "traurig",
+     "en": "sad"
+    },
+    {
+     "id": "lonely",
+     "de": "einsam",
+     "en": "lonely"
+    },
+    {
+     "id": "disappointed",
+     "de": "enttäuscht",
+     "en": "disappointed"
+    },
+    {
+     "id": "hurt",
+     "de": "gekränkt",
+     "en": "hurt"
+    },
+    {
+     "id": "discouraged",
+     "de": "mutlos",
+     "en": "discouraged"
+    },
+    {
+     "id": "wistful",
+     "de": "wehmütig",
+     "en": "wistful"
+    },
+    {
+     "id": "ashamed",
+     "de": "beschämt",
+     "en": "ashamed"
+    },
+    {
+     "id": "empty",
+     "de": "leer",
+     "en": "empty"
+    }
+   ]
+  }
+ ],
+ "leans": {
+  "high_pleasant": "schoen",
+  "high_unpleasant": "gefuehle",
+  "low_pleasant": "dank",
+  "low_unpleasant": "gefuehle"
+ },
+ "cases": [
+  {
+   "name": "nothing named",
+   "day_feeling": null,
+   "notes": [],
+   "expect": null
+  },
+  {
+   "name": "the day's own feeling",
+   "day_feeling": "tired",
+   "notes": [
+    {
+     "feeling": "excited"
+    }
+   ],
+   "expect": "low_unpleasant"
+  },
+  {
+   "name": "the last note with a feeling",
+   "day_feeling": null,
+   "notes": [
+    {
+     "feeling": "calm"
+    },
+    {
+     "feeling": null
+    },
+    {
+     "feeling": "angry"
+    },
+    {
+     "feeling": null
+    }
+   ],
+   "expect": "high_unpleasant"
+  },
+  {
+   "name": "a word this list does not know counts as none",
+   "day_feeling": "sparkly",
+   "notes": [
+    {
+     "feeling": "grateful"
+    }
+   ],
+   "expect": "low_pleasant"
+  }
+ ]
+}

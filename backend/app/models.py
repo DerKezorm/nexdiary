@@ -633,6 +633,8 @@ class Note(Base):
     photo_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     #: Which question that was (``schoen.0``, ``own.<hex>``), sealed too: "answered today" holds in every language.
     prompt_ref_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    #: The feeling the person named for the note (``services/feelings.py``, its id), sealed. An addition, not a step.
+    feeling_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
 
 
 class ValueDef(Base):

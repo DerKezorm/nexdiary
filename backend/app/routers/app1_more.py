@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import Field
 
 from ..deps import DbSession
-from ..services import capsules, diary, prompts, streaks, vault
+from ..services import capsules, diary, feelings, prompts, streaks, vault
 from . import ai as ai_routes
 from . import avatars as avatar_routes
 from . import book as book_routes
@@ -62,9 +62,9 @@ def ai_state(caller: Device, db: DbSession) -> dict[str, Any]:
 
 
 @router.post("/ai/formulate", response_model=FormulatedOut, summary="A suggestion for the page of a day, never kept")
-def formulate(payload: ai_routes.FormulateIn, caller: Device, db: DbSession) -> dict[str, str]:
+def formulate(payload: ai_routes.FormulateIn, caller: Device, request: Request, db: DbSession) -> dict[str, str]:
     """The AI reads the notes on the server: the app sends the waiting notes of the day first."""
-    return ai_routes.formulate(payload, account_of(db, caller), db)
+    return ai_routes.formulate(payload, account_of(db, caller), db, request)
 
 
 @router.post("/ai/followups", response_model=QuestionsOut, summary="Up to two questions on the notes")
@@ -359,6 +359,28 @@ def question(caller: Device, request: Request, db: DbSession,
             "pool": prompts.pool(db, account.id, dek, day, words)}
 
 
+class FeelingWord(Shape):
+    id: str
+    de: str
+    en: str
+    # ``fr`` comes along once the French words are given.
+
+
+class FeelingField(Shape):
+    id: str
+    words: list[FeelingWord]
+
+
+class FeelingsOut(Shape):
+    quadrants: list[FeelingField]
+
+
+@router.get("/feelings", response_model=FeelingsOut, summary="The feelings one may name, by their four fields")
+def feeling_list(caller: Device) -> dict[str, Any]:
+    """The same list the app carries (``docs/pruefsaetze/gefuehle.json``): ids are kept, the words are shown."""
+    return feelings.catalogue_view()
+
+
 @router.get("/avatars/{account_id}", response_model=None, summary="A profile picture, for those who may see it")
 def avatar(account_id: int, caller: Device, db: DbSession) -> Response:
     return avatar_routes.get_avatar(account_id, account_of(db, caller), db)
@@ -395,5 +417,6 @@ PROMISED = (
     "/api/app/1/shared/{owner}/{date}/photos/{photo_id}",
     "/api/app/1/shared/{owner}/{date}/photos/{photo_id}/preview",
     "/api/app/1/question",
+    "/api/app/1/feelings",
     "/api/app/1/avatars/{account_id}",
 )

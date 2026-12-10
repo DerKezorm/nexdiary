@@ -29,7 +29,7 @@ from sqlalchemy import func, select
 
 from ..models import Account, Attachment, Day, FamilyAnswer, Note
 from ..vendor import nexmcp
-from . import brakes, diary, family, photos, streaks, vault
+from . import brakes, diary, family, feelings, photos, streaks, vault
 from .schluessel_store import ENTRIES
 
 #: ``search_entries`` per key and minute: a search opens every page and note of the person in memory.
@@ -153,13 +153,16 @@ def read_day(ctx: Any, args: dict[str, Any]) -> dict[str, Any]:
             "text": diary.strip_images(page["text"], keep_caption=True),
             "tags": page["tags"],
             "values": _rated(page["values"], names),
+            # The feeling named for the whole day, as a word in the person's language.
+            "feeling": feelings.word(page.get("feeling"), account.language or "en"),
             "words": page["words"],
             "written_by": page["written_by"],
             "locked": page["locked"],
             "unreadable": page["unreadable"],
         },
         "notes": [{"id": note["id"], "time": _time_of(account, note["created_at"]), "text": note["text"],
-                   "question": note["prompt"], "unreadable": note["unreadable"]} for note in notes],
+                   "question": note["prompt"], "unreadable": note["unreadable"],
+                   "feeling": feelings.word(note.get("feeling"), account.language or "en")} for note in notes],
         "family_answer": answer,
         "photos": len(photos.list_of_day(db, account.id, key)),
         "attachments": int(attachments),

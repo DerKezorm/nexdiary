@@ -37,7 +37,7 @@ from sqlalchemy.orm import Session
 from .. import clock
 from ..errors import error
 from ..models import Account, Day, Draft, Note, Photo, UtcDateTime, ValueDef
-from . import covers, quota, vault
+from . import covers, feelings, quota, vault
 
 logger = logging.getLogger("nexdiary.diary")
 
@@ -705,6 +705,25 @@ def _note_view(account_id: int, dek: bytes, row: Any) -> dict[str, Any]:
         unreadable("notes")
         text_, prompt, prompt_id, broken = "", None, None, True
     return {
+        **_note_fields(row, text_, broken, prompt, prompt_id),
+        "feeling": None if broken else _note_feeling(account_id, dek, row),
+    }
+
+
+def _note_feeling(account_id: int, dek: bytes, row: Any) -> str | None:
+    """The feeling of a note, or None. One that does not open counts as none and leaves the note readable: 0.19.0 moves
+    a note without sealing its feeling anew for the other day."""
+    sealed = getattr(row, "feeling_enc", None)
+    if sealed is None:
+        return None
+    try:
+        return feelings.kept(vault.open_text(dek, sealed, _note_aad(account_id, row.uid, row.date, "feeling")))
+    except vault.SealError:
+        return None
+
+
+def _note_fields(row: Any, text_: str, broken: bool, prompt: str | None, prompt_id: str | None) -> dict[str, Any]:
+    return {
         "id": row.uid,
         "date": row.date,
         "text": text_,
@@ -718,7 +737,7 @@ def _note_view(account_id: int, dek: bytes, row: Any) -> dict[str, Any]:
 
 
 _NOTE_COLUMNS = (Note.uid, Note.date, Note.text_enc, Note.prompt_enc, Note.prompt_ref_enc, Note.photo_id,
-                 Note.created_at, Note.updated_at)
+                 Note.created_at, Note.updated_at, Note.feeling_enc)
 #: The id of a question a note answers: a shipped one (``group.index``) or an own one (``own.<hex>``).
 PROMPT_ID = re.compile(r"^(?:[a-z]{2,16}\.\d{1,3}|own\.[0-9a-f]{12})$")
 
@@ -763,10 +782,12 @@ def check_own_photo(db: Session, account_id: int, uid: str | None) -> str | None
 
 def add_note(db: Session, account_id: int, dek: bytes, uid: str, day: str, note_text: str,
              prompt: str | None, photo_id: str | None = None,
-             prompt_id: str | None = None) -> tuple[dict[str, Any], bool]:
+             prompt_id: str | None = None, feeling: str | None = None) -> tuple[dict[str, Any], bool]:
     """The note, and whether it is new. The same id with the same text again returns the note that stands (a double
     click, a retry after a lost answer); the same id with another text is refused (``note_id_taken``): returning the
-    old note would let the browser think the new text was kept. A note with a photo may be without words."""
+    old note would let the browser think the new text was kept. A note with a photo may be without words. ``feeling``:
+    the id of a feeling the person named for it (``services/feelings.py``)."""
+    feeling = feelings.check(feeling)
     note_text = clean_text(note_text, NOTE_MAX, "note_too_long")
     photo_id = check_own_photo(db, account_id, photo_id)
     if not note_text and photo_id is None:
@@ -776,9 +797,10 @@ def add_note(db: Session, account_id: int, dek: bytes, uid: str, day: str, note_
         raise error("invalid_input", "The input is not valid.", 422, fields=["prompt_id"])
     existing = _note_row(db, account_id, uid)
     if existing is not None:
-        return _same_note(account_id, dek, existing, note_text, photo_id), False
+        return _same_note(account_id, dek, existing, note_text, photo_id, feeling), False
     ensure_open(db, account_id, day)
     sealed = {
+        "feeling": vault.seal_text(dek, feeling, _note_aad(account_id, uid, day, "feeling")) if feeling else None,
         "text": vault.seal_text(dek, note_text, _note_aad(account_id, uid, day, "text")),
         "prompt": vault.seal_text(dek, prompt, _note_aad(account_id, uid, day, "prompt")) if prompt else None,
         "prompt_ref": vault.seal_text(dek, prompt_id, _note_aad(account_id, uid, day, "prompt_ref"))
@@ -786,8 +808,9 @@ def add_note(db: Session, account_id: int, dek: bytes, uid: str, day: str, note_
     }
     inserted = db.execute(
         text(
-            "INSERT INTO notes (uid, user_id, date, created_at, text_enc, prompt_enc, prompt_ref_enc, photo_id) "
-            "SELECT :uid, :user, :date, :now, :text, :prompt, :prompt_ref, :photo "
+            "INSERT INTO notes (uid, user_id, date, created_at, text_enc, prompt_enc, prompt_ref_enc, photo_id, "
+            "feeling_enc) "
+            "SELECT :uid, :user, :date, :now, :text, :prompt, :prompt_ref, :photo, :feeling "
             "WHERE (SELECT count(*) FROM notes WHERE user_id = :user AND date = :date) < :limit "
             # A day locked in between (a second device): decided in this statement, not in the check before it.
             "AND NOT EXISTS (SELECT 1 FROM days WHERE user_id = :user AND date = :date AND locked_at IS NOT NULL) "
@@ -809,13 +832,14 @@ def add_note(db: Session, account_id: int, dek: bytes, uid: str, day: str, note_
         raise error("too_many_notes", "There are as many notes on this day as there may be.", 409,
                     max=NOTES_PER_DAY)
     if inserted.rowcount != 1:
-        return _same_note(account_id, dek, row, note_text, photo_id), False
+        return _same_note(account_id, dek, row, note_text, photo_id, feeling), False
     return _note_view(account_id, dek, row), True
 
 
-def _same_note(account_id: int, dek: bytes, row: Any, note_text: str, photo_id: str | None) -> dict[str, Any]:
+def _same_note(account_id: int, dek: bytes, row: Any, note_text: str, photo_id: str | None,
+               feeling: str | None = None) -> dict[str, Any]:
     view = _note_view(account_id, dek, row)
-    if view["unreadable"] or view["text"] != note_text or view["photo_id"] != photo_id:
+    if view["unreadable"] or view["text"] != note_text or view["photo_id"] != photo_id or view["feeling"] != feeling:
         raise error("note_id_taken", "A note with this id holds another text.", 409)
     return view
 
@@ -849,6 +873,30 @@ def change_note(db: Session, account_id: int, dek: bytes, uid: str, note_text: s
         ensure_open(db, account_id, row.date)
         raise error("not_found", "Not found.", 404)
     return _note_view(account_id, dek, found)
+
+
+def set_note_feeling(db: Session, account_id: int, dek: bytes, uid: str, feeling: Any) -> dict[str, Any]:
+    """Names a feeling for a note, or takes it back (None). Not on a locked day; one statement, onto the day the note
+    was read on (a note moved meanwhile is read again)."""
+    feeling = feelings.check(feeling)
+    for _ in range(CHANGE_TRIES):
+        row = _note_row(db, account_id, uid)
+        if row is None:
+            raise error("not_found", "Not found.", 404)
+        ensure_open(db, account_id, row.date)
+        sealed = vault.seal_text(dek, feeling, _note_aad(account_id, uid, row.date, "feeling")) if feeling else None
+        changed = db.execute(update(Note).where(Note.user_id == account_id, Note.uid == uid, Note.date == row.date,
+                                                ~_locked_day(Note.user_id, Note.date)).values(
+            feeling_enc=sealed, updated_at=now()))
+        if changed.rowcount == 1:
+            quota.check_after_write(db, account_id, len(sealed or b"") - len(row.feeling_enc or b""))
+        db.commit()
+        if changed.rowcount == 1:
+            found = _note_row(db, account_id, uid)
+            if found is None:
+                raise error("not_found", "Not found.", 404)
+            return _note_view(account_id, dek, found)
+    raise error("busy", "nexdiary is busy. Try again in a moment.", 503)
 
 
 def _mark_on_note(db: Session, account_id: int, uid: str | None) -> None:
@@ -954,8 +1002,10 @@ def move_note(db: Session, account_id: int, dek: bytes, uid: str, direction: str
     moved = db.execute(
         text(
             "UPDATE notes SET date = :to, text_enc = :text, prompt_enc = :prompt, prompt_ref_enc = :prompt_ref, "
+            "feeling_enc = :feeling, "
             "updated_at = :now WHERE user_id = :user AND uid = :uid AND date = :from AND text_enc = :old_text "
             "AND (prompt_enc IS :old_prompt) AND (prompt_ref_enc IS :old_prompt_ref) "
+            "AND (feeling_enc IS :old_feeling) "
             "AND NOT EXISTS (SELECT 1 FROM days WHERE user_id = :user AND date IN (:from, :to) "
             "AND locked_at IS NOT NULL) "
             "AND (SELECT count(*) FROM notes WHERE user_id = :user AND date = :to) < :limit"
@@ -963,7 +1013,8 @@ def move_note(db: Session, account_id: int, dek: bytes, uid: str, direction: str
         {"to": to, "from": row.date, "user": account_id, "uid": uid, "now": now(), "limit": NOTES_PER_DAY,
          "text": sealed("text", view["text"]), "prompt": sealed("prompt", view["prompt"]),
          "prompt_ref": sealed("prompt_ref", view["prompt_id"]), "old_text": row.text_enc,
-         "old_prompt": row.prompt_enc, "old_prompt_ref": row.prompt_ref_enc},
+         "old_prompt": row.prompt_enc, "old_prompt_ref": row.prompt_ref_enc,
+         "feeling": sealed("feeling", view["feeling"]), "old_feeling": row.feeling_enc},
     )
     if moved.rowcount == 1 and row.photo_id is not None:
         _move_photo_along(db, account_id, dek, row.photo_id, row.date, to)
@@ -1014,7 +1065,8 @@ def _day_aad(account_id: int, day: str) -> bytes:
 
 
 def empty_day() -> dict[str, Any]:
-    return {"title": "", "text": "", "tags": [], "values": {}, "cover": None, "cover_crop": None, "written_by": None}
+    return {"title": "", "text": "", "tags": [], "values": {}, "cover": None, "cover_crop": None, "written_by": None,
+            "feeling": None}
 
 
 #: The part of a photo a cover shows: its middle in per mille of the photo, and how far it is zoomed in (100: the photo
@@ -1092,6 +1144,7 @@ def _day_view(day: str, content: dict[str, Any] | None, created: datetime, updat
         "text": content["text"],
         "tags": content["tags"],
         "values": content["values"],
+        "feeling": feelings.kept(content.get("feeling")),
         "cover": cover,
         "cover_chosen": chosen,
         "cover_crop": shown_crop(content, chosen),
@@ -1128,6 +1181,13 @@ def get_day(db: Session, account_id: int, dek: bytes, day: str) -> dict[str, Any
         return None
     return _day_view(day, _readable_content(account_id, dek, day, row.content_enc), row.created_at, row.updated_at,
                      row.revision, photo_ids_of(db, account_id), row.locked_at)
+
+
+def day_feeling(db: Session, account_id: int, dek: bytes, day: str) -> str | None:
+    """The feeling named for the whole day, or None."""
+    sealed = db.scalar(select(Day.content_enc).where(Day.user_id == account_id, Day.date == day))
+    content = _readable_content(account_id, dek, day, sealed) if sealed is not None else None
+    return feelings.kept(content.get("feeling")) if content else None
 
 
 def change_day(db: Session, account_id: int, dek: bytes, day: str,
@@ -1212,7 +1272,7 @@ def merge(content: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     """The day with the fields of ``patch`` changed; ``values`` is merged one by one, null takes a value back. A cover
     that changes without a crop of its own loses the crop of the one before, and only a photo keeps a crop."""
     out = {**content}
-    for key in ("title", "text", "tags", "written_by", "cover", "cover_crop"):
+    for key in ("title", "text", "tags", "written_by", "cover", "cover_crop", "feeling"):
         if key in patch:
             out[key] = patch[key]
     if "cover" in patch and "cover_crop" not in patch and patch["cover"] != content.get("cover"):
@@ -1247,6 +1307,8 @@ def clean_day_patch(db: Session, account_id: int, day: str, fields: dict[str, An
         patch["cover"] = check_cover(db, account_id, day, fields["cover"])
     if "cover_crop" in fields:
         patch["cover_crop"] = check_cover_crop(fields["cover_crop"])
+    if "feeling" in fields:
+        patch["feeling"] = feelings.check(fields["feeling"])
     return patch
 
 

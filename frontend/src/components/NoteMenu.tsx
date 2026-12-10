@@ -1,17 +1,20 @@
 /**
- * The menu of a note: move it to the day before or the day after (a note written after midnight may belong to the other
- * day). Not offered into the future or out of a locked day; the server refuses those in any case.
+ * The menu of a note: name its feeling, move it to the day before or the day after (a note written after midnight may
+ * belong to the other day). Not offered into the future or out of a locked day; the server refuses those in any case.
  */
 import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Note } from '../api/client'
+import { fieldOf } from '../lib/feelings'
 import type { TodayState } from '../state/today'
+import { FeelingPicker } from './Feelings'
 
 export function NoteMenu({ note, today, className = '' }: { note: Note; today: TodayState; className?: string }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const [picking, setPicking] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (!open) return
@@ -48,6 +51,17 @@ export function NoteMenu({ note, today, className = '' }: { note: Note; today: T
       </button>
       {open && (
         <span role="menu" className="card rise absolute top-full right-0 z-40 mt-1 block w-60 p-1.5">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              setPicking(true)
+            }}
+            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-ink-2 hover:bg-sheet-2"
+          >
+            {fieldOf(note.feeling) ? t('feelings.change') : t('feelings.add')}
+          </button>
           {entries.map((entry) => (
             <button
               key={entry.direction}
@@ -64,6 +78,7 @@ export function NoteMenu({ note, today, className = '' }: { note: Note; today: T
           ))}
         </span>
       )}
+      {picking && <FeelingPicker title={t('feelings.forOne')} value={note.feeling} onChoose={(feeling) => void today.setNoteFeeling(note.id, feeling)} onClose={() => setPicking(false)} />}
     </span>
   )
 }

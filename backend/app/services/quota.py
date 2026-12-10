@@ -24,7 +24,7 @@ USED = (
     "(SELECT coalesce(sum(length(content_enc)), 0) FROM drafts WHERE user_id = :user) + "
     "(SELECT coalesce(sum(length(content_enc)), 0) FROM days WHERE user_id = :user) + "
     "(SELECT coalesce(sum(length(text_enc) + coalesce(length(prompt_enc), 0) "
-    "+ coalesce(length(prompt_ref_enc), 0)), 0) FROM notes WHERE user_id = :user) + "
+    "+ coalesce(length(prompt_ref_enc), 0) + coalesce(length(feeling_enc), 0)), 0) FROM notes WHERE user_id = :user) + "
     "(SELECT coalesce(sum(length(data_enc)), 0) FROM value_defs WHERE user_id = :user) + "
     "(SELECT coalesce(sum(length(content_enc)), 0) FROM writing_prompts WHERE user_id = :user) + "
     "(SELECT coalesce(sum(length(content_enc)), 0) FROM writing_templates WHERE user_id = :user) + "

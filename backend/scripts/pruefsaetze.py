@@ -23,7 +23,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 TARGET = BACKEND.parent / "docs" / "pruefsaetze"
 sys.path.insert(0, str(BACKEND))
 
-from app.services import covers, diary, family, prompts, short_entry, streaks, templates  # noqa: E402
+from app.services import covers, diary, family, feelings, prompts, short_entry, streaks, templates  # noqa: E402
 
 
 def _plain(value: Any) -> Any:
@@ -115,6 +115,17 @@ def prompts_set() -> dict[str, Any]:
                 choice = {"on": True, "sets": sets, "own": own, "day": shift_day, "shift": shift}
                 days.append({"key": key, "day": day, "choice": choice, "answered": answered,
                              "expect": prompts.order_of_day(key, choice, date.fromisoformat(day), set(answered))})
+    # The field of the day's feeling leans the order to one group (``lean``, by ``feelings.LEANS``).
+    leaning = []
+    for key in (7, "installation-6f1c"):
+        for day in ("2026-12-03", "2026-12-06"):
+            for sets, lean, answered in ((on_sets, "dank", []), (on_sets, "gefuehle", ["gefuehle.1"]),
+                                         (all_sets, "schoen", []), (all_sets, "rueckblick", []),
+                                         ([entry for entry in on_sets if entry != "dank"], "dank", [])):
+                choice = {"on": True, "sets": sets, "own": own, "day": None, "shift": 0}
+                leaning.append({"key": key, "day": day, "choice": choice, "answered": answered, "lean": lean,
+                                "expect": prompts.order_of_day(key, choice, date.fromisoformat(day), set(answered),
+                                                               lean)})
     return {
         "functions": ["prompts._ordered", "prompts.order_of_day"],
         "hash": "SHA-256 of '<key>|<question id>' as UTF-8, sorted by the digest bytes",
@@ -124,6 +135,31 @@ def prompts_set() -> dict[str, Any]:
                   "fr": {"name": entry["fr"][0], "questions": entry["fr"][1]}} for entry in prompts.SETS],
         "ordered": ordered,
         "days": days,
+        "leaning": leaning,
+    }
+
+
+# --- Feelings ---------------------------------------------------------------------------------------------------------
+
+
+def feelings_set() -> dict[str, Any]:
+    """The words one may name, their fields, where the field of a day leans the question of the day, and which field a
+    day has (``feelings.of_day``: the feeling of the whole day, else the one named last on a note)."""
+    cases = []
+    for name, day_feeling, notes in (
+        ("nothing named", None, []),
+        ("the day's own feeling", "tired", [{"feeling": "excited"}]),
+        ("the last note with a feeling", None, [{"feeling": "calm"}, {"feeling": None}, {"feeling": "angry"},
+                                               {"feeling": None}]),
+        ("a word this list does not know counts as none", "sparkly", [{"feeling": "grateful"}]),
+    ):
+        cases.append({"name": name, "day_feeling": day_feeling, "notes": notes,
+                      "expect": feelings.of_day(day_feeling, notes)})
+    return {
+        "functions": ["feelings.of_day"],
+        **feelings.catalogue_view(),
+        "leans": feelings.LEANS,
+        "cases": cases,
     }
 
 
@@ -188,6 +224,7 @@ SETS = {
     "texte.json": text_set,
     "vorlagen.json": templates_set,
     "familienfrage.json": family_set,
+    "gefuehle.json": feelings_set,
 }
 
 

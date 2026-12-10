@@ -14,7 +14,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..deps import Account, DbSession
 from ..errors import error
-from ..services import attachments, brakes, diary, family, journal, photos, prompts, short_entry, streaks, vault
+from ..services import (
+    attachments,
+    brakes,
+    diary,
+    family,
+    feelings,
+    journal,
+    photos,
+    prompts,
+    short_entry,
+    streaks,
+    vault,
+)
 
 router = APIRouter(prefix="/api", tags=["diary"])
 logger = logging.getLogger("nexdiary.diary")
@@ -35,6 +47,13 @@ class NoteIn(Strict):
     prompt_id: str | None = Field(default=None, max_length=32)
     #: One of the person's own photos (``POST /api/photos``); with a photo the text may be empty.
     photo_id: str | None = Field(default=None, max_length=32)
+    #: The id of a feeling the person named for the note (``GET /api/feelings``); none when left out.
+    feeling: str | None = Field(default=None, max_length=feelings.ID_MAX)
+
+
+class FeelingIn(Strict):
+    #: The id of a feeling (``GET /api/feelings``); null takes it back.
+    feeling: str | None = Field(max_length=feelings.ID_MAX)
 
 
 class NoteChangeIn(Strict):
@@ -208,9 +227,16 @@ def add_note(payload: NoteIn, response: Response, account: Account, db: DbSessio
     brakes.take("new_note", account.id)
     day = diary.check_date(account, payload.date) if payload.date else diary.note_day(account).isoformat()
     note, new = diary.add_note(db, account.id, vault.dek_for(account.id), uid, day, payload.text, payload.prompt,
-                               payload.photo_id, payload.prompt_id)
+                               payload.photo_id, payload.prompt_id, payload.feeling)
     response.status_code = 201 if new else 200
     return note
+
+
+@router.put("/notes/{note_id}/feeling", summary="Name a feeling for a note; null takes it back")
+def put_note_feeling(note_id: str, payload: FeelingIn, account: Account, db: DbSession) -> dict[str, Any]:
+    """Not on a locked day."""
+    return diary.set_note_feeling(db, account.id, vault.dek_for(account.id), diary.check_note_id(note_id),
+                                  payload.feeling)
 
 
 @router.put("/notes/{note_id}", summary="Change the text of a note")
@@ -340,6 +366,22 @@ def put_values_of_day(date: str, payload: ValuesOfDayIn, request: Request, accou
         brakes.take("new_day", account.id)
     patch = {"values": diary.check_values(db, account.id, payload.values)}
     return diary.change_day(db, account.id, dek, key, lambda content: diary.merge(content, patch))
+
+
+@router.put("/days/{date}/feeling", summary="Name a feeling for the whole day; null takes it back")
+def put_feeling_of_day(date: str, payload: FeelingIn, account: Account, db: DbSession) -> dict[str, Any]:
+    """Like the ratings: apart from writing, on a day with or without a page; not on a locked day."""
+    key = diary.check_date(account, date)
+    patch = {"feeling": feelings.check(payload.feeling)}
+    if not diary.day_exists(db, account.id, key):
+        brakes.take("new_day", account.id)
+    return diary.change_day(db, account.id, vault.dek_for(account.id), key, lambda content: diary.merge(content, patch))
+
+
+@router.get("/feelings", summary="The feelings one may name, by their four fields of energy and pleasantness")
+def feeling_list(account: Account) -> dict[str, Any]:
+    """The ids and words; the interface shows its own words, the app reads the same list."""
+    return feelings.catalogue_view()
 
 
 @router.delete("/days/{date}", status_code=204,

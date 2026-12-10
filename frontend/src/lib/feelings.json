@@ -1,0 +1,58 @@
+{
+  "high_pleasant": [
+    "happy",
+    "cheerful",
+    "excited",
+    "eager",
+    "energetic",
+    "motivated",
+    "inspired",
+    "curious",
+    "proud",
+    "hopeful",
+    "playful",
+    "in_love"
+  ],
+  "high_unpleasant": [
+    "stressed",
+    "nervous",
+    "anxious",
+    "worried",
+    "restless",
+    "overwhelmed",
+    "annoyed",
+    "irritable",
+    "frustrated",
+    "angry",
+    "jealous",
+    "startled"
+  ],
+  "low_pleasant": [
+    "calm",
+    "relaxed",
+    "content",
+    "at_peace",
+    "balanced",
+    "cosy",
+    "safe",
+    "grateful",
+    "relieved",
+    "touched",
+    "loved",
+    "carefree"
+  ],
+  "low_unpleasant": [
+    "tired",
+    "exhausted",
+    "listless",
+    "bored",
+    "sad",
+    "lonely",
+    "disappointed",
+    "hurt",
+    "discouraged",
+    "wistful",
+    "ashamed",
+    "empty"
+  ]
+}

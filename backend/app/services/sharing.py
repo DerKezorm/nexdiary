@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from ..errors import error
 from ..models import Account, Day, Heart, Note, Photo, Share, ShareSeen, UtcDateTime
-from . import attachments, covers, diary, geraete, photos, vault
+from . import attachments, covers, diary, feelings, geraete, photos, vault
 
 #: The most people one day can be shared with in one go; a family is far smaller.
 RECIPIENTS_MAX = 50
@@ -270,7 +270,7 @@ def _notes_shown(db: Session, owner_id: int, dek: bytes, day: str, allowed: set[
         if not note["text"] and photo is None:
             continue
         out.append({"text": note["text"], "prompt": note["prompt"], "photo_id": photo,
-                    "created_at": note["created_at"]})
+                    "created_at": note["created_at"], "feeling": note["feeling"]})
     return out
 
 
@@ -301,6 +301,8 @@ def shared_day(db: Session, viewer_id: int, owner_id: int, day: str) -> dict[str
     }
     if share.with_values:
         out["values"] = _values_shown(db, owner_id, dek, content["values"])
+        # The feeling of the whole day goes with the ratings: both say how the day was.
+        out["feeling"] = feelings.kept(content.get("feeling"))
     if share.with_notes:
         out["notes"] = _notes_shown(db, owner_id, dek, day, allowed)
     return out

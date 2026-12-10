@@ -143,25 +143,25 @@ export function useToday() {
     return !(night.active && night.choice === null && !(await askNight()))
   }, [load, askNight])
 
-  const addNote = useCallback(async (text: string, photoId: string | null = null, prompt: Question | null = null): Promise<boolean> => {
+  const addNote = useCallback(async (text: string, photoId: string | null = null, prompt: Question | null = null, feeling: string | null = null): Promise<boolean> => {
     const clean = cleanNote(text)
     if ((!clean && !photoId) || sending.current) return false
     if (!(await dayChosen())) return false
     if (sending.current) return false
     sending.current = true
     try {
-      const sent = `${clean}|${photoId ?? ''}|${prompt?.id ?? ''}`
+      const sent = `${clean}|${photoId ?? ''}|${prompt?.id ?? ''}|${feeling ?? ''}`
       if (draftText.current !== null && draftText.current !== sent) draftId.current = newId()
       draftText.current = sent
       let note: Note
       try {
         // No date: the server keeps it on its own "today", which may have moved on since the page was loaded.
-        note = await diaryApi.addNote(draftId.current, clean, undefined, photoId, prompt)
+        note = await diaryApi.addNote(draftId.current, clean, undefined, photoId, prompt, feeling)
       } catch (error) {
         // The id holds another text already: this text is a note of its own.
         if (!(error instanceof ApiError && error.code === 'note_id_taken')) throw error
         draftId.current = newId()
-        note = await diaryApi.addNote(draftId.current, clean, undefined, photoId, prompt)
+        note = await diaryApi.addNote(draftId.current, clean, undefined, photoId, prompt, feeling)
       }
       if (note.text !== clean) {
         setProblem('note_id_taken')
@@ -210,6 +210,20 @@ export function useToday() {
     }
   }, [load])
 
+  /** The feeling of a note, shown at once and put right if the server refuses (a locked day, say). */
+  const setNoteFeeling = useCallback(async (id: string, feeling: string | null) => {
+    setData((current) => (current ? { ...current, notes: current.notes.map((item) => (item.id === id ? { ...item, feeling } : item)) } : current))
+    try {
+      const note = await diaryApi.setNoteFeeling(id, feeling)
+      setData((current) => (current ? { ...current, notes: current.notes.map((item) => (item.id === id ? note : item)) } : current))
+      setProblem(null)
+    } catch (error) {
+      setProblem(codeOf(error))
+      setProblemValues(valuesOf(error))
+      void load()
+    }
+  }, [load])
+
   const deleteNote = useCallback(async (id: string) => {
     setData((current) => (current ? { ...current, notes: current.notes.filter((item) => item.id !== id) } : current))
     try {
@@ -236,6 +250,22 @@ export function useToday() {
     })
     try {
       const day = await diaryApi.rate(date, { [valueId]: rating })
+      setData((current) => (current && current.date === date ? { ...current, day } : current))
+      setProblem(null)
+    } catch (error) {
+      setProblem(codeOf(error))
+      setProblemValues(valuesOf(error))
+      void load()
+    }
+  }, [data, load])
+
+  /** The feeling of the whole day, like a rating: shown at once, put right if the server refuses. */
+  const setDayFeeling = useCallback(async (feeling: string | null) => {
+    if (!data) return
+    const date = data.date
+    setData((current) => (current && current.day ? { ...current, day: { ...current.day, feeling } } : current))
+    try {
+      const day = await diaryApi.setDayFeeling(date, feeling)
       setData((current) => (current && current.date === date ? { ...current, day } : current))
       setProblem(null)
     } catch (error) {
@@ -352,7 +382,7 @@ export function useToday() {
     }
   }, [])
 
-  return { data, problem, problemValues, load, addNote, addShared, changeNote, moveNote, moved, clearMoved: () => setMoved(null), asking, chooseNight, deleteNote, rate, setTags, addPhoto, keepPhoto, deletePhoto, anotherQuestion, attachDay, changeAttachments, keepAttachment }
+  return { data, problem, problemValues, load, addNote, addShared, changeNote, moveNote, moved, clearMoved: () => setMoved(null), asking, chooseNight, deleteNote, setNoteFeeling, setDayFeeling, rate, setTags, addPhoto, keepPhoto, deletePhoto, anotherQuestion, attachDay, changeAttachments, keepAttachment }
 }
 
 export type TodayState = ReturnType<typeof useToday>

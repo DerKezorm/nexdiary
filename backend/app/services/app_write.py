@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from ..errors import error
 from ..models import Account, Day, Photo, UtcDateTime
-from . import diary, quota, vault
+from . import diary, feelings, quota, vault
 
 #: Where the ids of the notes made here come from (UUID v5 in this namespace).
 CONFLICT_NAMESPACE = uuid.NAMESPACE_URL
@@ -228,10 +228,10 @@ def _save_day_once(db: Session, account: Account, dek: bytes, day: str, patch: d
                          base_revision=row.revision, discard_draft=True,
                          guard=lambda: made.extend(keep(displaced, row.updated_at)))
         return "won", made
-    if "values" not in patch:
+    if "values" not in patch and "feeling" not in patch:
         return "lost", _committed(db, lambda: keep(mine, edited))
-    # The ratings are laid on all the same: they never conflict.
-    ratings = {"values": patch["values"]}
+    # The ratings and the feeling of the day are laid on all the same: they never conflict.
+    ratings = {name: patch[name] for name in ("values", "feeling") if name in patch}
     diary.change_day(db, account.id, dek, day, lambda content: diary.merge(content, ratings),
                      base_revision=row.revision, guard=lambda: made.extend(keep(mine, edited)))
     return "lost", made
@@ -244,9 +244,15 @@ def _locked_at(db: Session, account_id: int, day: str) -> datetime | None:
     return db.scalar(select(Day.locked_at).where(Day.user_id == account_id, Day.date == day))
 
 
+#: A field the app did not send: it stays as it stands.
+KEEP: Any = object()
+
+
 def _insert_note(db: Session, account_id: int, dek: bytes, uid: str, day: str, note_text: str, prompt: str | None,
-                 prompt_id: str | None, photo_id: str | None, created: datetime, locked_ok: bool) -> bool:
+                 prompt_id: str | None, photo_id: str | None, created: datetime, locked_ok: bool,
+                 feeling: str | None = None) -> bool:
     sealed = {
+        "feeling": vault.seal_text(dek, feeling, diary._note_aad(account_id, uid, day, "feeling")) if feeling else None,
         "text": vault.seal_text(dek, note_text, diary._note_aad(account_id, uid, day, "text")),
         "prompt": vault.seal_text(dek, prompt, diary._note_aad(account_id, uid, day, "prompt")) if prompt else None,
         "prompt_ref": vault.seal_text(dek, prompt_id, diary._note_aad(account_id, uid, day, "prompt_ref"))
@@ -254,8 +260,9 @@ def _insert_note(db: Session, account_id: int, dek: bytes, uid: str, day: str, n
     }
     inserted = db.execute(
         text(
-            "INSERT INTO notes (uid, user_id, date, created_at, text_enc, prompt_enc, prompt_ref_enc, photo_id) "
-            "SELECT :uid, :user, :date, :created, :text, :prompt, :prompt_ref, :photo "
+            "INSERT INTO notes (uid, user_id, date, created_at, text_enc, prompt_enc, prompt_ref_enc, photo_id, "
+            "feeling_enc) "
+            "SELECT :uid, :user, :date, :created, :text, :prompt, :prompt_ref, :photo, :feeling "
             "WHERE (SELECT count(*) FROM notes WHERE user_id = :user AND date = :date) < :limit "
             "AND (:locked_ok OR NOT EXISTS (SELECT 1 FROM days WHERE user_id = :user AND date = :date "
             "AND locked_at IS NOT NULL)) "
@@ -272,7 +279,7 @@ def _insert_note(db: Session, account_id: int, dek: bytes, uid: str, day: str, n
 
 
 def _rewrite_note(db: Session, account_id: int, dek: bytes, row: Any, view: dict[str, Any], day: str,
-                  note_text: str, photo_id: str | None) -> bool:
+                  note_text: str, photo_id: str | None, feeling: Any = KEEP) -> bool:
     """The note onto exactly the state that was read: its text and photo, and with another ``day`` moved there (sealed
     anew; its photo goes along as with ``POST /api/notes/{id}/move``). False when it changed in between."""
     uid = row.uid
@@ -288,12 +295,15 @@ def _rewrite_note(db: Session, account_id: int, dek: bytes, row: Any, view: dict
         "text": sealed("text", note_text), "old_text": row.text_enc, "old_updated": row.updated_at,
         "prompt": sealed("prompt", view["prompt"]) if moving else row.prompt_enc,
         "prompt_ref": sealed("prompt_ref", view["prompt_id"]) if moving else row.prompt_ref_enc,
+        "feeling": sealed("feeling", view["feeling"] if feeling is KEEP else feeling)
+        if moving or feeling is not KEEP else row.feeling_enc,
         "limit": diary.NOTES_PER_DAY,
     }
     changed = db.execute(
         text(
             "UPDATE notes SET date = :to, text_enc = :text, prompt_enc = :prompt, prompt_ref_enc = :prompt_ref, "
-            "photo_id = :photo, updated_at = :now WHERE user_id = :user AND uid = :uid AND date = :from "
+            "feeling_enc = :feeling, photo_id = :photo, updated_at = :now "
+            "WHERE user_id = :user AND uid = :uid AND date = :from "
             "AND text_enc = :old_text AND updated_at IS :old_updated "
             "AND NOT EXISTS (SELECT 1 FROM days WHERE user_id = :user AND date IN (:from, :to) "
             "AND locked_at IS NOT NULL) "
@@ -315,9 +325,13 @@ def _rewrite_note(db: Session, account_id: int, dek: bytes, row: Any, view: dict
 
 def put_note(db: Session, account: Account, dek: bytes, uid: str, day: str, note_text: str, *,
              prompt: str | None, prompt_id: str | None, photo_id: str | None, created_at: datetime,
-             edited_at: datetime, base_updated_at: datetime | None) -> tuple[str, bool, list[str]]:
+             edited_at: datetime, base_updated_at: datetime | None,
+             feeling: Any = KEEP) -> tuple[str, bool, list[str]]:
     """A note of the app, made or changed in one way (contract 5.3): the outcome, whether it is new, and the ids of the
-    notes made to keep another version."""
+    notes made to keep another version. ``feeling``: the id of the feeling named for it, None for none; ``KEEP`` (an
+    app that does not send it) leaves the one that stands."""
+    if feeling is not KEEP:
+        feeling = feelings.check(feeling)
     note_text = diary.clean_text(note_text, diary.NOTE_MAX, "note_too_long")
     photo_id = diary.check_own_photo(db, account.id, photo_id)
     if not note_text and photo_id is None:
@@ -338,7 +352,7 @@ def put_note(db: Session, account: Account, dek: bytes, uid: str, day: str, note
                 raise diary.locked_error()
             try:
                 made = _insert_note(db, account.id, dek, uid, day, note_text, prompt, prompt_id, photo_id, created,
-                                    late)
+                                    late, None if feeling is KEEP else feeling)
                 db.commit()
             except Exception:
                 db.rollback()
@@ -351,7 +365,9 @@ def put_note(db: Session, account: Account, dek: bytes, uid: str, day: str, note
             raise error("too_many_notes", "There are as many notes on this day as there may be.", 409,
                         max=diary.NOTES_PER_DAY)
         view = diary._note_view(account.id, dek, row)
-        if not view["unreadable"] and view["text"] == note_text and row.photo_id == photo_id and row.date == day:
+        same_feeling = feeling is KEEP or view["feeling"] == feeling
+        if (not view["unreadable"] and view["text"] == note_text and row.photo_id == photo_id and row.date == day
+                and same_feeling):
             return "unchanged", False, []
         if diary.is_locked(db, account.id, row.date):
             if view["text"] == note_text or not note_text:
@@ -373,7 +389,7 @@ def put_note(db: Session, account: Account, dek: bytes, uid: str, day: str, note
         if base_matches or edited > theirs:
             made = []
             try:
-                if not _rewrite_note(db, account.id, dek, row, view, day, note_text, photo_id):
+                if not _rewrite_note(db, account.id, dek, row, view, day, note_text, photo_id, feeling):
                     continue
                 if not base_matches and view["text"]:
                     made = add_conflict_notes(db, account.id, dek, day, view["text"],

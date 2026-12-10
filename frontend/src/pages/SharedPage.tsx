@@ -12,12 +12,14 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ApiError, sharedPhotoUrl, sharingApi, type SharedByMe, type SharedDay, type SharedItem } from '../api/client'
 import { Attachments } from '../components/Attachments'
 import { Avatar } from '../components/Avatar'
+import { FeelingChip, FeelingTimeline } from '../components/Feelings'
 import { useLightbox } from '../components/Lightbox'
 import { Markdown } from '../components/Markdown'
 import { PhotoGallery, PhotoTile } from '../components/PhotoViews'
 import { CoverImage } from '../covers/Cover'
 import { longDate, timeOf } from '../lib/dates'
 import { errorText } from '../lib/errors'
+import { fieldOf } from '../lib/feelings'
 import { nameOf } from '../lib/people'
 import { useAuth } from '../state/auth'
 import { useShared } from '../state/shared'
@@ -272,9 +274,16 @@ export function SharedEntryPage() {
             ))}
           </div>
         )}
+        {fieldOf(day.feeling) && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-4 sm:px-12" data-shared-feeling>
+            <span className="text-sm font-semibold text-muted">{t('feelings.ofDay')}</span>
+            <FeelingChip feeling={day.feeling} />
+          </div>
+        )}
         {day.notes && day.notes.length > 0 && (
           <div className="border-t border-line px-6 py-4 sm:px-12">
             <p className="text-sm font-semibold text-muted">{t('shared.notes')}</p>
+            <FeelingTimeline notes={day.notes} timeZone={me?.profile?.timezone} className="mt-3" />
             <ul className="mt-3 space-y-2 rounded-xl bg-sheet-2 p-4 text-sm">
               {day.notes.map((note, index) => (
                 <li key={index} className="flex gap-3">
@@ -282,6 +291,7 @@ export function SharedEntryPage() {
                   <span className="min-w-0 text-ink-2">
                     {note.prompt && <span className="block text-xs font-semibold text-muted">{note.prompt}</span>}
                     {note.text && <span className="break-words whitespace-pre-line">{note.text}</span>}
+                    {fieldOf(note.feeling) && <FeelingChip feeling={note.feeling} className="ml-1.5 align-middle" />}
                     {note.photo_id && <PhotoTile src={src(note.photo_id, true)} alt={t('photos.alt')} onOpen={(opener) => openPhoto(note.photo_id as string, opener)} className="mt-1.5 h-16 w-24 rounded-lg" imageClassName="h-full w-full" />}
                   </span>
                 </li>
