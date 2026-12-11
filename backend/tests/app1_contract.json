@@ -196,6 +196,7 @@
   "GET /api/app/1/stats": [
     "calendar",
     "extremes",
+    "feelings",
     "pages",
     "series",
     "tags",

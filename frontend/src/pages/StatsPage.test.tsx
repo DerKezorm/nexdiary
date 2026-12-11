@@ -555,3 +555,99 @@ describe('the page around', () => {
     expect(box.querySelectorAll('section')).toHaveLength(0)
   })
 })
+
+describe('the feelings', () => {
+  const zero = { high_pleasant: 0, high_unpleasant: 0, low_pleasant: 0, low_unpleasant: 0 }
+  function feelings(change: Partial<NonNullable<Stats['feelings']>> = {}): NonNullable<Stats['feelings']> {
+    const weeks = Array.from({ length: 52 }, (_, index) => {
+      const monday = new Date(Date.UTC(2025, 9, 13) + index * 7 * 86_400_000).toISOString().slice(0, 10)
+      return { start: monday, fields: index === 51 ? { ...zero, high_pleasant: 2, low_unpleasant: 1 } : index === 0 ? { ...zero, high_unpleasant: 4 } : { ...zero } }
+    })
+    return {
+      total: 7,
+      quadrants: ['high_pleasant', 'high_unpleasant', 'low_pleasant', 'low_unpleasant'],
+      weeks,
+      top: [
+        { id: 'grateful', quadrant: 'low_pleasant', count: 3 },
+        { id: 'tired', quadrant: 'low_unpleasant', count: 1 },
+      ],
+      fields: [
+        { quadrant: 'high_pleasant', n: 18, mean: 7.9 },
+        { quadrant: 'high_unpleasant', n: 2, mean: null },
+        { quadrant: 'low_pleasant', n: 0, mean: null },
+        { quadrant: 'low_unpleasant', n: 6, mean: 4.25 },
+      ],
+      times: { morning: { ...zero, low_unpleasant: 2 }, midday: { ...zero }, evening: { ...zero, high_pleasant: 1, low_pleasant: 3 } },
+      ...change,
+    }
+  }
+  const weekBars = () => [...panel('Deine Gefühle')!.querySelectorAll('[data-testid="feeling-weeks"] li')]
+
+  it('draws the last twelve weeks by the fields, names each week in words and widens to 52', async () => {
+    reply.body = stats({ feelings: feelings() })
+    await show()
+    const section = panel('Deine Gefühle')!
+    expect(section.textContent).toContain('Jedes benannte Gefühl zählt, an Notizen und für den ganzen Tag.')
+    expect(weekBars()).toHaveLength(12)
+    expect(weekBars().at(-1)!.getAttribute('aria-label')).toBe('Woche ab 5. Okt.: Voller Schwung 2, Gedämpft 1')
+    expect(weekBars()[0]!.getAttribute('aria-label')).toBe('Woche ab 20. Juli: kein Gefühl')
+    expect(section.textContent).toContain('3 Gefühle in diesem Zeitraum')
+    await click(button('52', section))
+    expect(weekBars()).toHaveLength(52)
+    expect(section.textContent).toContain('7 Gefühle in diesem Zeitraum')
+    expect(box.textContent).not.toContain('NaN')
+  })
+
+  it('lists the words named most, the value per field only where there are days enough, and the parts of the day', async () => {
+    reply.body = stats({ feelings: feelings() })
+    await show()
+    const top = panel('Deine Gefühle')!.querySelector('[data-testid="feeling-top"]')!
+    expect([...top.querySelectorAll('li')].map((row) => row.textContent)).toEqual(['dankbar3-mal', 'müde1-mal'])
+    const fields = panel('Deine Gefühle')!.querySelector('[data-testid="feeling-fields"]')!
+    expect(panel('Deine Gefühle')!.textContent).toContain('Felder und Laune')
+    expect([...fields.querySelectorAll('li')].map((row) => row.textContent?.trim())).toEqual([
+      'Voller Schwung7,9 · an 18 Tagen',
+      'Unter Stromnoch zu wenige Tage',
+      'Im Reinennoch zu wenige Tage',
+      'Gedämpft4,3 · an 6 Tagen',
+    ])
+    const parts = [...panel('Deine Gefühle')!.querySelectorAll('[data-testid="feeling-daytimes"] li')]
+    expect(parts.map((row) => row.getAttribute('aria-label'))).toEqual(['Morgens: Gedämpft 2', 'Mittags: 0', 'Abends: Voller Schwung 1, Im Reinen 3'])
+  })
+
+  it('asks kindly for a first feeling while none is named, and leaves out what has nothing to show', async () => {
+    reply.body = stats({ feelings: feelings({ total: 0, top: [], weeks: feelings().weeks.map((week) => ({ ...week, fields: { ...zero } })), times: { morning: { ...zero }, midday: { ...zero }, evening: { ...zero } } }) })
+    await show()
+    const section = panel('Deine Gefühle')!
+    expect(section.textContent).toContain('Noch kein Gefühl benannt.')
+    expect(section.querySelectorAll('button')).toHaveLength(0)
+    expect(section.querySelector('[data-testid="feeling-stats"]')).toBeNull()
+  })
+
+  it('has no value per field while no value is asked, and says when notes have no hour of their own', async () => {
+    reply.body = stats({ value: null, feelings: feelings({ times: { morning: { ...zero }, midday: { ...zero }, evening: { ...zero } } }) })
+    await show()
+    const section = panel('Deine Gefühle')!
+    expect(section.querySelector('[data-testid="feeling-fields"]')).toBeNull()
+    expect(section.textContent).toContain('Dafür braucht es Gefühle an Notizen, die am selben Tag geschrieben wurden.')
+  })
+
+  it('has no panel for an older server that sends no feelings', async () => {
+    await show()
+    expect(panel('Deine Gefühle')).toBeUndefined()
+  })
+
+  it('speaks English and French', async () => {
+    await changeLanguage('en', false)
+    reply.body = stats({ feelings: feelings() })
+    await show()
+    expect(panel('Your feelings')!.textContent).toContain('Named most')
+    expect(panel('Your feelings')!.textContent).toContain('grateful3 times')
+    act(() => root.unmount())
+    box.remove()
+    await changeLanguage('fr', false)
+    await show()
+    expect(panel('Vos émotions')!.textContent).toContain('reconnaissant3 fois')
+    expect(panel('Vos émotions')!.textContent).toContain('Dans l’élan')
+  })
+})

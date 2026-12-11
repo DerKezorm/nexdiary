@@ -14,3 +14,11 @@ export function fieldOf(feeling: string | null | undefined): Field | null {
   for (const field of Object.keys(FEELINGS) as Field[]) if (FEELINGS[field].includes(feeling)) return field
   return null
 }
+
+/** The fill of each field, as whole class names so that Tailwind finds them (bars of the statistics). */
+export const FIELD_FILL: Record<Field, string> = {
+  high_pleasant: 'bg-feel-high-pleasant',
+  high_unpleasant: 'bg-feel-high-unpleasant',
+  low_pleasant: 'bg-feel-low-pleasant',
+  low_unpleasant: 'bg-feel-low-unpleasant',
+}

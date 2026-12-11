@@ -101,6 +101,9 @@ class StatsOut(Shape):
     weekdays: Any
     tags: Any
     extremes: Any
+    #: Since 0.22.0 (``hello.features`` names ``feeling_stats``): the fields by week, the feelings named most, the
+    #: main value per field and the fields by the part of the day.
+    feelings: Any = None
 
 
 class StreakOut(Shape):

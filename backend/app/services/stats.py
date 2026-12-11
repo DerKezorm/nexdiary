@@ -1,7 +1,8 @@
 """The statistics of one person, worked out from their own opened days and nothing else.
 
 Every figure here comes from the pages of the signed-in person (``Day`` rows opened with their own data key); no other
-person's page, no note and no photo is read, and the operator has no way to ask for somebody else's. Nothing is kept
+person's page and no photo is read, of a note only the feeling named on it (never its text), and the operator has no way
+to ask for somebody else's. Nothing is kept
 between two requests: a page of statistics opens every sealed day once, adds it up and forgets it.
 
 The clock is a parameter (``today``), the arithmetic is plain and takes no database, so that the rules can be tested
@@ -12,21 +13,23 @@ Words used here:
 * a *page* is a day that opens and exists; a *written* day is a page with text (that is what the streak counts,
   see ``streaks.py``);
 * the *main value* is the first value the person asks for (the first active one in their order: mood, ab werk);
-* a *group* of days is only compared with another when each holds at least ``MIN_GROUP`` days.
+* a *group* of days is only compared with another when each holds at least ``MIN_GROUP`` days;
+* a *naming* is one feeling named, on a note or for a whole day (``feelings.py``); the *field* of a day is the one of
+  its own feeling, else the one of the feeling named last on a note (``feelings.of_day``).
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta, tzinfo
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Day, Photo, Share
-from . import diary, journal, streaks
+from ..models import Day, Note, Photo, Share
+from . import diary, feelings, journal, streaks
 
 #: The calendar of the year shows this many weeks, Monday to Sunday, the last one the week of today.
 CALENDAR_WEEKS = 26
@@ -49,6 +52,13 @@ TOGETHER_TAGS = 2
 TOP_TAGS = 8
 #: Tags looked at for a comparison before giving up on finding enough that have days in both groups.
 TAGS_LOOKED_AT = 12
+#: Weeks the fields of the feelings are counted for (the interface offers the last 12, 26 and 52 of them).
+FEELING_WEEKS = 52
+#: How many of the most named feelings are shown.
+TOP_FEELINGS = 5
+#: The parts of a day a note's feeling falls in, by the hour it was written: from 5 the morning, from 11 midday, from
+#: 17 the evening, which runs through the night.
+DAYTIMES = ("morning", "midday", "evening")
 
 
 def year_before(day: date) -> date:
@@ -78,6 +88,18 @@ class Page:
     values: dict[str, int]
     by_ai: bool
     title: str
+    #: The feeling named for the whole day (an id), or None.
+    feeling: str | None = None
+
+
+@dataclass(frozen=True)
+class Naming:
+    """A feeling named on a note: its day, its id and the hour it was named in the person's time zone (None when it was
+    written on another day than its own, a note added later: then the hour says nothing about that day)."""
+
+    day: date
+    feeling: str
+    hour: int | None
 
 
 def _rating(raw: Any) -> int | None:
@@ -97,6 +119,7 @@ def _page(day: date, content: dict[str, Any]) -> Page:
         values={uid: rating for uid, raw in ratings.items() if (rating := _rating(raw)) is not None},
         by_ai=content["written_by"] == "ai",
         title=content["title"] if isinstance(content["title"], str) else "",
+        feeling=feelings.kept(content.get("feeling")),
     )
 
 
@@ -113,6 +136,23 @@ def load_pages(db: Session, account_id: int, dek: bytes, today: date) -> tuple[l
             continue
         pages.append(_page(date.fromisoformat(row.date), content))
     return pages, unreadable
+
+
+def load_namings(db: Session, account_id: int, dek: bytes, today: date, zone: tzinfo) -> list[Naming]:
+    """The feelings named on the person's notes up to today, oldest first. Only the sealed feeling of a note is opened,
+    never its text; one that does not open is left out."""
+    namings: list[Naming] = []
+    limit = today.isoformat()
+    for row in db.execute(select(Note.uid, Note.date, Note.created_at, Note.feeling_enc)
+                          .where(Note.user_id == account_id, Note.date <= limit, Note.feeling_enc.is_not(None))
+                          .order_by(Note.date, Note.created_at, Note.id)):
+        feeling = diary._note_feeling(account_id, dek, row)
+        if feeling is None:
+            continue
+        day = date.fromisoformat(row.date)
+        local = row.created_at.astimezone(zone)
+        namings.append(Naming(day, feeling, local.hour if local.date() == day else None))
+    return namings
 
 
 # --- The pieces -----------------------------------------------------------------------------------------------------
@@ -232,6 +272,59 @@ def _extremes(pages: list[Page], main: str | None, today: date, span: int | None
     return {"count": len(rated), "best": best.day.isoformat(), "worst": worst.day.isoformat()}
 
 
+def daytime(hour: int) -> str:
+    """The part of the day an hour belongs to (``DAYTIMES``)."""
+    if 5 <= hour < 11:
+        return "morning"
+    if 11 <= hour < 17:
+        return "midday"
+    return "evening"
+
+
+def _fields() -> dict[str, int]:
+    return dict.fromkeys(feelings.QUADRANTS, 0)
+
+
+def feeling_stats(pages: list[Page], namings: list[Naming], main: str | None, today: date) -> dict[str, Any]:
+    """The feelings of the person: how the four fields spread over the last ``FEELING_WEEKS`` weeks (every naming
+    counts, on a note and for a day), the feelings named most, the main value on the days of each field (said only
+    with ``MIN_GROUP`` days) and the fields by the part of the day the notes were written in."""
+    every = [(page.day, page.feeling) for page in pages if page.feeling] + [(n.day, n.feeling) for n in namings]
+
+    monday = today - timedelta(days=today.weekday())
+    start = monday - timedelta(weeks=FEELING_WEEKS - 1)
+    weeks = [{"start": (start + timedelta(weeks=index)).isoformat(), "fields": _fields()}
+             for index in range(FEELING_WEEKS)]
+    for day, feeling in every:
+        if start <= day <= today:
+            weeks[(day - start).days // 7]["fields"][feelings.CATALOGUE[feeling]["quadrant"]] += 1
+
+    counted = Counter(feeling for _day, feeling in every)
+    top = [{"id": feeling, "quadrant": feelings.CATALOGUE[feeling]["quadrant"], "count": count}
+           for feeling, count in sorted(counted.items(), key=lambda pair: (-pair[1], pair[0]))[:TOP_FEELINGS]]
+
+    by_day: dict[date, list[dict[str, Any]]] = {}
+    for naming in namings:
+        by_day.setdefault(naming.day, []).append({"feeling": naming.feeling})
+    rated: dict[str, list[int]] = {quadrant: [] for quadrant in feelings.QUADRANTS}
+    if main:
+        for page in pages:
+            field = feelings.of_day(page.feeling, by_day.get(page.day, []))
+            if field and main in page.values:
+                rated[field].append(page.values[main])
+    fields = [{"quadrant": quadrant, "n": len(found),
+               "mean": _rounded(mean(found)) if len(found) >= MIN_GROUP else None}
+              for quadrant, found in rated.items()]
+
+    times = {part: _fields() for part in DAYTIMES}
+    for naming in namings:
+        if naming.hour is not None:
+            times[daytime(naming.hour)][feelings.CATALOGUE[naming.feeling]["quadrant"]] += 1
+
+    return {"total": len(every), "quadrants": list(feelings.QUADRANTS), "weeks": weeks, "top": top,
+            "fields": fields if main else [], "times": times}
+
+
 def writing(written: list[Page], photo_days: set[str], shared_days: set[str]) -> dict[str, int]:
     """How the written pages came about, and which of them carry photos or are shared. All of them out of ``total``."""
     ai = sum(1 for page in written if page.by_ai)
@@ -262,8 +355,9 @@ def _day_card(item: dict[str, Any] | None, rating: int | None = None) -> dict[st
     return card
 
 
-def compute(db: Session, account_id: int, dek: bytes, today: date, goal: int = streaks.DAILY) -> dict[str, Any]:
-    """All the statistics of the person, as of ``today`` in their time zone and with their weekly ``goal``."""
+def compute(db: Session, account_id: int, dek: bytes, today: date, goal: int = streaks.DAILY,
+            zone: tzinfo = UTC) -> dict[str, Any]:
+    """All the statistics of the person, as of ``today`` in their time ``zone`` and with their weekly ``goal``."""
     defs = [value for value in diary.list_values(db, account_id, dek) if value["active"] and not value["unreadable"]]
     main = defs[0]["id"] if defs else None
     pages, unreadable = load_pages(db, account_id, dek, today)
@@ -308,5 +402,6 @@ def compute(db: Session, account_id: int, dek: bytes, today: date, goal: int = s
         "tags": top_tags(pages),
         "extremes": spans,
         "writing": writing(written, photo_days, shared_days),
+        "feelings": feeling_stats(pages, load_namings(db, account_id, dek, today, zone), main, today),
         "year_ago": _day_card(cards.get(year_ago)),
     }

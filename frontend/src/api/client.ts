@@ -5,6 +5,7 @@
  */
 
 import i18n from 'i18next'
+import type { Field } from '../lib/feelings'
 
 import type { SecurityCalls } from '../vendor/nexkonten/SecurityBoxes'
 import type { AuthentikAddress } from '../vendor/nexoidc/oidc'
@@ -1035,6 +1036,22 @@ export type Stats = {
   extremes: Record<StatsSpan, StatsExtremes>
   writing: { total: number; ai: number; self: number; photos: number; shared: number }
   year_ago: StatsDay | null
+  /** Since 0.22.0; an older server leaves it out. */
+  feelings?: StatsFeelings
+}
+
+export type StatsFieldCounts = Record<Field, number>
+export type StatsDaytime = 'morning' | 'midday' | 'evening'
+
+/** The feelings named on notes and for days: the fields per week (the last 52, Monday first), the words named most,
+ * the main value on the days of each field (mean null while too few) and the fields by the part of the day. */
+export type StatsFeelings = {
+  total: number
+  quadrants: Field[]
+  weeks: { start: string; fields: StatsFieldCounts }[]
+  top: { id: string; quadrant: Field; count: number }[]
+  fields: { quadrant: Field; n: number; mean: number | null }[]
+  times: Record<StatsDaytime, StatsFieldCounts>
 }
 
 export const statsApi = {

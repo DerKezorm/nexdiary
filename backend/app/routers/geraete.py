@@ -37,8 +37,10 @@ from .teilen import SCHEMA_NAMES
 #: What nexdiary offers the app under ``/api/app/1`` besides the module's routes, the same in ``hello`` and ``me``
 #: (contract ``vertrag-app1.md`` 2): the diary itself (``routers/app1.py``), waiting for changes, sharing (module
 #: teilen) and the lean ways to the AI, the review, the statistics, the book, the time capsules and the family question;
-#: ``feelings``: notes and days take a feeling (``feeling`` in their bodies is known only from then on).
-FEATURES = ("diary", "wait", teilen_api.FEATURE, "ai", "review", "stats", "book", "capsules", "family", "feelings")
+#: ``feelings``: notes and days take a feeling (``feeling`` in their bodies is known only from then on);
+#: ``feeling_stats``: the statistics carry ``feelings`` (0.22.0).
+FEATURES = ("diary", "wait", teilen_api.FEATURE, "ai", "review", "stats", "book", "capsules", "family", "feelings",
+            "feeling_stats")
 
 
 def features() -> list[str]:

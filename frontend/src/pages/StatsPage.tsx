@@ -1,7 +1,7 @@
 /**
  * The statistics: streaks first (they keep people writing), then the year as a calendar,
  * one value over time, the best and the worst day, the weekdays, what goes together, the tags and how the pages come
- * about. Everything is worked out by the server from the own days only; this page draws it. The value most of it is
+ * about, and the feelings named on notes and days. Everything is worked out by the server from the own days only; this page draws it. The value most of it is
  * about is the first one the person asks for, under whatever name they gave it.
  */
 import { BookOpen, CalendarDays, Flame, Heart, History, Image, PenLine, Shield, Sparkles, Trophy } from 'lucide-react'
@@ -9,12 +9,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
-import { ApiError, statsApi, type Stats, type StatsDay, type StatsExtremes, type StatsRange, type StatsSpan, type StatsValue } from '../api/client'
+import { ApiError, statsApi, type Stats, type StatsDay, type StatsDaytime, type StatsExtremes, type StatsFeelings, type StatsFieldCounts, type StatsRange, type StatsSpan, type StatsValue } from '../api/client'
 import { ChartTip } from '../components/ChartTip'
+import { FeelingChip } from '../components/Feelings'
 import { YearAgo } from '../components/YearAgo'
 import { CoverImage } from '../covers/Cover'
 import { addDays, longDate, monthName, shortDay, weekdayName, weekdayShort } from '../lib/dates'
 import { errorText } from '../lib/errors'
+import { FIELD_FILL, type Field } from '../lib/feelings'
 import type { Box } from '../lib/tip'
 import { Segment } from './settings/ui'
 
@@ -144,6 +146,8 @@ export function StatsPage() {
             <Weekdays data={data} />
             <Together data={data} />
           </div>
+
+          {data.feelings && <FeelingStats feelings={data.feelings} value={data.value} />}
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Tags data={data} />
@@ -622,6 +626,157 @@ function BestWorst({ data }: { data: Stats }) {
         </div>
       ) : (
         <Hint value={value} />
+      )}
+    </Panel>
+  )
+}
+
+// --- the feelings: the four fields by week, the words named most, the main value per field, the parts of the day ----
+
+type FeelingRange = '12' | '26' | '52'
+const DAYTIMES: StatsDaytime[] = ['morning', 'midday', 'evening']
+
+function sumOf(counts: StatsFieldCounts): number {
+  return Object.values(counts).reduce((a, b) => a + b, 0)
+}
+
+/** One bar of the fields, side by side and as wide as their share; empty when nothing is counted. */
+function FieldShares({ counts, order }: { counts: StatsFieldCounts; order: Field[] }) {
+  const total = sumOf(counts)
+  return (
+    <div className="flex h-3.5 flex-1 overflow-hidden rounded-full bg-sheet-2">
+      {total > 0 && order.map((field) => counts[field] > 0 && <div key={field} className={FIELD_FILL[field]} style={{ width: `${(counts[field] / total) * 100}%` }} />)}
+    </div>
+  )
+}
+
+function FeelingStats({ feelings, value }: { feelings: StatsFeelings; value: StatsValue | null }) {
+  const { t, i18n } = useTranslation()
+  const format = useFormat()
+  const [range, setRange] = useState<FeelingRange>('12')
+  const order = feelings.quadrants
+  const weeks = feelings.weeks.slice(-Number(range))
+  const shown = weeks.reduce((all, week) => all + sumOf(week.fields), 0)
+  const highest = Math.max(1, ...weeks.map((week) => sumOf(week.fields)))
+  const listOf = (counts: StatsFieldCounts) =>
+    order.filter((field) => counts[field] > 0).map((field) => `${t(`feelings.fields.${field}`)} ${counts[field]}`).join(', ')
+  const rated = feelings.fields.some((row) => row.n > 0)
+  const timed = DAYTIMES.some((part) => sumOf(feelings.times[part]) > 0)
+
+  return (
+    <Panel
+      title={t('stats.feelings.title')}
+      text={t('stats.feelings.text')}
+      extra={
+        feelings.total > 0 && (
+          <Segment
+            label={t('stats.feelings.range')}
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: '12', label: t('stats.feelings.weeks12') },
+              { value: '26', label: t('stats.feelings.weeks26') },
+              { value: '52', label: t('stats.feelings.weeks52') },
+            ]}
+          />
+        )
+      }
+    >
+      {feelings.total === 0 ? (
+        <p className="text-sm text-muted" data-testid="feelings-none">{t('stats.feelings.none')}</p>
+      ) : (
+        <div className="space-y-6" data-testid="feeling-stats">
+          <div>
+            <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-ink-2" aria-hidden>
+              {order.map((field) => (
+                <li key={field} className="flex items-center gap-1.5">
+                  <span className={`h-2.5 w-2.5 rounded-sm ${FIELD_FILL[field]}`} /> {t(`feelings.fields.${field}`)}
+                </li>
+              ))}
+            </ul>
+            <ul className="flex h-32 items-end gap-[3px]" data-testid="feeling-weeks">
+              {weeks.map((week) => {
+                const total = sumOf(week.fields)
+                const date = shortDay(week.start, i18n.language)
+                const label = total ? t('stats.feelings.week', { date, list: listOf(week.fields) }) : t('stats.feelings.weekNone', { date })
+                return (
+                  <li key={week.start} title={label} aria-label={label} className="flex h-full flex-1 flex-col justify-end">
+                    {total === 0 ? (
+                      <div className="h-[3px] rounded-full bg-sheet-2" />
+                    ) : (
+                      <div className="flex flex-col-reverse overflow-hidden rounded-[3px]" style={{ height: `${Math.max(6, (total / highest) * 100)}%` }}>
+                        {order.map((field) => week.fields[field] > 0 && <div key={field} className={FIELD_FILL[field]} style={{ height: `${(week.fields[field] / total) * 100}%` }} />)}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="mt-2 text-xs text-muted">{t('stats.feelings.count', { count: shown })}</p>
+          </div>
+
+          <div className={`grid gap-6 ${value && feelings.fields.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-ink-2">{t('stats.feelings.topTitle')}</h3>
+              <ul className="space-y-2" data-testid="feeling-top">
+                {feelings.top.map((row) => (
+                  <li key={row.id} className="flex items-center gap-3 text-sm">
+                    <span className="w-36 shrink-0"><FeelingChip feeling={row.id} /></span>
+                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-sheet-2">
+                      <div className={`h-full rounded-full ${FIELD_FILL[row.quadrant]}`} style={{ width: `${(row.count / (feelings.top[0]?.count || 1)) * 100}%` }} />
+                    </div>
+                    <span className="w-16 text-right text-muted tabular-nums">{t('stats.feelings.times', { count: row.count })}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {value && feelings.fields.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold text-ink-2">{t('stats.feelings.fieldsTitle', { name: value.name })}</h3>
+                <p className="mb-3 text-xs text-muted">{t('stats.feelings.fieldsText', { name: value.name })}</p>
+                <ul className="space-y-2.5" data-testid="feeling-fields">
+                  {feelings.fields.map((row) => (
+                    <li key={row.quadrant} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                      <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold sm:w-36 sm:flex-none">
+                        <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${FIELD_FILL[row.quadrant]}`} aria-hidden /> {t(`feelings.fields.${row.quadrant}`)}
+                      </span>
+                      <div className="order-last h-2.5 basis-full overflow-hidden rounded-full bg-sheet-2 sm:order-none sm:basis-0 sm:flex-1">
+                        {row.mean !== null && <div className={`h-full rounded-full ${FIELD_FILL[row.quadrant]}`} style={{ width: `${(row.mean / 10) * 100}%` }} />}
+                      </div>
+                      <span className="shrink-0 text-right text-xs text-muted tabular-nums sm:w-32">
+                        {row.mean === null ? t('stats.feelings.fieldThin') : `${format.decimal(row.mean)} · ${t('stats.feelings.fieldDays', { count: row.n })}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {rated && <p className="mt-3 text-xs text-muted">{t('stats.feelings.fieldsNote')}</p>}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold text-ink-2">{t('stats.feelings.daytimeTitle')}</h3>
+            <p className="mb-3 text-xs text-muted">{t('stats.feelings.daytimeText')}</p>
+            {timed ? (
+              <ul className="space-y-2" data-testid="feeling-daytimes">
+                {DAYTIMES.map((part) => {
+                  const counts = feelings.times[part]
+                  const total = sumOf(counts)
+                  return (
+                    <li key={part} className="flex items-center gap-3 text-sm" aria-label={`${t(`stats.feelings.${part}`)}: ${total ? listOf(counts) : '0'}`}>
+                      <span className="w-20 shrink-0 font-semibold">{t(`stats.feelings.${part}`)}</span>
+                      <FieldShares counts={counts} order={order} />
+                      <span className="w-8 text-right text-xs text-muted tabular-nums">{total}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">{t('stats.feelings.daytimeNone')}</p>
+            )}
+          </div>
+        </div>
       )}
     </Panel>
   )
