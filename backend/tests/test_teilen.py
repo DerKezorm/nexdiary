@@ -70,8 +70,8 @@ def test_the_dialog_names_the_day_by_its_date_and_offers_reading_with_two_switch
     body = answer.json()
     assert body["thing"] == {"kind": "day", "id": _id(family), "name": "5. Oktober 2026"}
     assert body["levels"] == ["read"] and body["default_level"] == "read"
-    assert body["options"] == [{"key": "with_values", "words": {"de": "Werte", "en": "Values"}, "default": False},
-                               {"key": "with_notes", "words": {"de": "Notizen", "en": "Notes"}, "default": False}]
+    assert body["options"] == [{"key": "with_values", "words": {"de": "Werte", "en": "Values", "fr": "Valeurs"}, "default": False},
+                               {"key": "with_notes", "words": {"de": "Notizen", "en": "Notes", "fr": "Notes"}, "default": False}]
     assert body["owner"]["id"] == family.jule_id and body["people"] == []
     assert body["me"]["level"] == "owner" and body["guest"] == {"offered": False, "allowed": False, "link": None}
     assert family.word not in answer.text and family.secret not in answer.text

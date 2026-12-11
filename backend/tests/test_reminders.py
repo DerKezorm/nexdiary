@@ -440,6 +440,9 @@ def test_the_words_in_both_languages_and_for_one_page() -> None:
     assert reminders.text("de", "goal", 3, None) == "Noch 3 Einträge für dein Wochenziel."
     assert reminders.text("en", "goal", 1, None) == "1 more entry for your weekly goal."
     assert reminders.text("en-GB", "goal", 2, "Why?") == "2 more entries for your weekly goal. Today's question: Why?"
+    assert reminders.text("fr", "goal", 1, None) == "Encore 1 entrée pour votre objectif hebdomadaire."
+    assert reminders.text("fr-CA", "pause", 3, "Pourquoi ?") == \
+        "Rien d’écrit depuis 3 jours. Envie de quelques lignes ? Question du jour : Pourquoi ?"
 
 
 def test_only_the_own_pages_decide(client: TestClient, account: Account, push_service: FakePushService,

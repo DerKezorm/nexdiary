@@ -731,7 +731,7 @@
       "skip": "Ne pas me rappeler quand j’ai écrit aujourd’hui",
       "skipHint": "Une note par jour suffit.",
       "withPrompt": "Avec une question du jour",
-      "withPromptHint": "Le rappel apporte une suggestion d’écriture, comme « Qu’est-ce qui vous a rendu heureux aujourd’hui ? »",
+      "withPromptHint": "Le rappel apporte une suggestion d’écriture, comme « Qu’est-ce qui vous a fait plaisir aujourd’hui ? »",
       "goalRisk": "Me rappeler quand mon objectif hebdomadaire est en danger",
       "goalRiskHint": "À l’heure choisie, quand vous n’avez pas écrit aujourd’hui et que les jours restants dans la semaine suffisent tout juste pour votre objectif. Par exemple : objectif 3, 2 encore ouverts, vendredi. Il remplace alors l’autre rappel de ce jour.",
       "goalText_one": "Encore {{count}} entrée pour votre objectif hebdomadaire.",
@@ -742,7 +742,7 @@
       "pauseText_one": "Rien d’écrit depuis hier. Envie de quelques lignes ?",
       "pauseText_other": "Rien d’écrit depuis {{count}} jours. Envie de quelques lignes ?",
       "asked": " Question du jour : {{question}}",
-      "example": "Qu’est-ce qui vous a rendu heureux ?",
+      "example": "Qu’est-ce qui vous a fait plaisir ?",
       "saved": "Enregistré."
     },
     "devices": {

@@ -63,6 +63,14 @@ TEXTS = {
         "goal_one": "1 more entry for your weekly goal.",
         "goal": "{n} more entries for your weekly goal.",
     },
+    "fr": {
+        "daily": "Comment était votre journée ?",
+        "pause_one": "Rien d’écrit depuis hier. Envie de quelques lignes ?",
+        "pause": "Rien d’écrit depuis {n} jours. Envie de quelques lignes ?",
+        "asked": " Question du jour : {question}",
+        "goal_one": "Encore 1 entrée pour votre objectif hebdomadaire.",
+        "goal": "Encore {n} entrées pour votre objectif hebdomadaire.",
+    },
 }
 TITLE = "nexdiary"
 #: Where a tap leads: the quick note on a phone, Today on a computer.
@@ -72,7 +80,8 @@ TAG = "reminder"
 
 
 def language_of(code: str) -> str:
-    return "de" if (code or "").split("-")[0].lower() == "de" else "en"
+    base = (code or "").split("-")[0].lower()
+    return base if base in ("de", "fr") else "en"
 
 
 # --- The choice of a person -----------------------------------------------------------------------------------------
@@ -253,12 +262,12 @@ def text(lang: str, mode: str, pause: int, question: str | None) -> str:
 
 
 def _questions(db: Session, account: Account, day: date, wanted: bool) -> dict[str, str | None]:
-    """The question of the day in both languages, when the person wants it along; none else."""
+    """The question of the day in every language of the reminders, when the person wants it along; none else."""
     if not wanted:
-        return {"de": None, "en": None}
+        return {lang: None for lang in TEXTS}
     dek = vault.dek_for(account.id)
     out: dict[str, str | None] = {}
-    for lang in ("de", "en"):
+    for lang in TEXTS:
         found = prompts.question_of_day(db, account.id, dek, day, lang)
         out[lang] = found["text"] if found else None
     return out

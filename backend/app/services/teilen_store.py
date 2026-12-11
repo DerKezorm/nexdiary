@@ -44,8 +44,8 @@ LEVELS = (nexteilen.READ,)
 VALUES = "with_values"
 NOTES = "with_notes"
 OPTIONS = (
-    nexteilen.Option(VALUES, {"de": "Werte", "en": "Values"}),
-    nexteilen.Option(NOTES, {"de": "Notizen", "en": "Notes"}),
+    nexteilen.Option(VALUES, {"de": "Werte", "en": "Values", "fr": "Valeurs"}),
+    nexteilen.Option(NOTES, {"de": "Notizen", "en": "Notes", "fr": "Notes"}),
 )
 #: Where the browser opens a day shared with somebody.
 LINK = "/geteilt/{owner}/{date}"
@@ -75,11 +75,8 @@ def _canonical(text: str) -> str:
 
 
 def date_words(day: str, language: str) -> str:
-    """The date as a person reads it: "5. Oktober 2026", "5 October 2026" (German or English, like the pushes)."""
-    moment = date.fromisoformat(day)
-    lang = notices.language_of(language)
-    month = notices.MONTHS[lang][moment.month - 1]
-    return f"{moment.day}. {month} {moment.year}" if lang == "de" else f"{moment.day} {month} {moment.year}"
+    """The date as a person reads it: "5. Oktober 2026", "5 October 2026", "5 octobre 2026" (like the pushes)."""
+    return notices.date_words(day, notices.language_of(language))
 
 
 def configure() -> None:

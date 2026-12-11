@@ -99,11 +99,19 @@ TEXTS = {
         "opened_self": "Your letter to yourself has opened.",
         "opened_gone": "A time capsule from a deleted account has opened.",
     },
+    "fr": {
+        "title": "Capsule temporelle",
+        "arrived": "{name} vous a envoyé une capsule temporelle. Elle s’ouvrira le {date}.",
+        "opened": "Une capsule temporelle de {name} s’est ouverte.",
+        "opened_self": "Votre lettre à vous-même s’est ouverte.",
+        "opened_gone": "Une capsule temporelle d’un compte supprimé s’est ouverte.",
+    },
 }
 
 
 def language_of(code: str) -> str:
-    return "de" if (code or "").split("-")[0].lower() == "de" else "en"
+    base = (code or "").split("-")[0].lower()
+    return base if base in ("de", "fr") else "en"
 
 
 def check_uid(value: str) -> str:
@@ -1096,9 +1104,7 @@ def tidy_after_deletion(db: Session) -> list[str]:
 
 
 def _date_words(day: str, lang: str) -> str:
-    moment = date.fromisoformat(day)
-    month = notices.MONTHS[lang][moment.month - 1]
-    return f"{moment.day}. {month} {moment.year}" if lang == "de" else f"{moment.day} {month} {moment.year}"
+    return notices.date_words(day, lang)
 
 
 def _claim(db: Session, capsule_id: int, user_id: int, column: str) -> bool:

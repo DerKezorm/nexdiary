@@ -20,8 +20,8 @@ from .conftest import TAB, make_account, new_client
         ({"Accept-Language": "de-DE,de;q=0.9,en;q=0.8"}, "Stimmung"),
         # A language nexdiary does not have is passed over for the next one it has.
         ({"Accept-Language": "it-IT,de;q=0.8"}, "Stimmung"),
-        # French is built in (0.16.0); the starting values have German and English names only, so English.
-        ({"Accept-Language": "fr-FR,de;q=0.8"}, "Mood"),
+        # French is built in (0.16.0), and the starting values have French names too.
+        ({"Accept-Language": "fr-FR,de;q=0.8"}, "Humeur"),
         ({"X-Nexdiary-Language": "en", "Accept-Language": "de-DE"}, "Mood"),
         ({"Accept-Language": "en-GB"}, "Mood"),
         ({}, "Mood"),
