@@ -1,4 +1,26 @@
 {
+  "0.21.0": {
+    "lead": "nexdiary now speaks French almost everywhere.",
+    "sections": [
+      {
+        "title": "Feelings in French",
+        "where": "Today; Quick note; Day page; Writing",
+        "body": "If you use nexdiary in French, the 48 feelings now have French words, and the AI gets them that way too. The four fields are called Dans l’élan, Sous tension, Au calme and Au ralenti in French."
+      },
+      {
+        "title": "Notifications and mails in French",
+        "where": "My account › Notifications",
+        "body": "Reminders, sign-in notices, time capsules, notifications of paired devices and the mails that go with them now come in French for a French account. New French accounts also start with French values such as Humeur and Sommeil."
+      },
+      {
+        "title": "Family question in French",
+        "where": "My account › Writing",
+        "body": "The 64 questions of the family question now come in French as well. Thanks to Alan, who translated all of it."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.20.0": {
     "lead": "Notes and days can now carry a feeling.",
     "sections": [
