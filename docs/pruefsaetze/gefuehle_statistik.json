@@ -1,0 +1,2419 @@
+{
+ "functions": [
+  "stats.feeling_stats",
+  "stats.daytime"
+ ],
+ "weeks": 52,
+ "top": 5,
+ "min_group": 5,
+ "daytimes": [
+  {
+   "hour": 0,
+   "part": "evening"
+  },
+  {
+   "hour": 1,
+   "part": "evening"
+  },
+  {
+   "hour": 2,
+   "part": "evening"
+  },
+  {
+   "hour": 3,
+   "part": "evening"
+  },
+  {
+   "hour": 4,
+   "part": "evening"
+  },
+  {
+   "hour": 5,
+   "part": "morning"
+  },
+  {
+   "hour": 6,
+   "part": "morning"
+  },
+  {
+   "hour": 7,
+   "part": "morning"
+  },
+  {
+   "hour": 8,
+   "part": "morning"
+  },
+  {
+   "hour": 9,
+   "part": "morning"
+  },
+  {
+   "hour": 10,
+   "part": "morning"
+  },
+  {
+   "hour": 11,
+   "part": "midday"
+  },
+  {
+   "hour": 12,
+   "part": "midday"
+  },
+  {
+   "hour": 13,
+   "part": "midday"
+  },
+  {
+   "hour": 14,
+   "part": "midday"
+  },
+  {
+   "hour": 15,
+   "part": "midday"
+  },
+  {
+   "hour": 16,
+   "part": "midday"
+  },
+  {
+   "hour": 17,
+   "part": "evening"
+  },
+  {
+   "hour": 18,
+   "part": "evening"
+  },
+  {
+   "hour": 19,
+   "part": "evening"
+  },
+  {
+   "hour": 20,
+   "part": "evening"
+  },
+  {
+   "hour": 21,
+   "part": "evening"
+  },
+  {
+   "hour": 22,
+   "part": "evening"
+  },
+  {
+   "hour": 23,
+   "part": "evening"
+  }
+ ],
+ "cases": [
+  {
+   "name": "nothing named",
+   "today": "2026-12-11",
+   "main": "v1",
+   "days": [
+    {
+     "date": "2026-12-10",
+     "feeling": null,
+     "value": 6
+    }
+   ],
+   "namings": [],
+   "expect": {
+    "total": 0,
+    "quadrants": [
+     "high_pleasant",
+     "high_unpleasant",
+     "low_pleasant",
+     "low_unpleasant"
+    ],
+    "weeks": [
+     {
+      "start": "2025-12-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-04",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-11",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-18",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-25",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-01",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-08",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-03",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-10",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-17",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-24",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-31",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-07",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-14",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-21",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-28",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-12-07",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     }
+    ],
+    "top": [],
+    "fields": [
+     {
+      "quadrant": "high_pleasant",
+      "n": 0,
+      "mean": null
+     },
+     {
+      "quadrant": "high_unpleasant",
+      "n": 0,
+      "mean": null
+     },
+     {
+      "quadrant": "low_pleasant",
+      "n": 0,
+      "mean": null
+     },
+     {
+      "quadrant": "low_unpleasant",
+      "n": 0,
+      "mean": null
+     }
+    ],
+    "times": {
+     "morning": {
+      "high_pleasant": 0,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     },
+     "midday": {
+      "high_pleasant": 0,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     },
+     "evening": {
+      "high_pleasant": 0,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "no value asked",
+   "today": "2026-12-11",
+   "main": null,
+   "days": [
+    {
+     "date": "2026-12-10",
+     "feeling": "calm",
+     "value": null
+    }
+   ],
+   "namings": [
+    {
+     "date": "2026-12-10",
+     "feeling": "angry",
+     "hour": 9
+    }
+   ],
+   "expect": {
+    "total": 2,
+    "quadrants": [
+     "high_pleasant",
+     "high_unpleasant",
+     "low_pleasant",
+     "low_unpleasant"
+    ],
+    "weeks": [
+     {
+      "start": "2025-12-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-04",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-11",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-18",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-25",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-01",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-08",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-03",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-10",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-17",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-24",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-31",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-07",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-14",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-21",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-28",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-12-07",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 1,
+       "low_pleasant": 1,
+       "low_unpleasant": 0
+      }
+     }
+    ],
+    "top": [
+     {
+      "id": "angry",
+      "quadrant": "high_unpleasant",
+      "count": 1
+     },
+     {
+      "id": "calm",
+      "quadrant": "low_pleasant",
+      "count": 1
+     }
+    ],
+    "fields": [],
+    "times": {
+     "morning": {
+      "high_pleasant": 0,
+      "high_unpleasant": 1,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     },
+     "midday": {
+      "high_pleasant": 0,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     },
+     "evening": {
+      "high_pleasant": 0,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "days and notes over two weeks",
+   "today": "2026-12-02",
+   "main": "v1",
+   "days": [
+    {
+     "date": "2026-11-23",
+     "feeling": "calm",
+     "value": 8
+    },
+    {
+     "date": "2026-11-24",
+     "feeling": "happy",
+     "value": 9
+    },
+    {
+     "date": "2026-11-25",
+     "feeling": "at_peace",
+     "value": 7
+    },
+    {
+     "date": "2026-11-26",
+     "feeling": "tired",
+     "value": 3
+    },
+    {
+     "date": "2026-11-27",
+     "feeling": "relaxed",
+     "value": 7
+    },
+    {
+     "date": "2026-11-28",
+     "feeling": "calm",
+     "value": 6
+    },
+    {
+     "date": "2026-11-29",
+     "feeling": null,
+     "value": 5
+    },
+    {
+     "date": "2026-11-30",
+     "feeling": "grateful",
+     "value": 9
+    },
+    {
+     "date": "2026-12-01",
+     "feeling": "sparkly",
+     "value": 4
+    },
+    {
+     "date": "2026-12-02",
+     "feeling": "tired",
+     "value": 4
+    }
+   ],
+   "namings": [
+    {
+     "date": "2026-11-23",
+     "feeling": "nervous",
+     "hour": 4
+    },
+    {
+     "date": "2026-11-23",
+     "feeling": "excited",
+     "hour": 5
+    },
+    {
+     "date": "2026-11-25",
+     "feeling": "content",
+     "hour": 10
+    },
+    {
+     "date": "2026-11-25",
+     "feeling": "angry",
+     "hour": 11
+    },
+    {
+     "date": "2026-11-27",
+     "feeling": "stressed",
+     "hour": 16
+    },
+    {
+     "date": "2026-11-29",
+     "feeling": "sad",
+     "hour": 17
+    },
+    {
+     "date": "2026-11-29",
+     "feeling": "lonely",
+     "hour": null
+    },
+    {
+     "date": "2026-12-01",
+     "feeling": "nervous",
+     "hour": 23
+    },
+    {
+     "date": "2026-12-02",
+     "feeling": "nervous",
+     "hour": 0
+    }
+   ],
+   "expect": {
+    "total": 17,
+    "quadrants": [
+     "high_pleasant",
+     "high_unpleasant",
+     "low_pleasant",
+     "low_unpleasant"
+    ],
+    "weeks": [
+     {
+      "start": "2025-12-08",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-04",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-11",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-18",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-25",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-01",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-08",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-03",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-10",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-17",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-24",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-31",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-07",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-14",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-21",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-28",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-23",
+      "fields": {
+       "high_pleasant": 2,
+       "high_unpleasant": 3,
+       "low_pleasant": 5,
+       "low_unpleasant": 3
+      }
+     },
+     {
+      "start": "2026-11-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 2,
+       "low_pleasant": 1,
+       "low_unpleasant": 1
+      }
+     }
+    ],
+    "top": [
+     {
+      "id": "nervous",
+      "quadrant": "high_unpleasant",
+      "count": 3
+     },
+     {
+      "id": "calm",
+      "quadrant": "low_pleasant",
+      "count": 2
+     },
+     {
+      "id": "tired",
+      "quadrant": "low_unpleasant",
+      "count": 2
+     },
+     {
+      "id": "angry",
+      "quadrant": "high_unpleasant",
+      "count": 1
+     },
+     {
+      "id": "at_peace",
+      "quadrant": "low_pleasant",
+      "count": 1
+     }
+    ],
+    "fields": [
+     {
+      "quadrant": "high_pleasant",
+      "n": 1,
+      "mean": null
+     },
+     {
+      "quadrant": "high_unpleasant",
+      "n": 1,
+      "mean": null
+     },
+     {
+      "quadrant": "low_pleasant",
+      "n": 5,
+      "mean": 7.4
+     },
+     {
+      "quadrant": "low_unpleasant",
+      "n": 3,
+      "mean": null
+     }
+    ],
+    "times": {
+     "morning": {
+      "high_pleasant": 1,
+      "high_unpleasant": 0,
+      "low_pleasant": 1,
+      "low_unpleasant": 0
+     },
+     "midday": {
+      "high_pleasant": 0,
+      "high_unpleasant": 2,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     },
+     "evening": {
+      "high_pleasant": 0,
+      "high_unpleasant": 3,
+      "low_pleasant": 0,
+      "low_unpleasant": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "a tie is broken by the id, older than a year is left out of the weeks",
+   "today": "2026-12-11",
+   "main": "v1",
+   "days": [
+    {
+     "date": "2025-12-01",
+     "feeling": "proud",
+     "value": 6
+    },
+    {
+     "date": "2025-12-08",
+     "feeling": "bored",
+     "value": 2
+    },
+    {
+     "date": "2026-12-11",
+     "feeling": "angry",
+     "value": 4
+    }
+   ],
+   "namings": [
+    {
+     "date": "2026-12-11",
+     "feeling": "bored",
+     "hour": 12
+    },
+    {
+     "date": "2026-12-11",
+     "feeling": "proud",
+     "hour": 20
+    },
+    {
+     "date": "2026-12-11",
+     "feeling": "cheerful",
+     "hour": 7
+    },
+    {
+     "date": "2026-12-11",
+     "feeling": "hopeful",
+     "hour": 7
+    }
+   ],
+   "expect": {
+    "total": 7,
+    "quadrants": [
+     "high_pleasant",
+     "high_unpleasant",
+     "low_pleasant",
+     "low_unpleasant"
+    ],
+    "weeks": [
+     {
+      "start": "2025-12-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2025-12-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-01-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-02-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-03-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-04-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-04",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-11",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-18",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-05-25",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-01",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-08",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-15",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-22",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-06-29",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-06",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-13",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-20",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-07-27",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-03",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-10",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-17",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-24",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-08-31",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-07",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-14",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-21",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-09-28",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-05",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-12",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-19",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-10-26",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-02",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-09",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-16",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-23",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-11-30",
+      "fields": {
+       "high_pleasant": 0,
+       "high_unpleasant": 0,
+       "low_pleasant": 0,
+       "low_unpleasant": 0
+      }
+     },
+     {
+      "start": "2026-12-07",
+      "fields": {
+       "high_pleasant": 3,
+       "high_unpleasant": 1,
+       "low_pleasant": 0,
+       "low_unpleasant": 1
+      }
+     }
+    ],
+    "top": [
+     {
+      "id": "bored",
+      "quadrant": "low_unpleasant",
+      "count": 2
+     },
+     {
+      "id": "proud",
+      "quadrant": "high_pleasant",
+      "count": 2
+     },
+     {
+      "id": "angry",
+      "quadrant": "high_unpleasant",
+      "count": 1
+     },
+     {
+      "id": "cheerful",
+      "quadrant": "high_pleasant",
+      "count": 1
+     },
+     {
+      "id": "hopeful",
+      "quadrant": "high_pleasant",
+      "count": 1
+     }
+    ],
+    "fields": [
+     {
+      "quadrant": "high_pleasant",
+      "n": 1,
+      "mean": null
+     },
+     {
+      "quadrant": "high_unpleasant",
+      "n": 1,
+      "mean": null
+     },
+     {
+      "quadrant": "low_pleasant",
+      "n": 0,
+      "mean": null
+     },
+     {
+      "quadrant": "low_unpleasant",
+      "n": 1,
+      "mean": null
+     }
+    ],
+    "times": {
+     "morning": {
+      "high_pleasant": 2,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     },
+     "midday": {
+      "high_pleasant": 0,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 1
+     },
+     "evening": {
+      "high_pleasant": 1,
+      "high_unpleasant": 0,
+      "low_pleasant": 0,
+      "low_unpleasant": 0
+     }
+    }
+   }
+  }
+ ]
+}

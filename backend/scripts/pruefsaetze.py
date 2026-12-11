@@ -2,9 +2,10 @@
 
 The iPhone and iPad app computes some things itself, always when it keeps the diary on the device and without a
 connection otherwise (contract ``vertrag-app1.md`` 9): the streak, the cover it suggests, the question of the day, the
-short entry, words and excerpts, the shape of a templated text, the family question. Its ports read these files in
-their own tests and must come to the same results. Every value here is computed by the server's own functions, so the
-files are the server's word; ``tests/test_pruefsaetze.py`` fails while they do not match the code.
+short entry, words and excerpts, the shape of a templated text, the family question, the feelings in the
+statistics. Its ports read these files in their own tests and must come to the same results. Every value here is
+computed by the server's own functions, so the files are the server's word; ``tests/test_pruefsaetze.py`` fails while
+they do not match the code.
 
 Only made-up input. After a change of those functions:
 
@@ -23,7 +24,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 TARGET = BACKEND.parent / "docs" / "pruefsaetze"
 sys.path.insert(0, str(BACKEND))
 
-from app.services import covers, diary, family, feelings, prompts, short_entry, streaks, templates  # noqa: E402
+from app.services import covers, diary, family, feelings, prompts, short_entry, stats, streaks, templates  # noqa: E402
 
 
 def _plain(value: Any) -> Any:
@@ -163,6 +164,62 @@ def feelings_set() -> dict[str, Any]:
     }
 
 
+def _feeling_case(name: str, today: str, main: str | None, days: list[dict[str, Any]],
+                  namings: list[dict[str, Any]]) -> dict[str, Any]:
+    """One case of ``stats.feeling_stats``: days with the feeling of the whole day and the main value's rating, the
+    feelings named on notes with the hour they were named in (None: written on another day)."""
+    pages = [stats.Page(date.fromisoformat(day["date"]), False, 0, (),
+                        {main: day["value"]} if main and day.get("value") is not None else {}, False, "",
+                        feelings.kept(day.get("feeling"))) for day in days]
+    found = [stats.Naming(date.fromisoformat(item["date"]), item["feeling"], item["hour"]) for item in namings]
+    return {"name": name, "today": today, "main": main, "days": days, "namings": namings,
+            "expect": stats.feeling_stats(pages, found, main, date.fromisoformat(today))}
+
+
+def _rated_days(first: str, pattern: list[tuple[str | None, int | None]]) -> list[dict[str, Any]]:
+    start = date.fromisoformat(first)
+    return [{"date": (start + timedelta(days=index)).isoformat(), "feeling": feeling, "value": value}
+            for index, (feeling, value) in enumerate(pattern)]
+
+
+def feeling_stats_set() -> dict[str, Any]:
+    """The feelings in the statistics (``stats.feeling_stats``): weeks by field, the words named most, the main value
+    per field, the fields by the part of the day."""
+    calm_days = _rated_days("2026-11-23", [("calm", 8), ("happy", 9), ("at_peace", 7), ("tired", 3), ("relaxed", 7),
+                                           ("calm", 6), (None, 5), ("grateful", 9), ("sparkly", 4), ("tired", 4)])
+    return {
+        "functions": ["stats.feeling_stats", "stats.daytime"],
+        "weeks": stats.FEELING_WEEKS, "top": stats.TOP_FEELINGS, "min_group": stats.MIN_GROUP,
+        "daytimes": [{"hour": hour, "part": stats.daytime(hour)} for hour in range(24)],
+        "cases": [
+            _feeling_case("nothing named", "2026-12-11", "v1",
+                          [{"date": "2026-12-10", "feeling": None, "value": 6}], []),
+            _feeling_case("no value asked", "2026-12-11", None,
+                          [{"date": "2026-12-10", "feeling": "calm", "value": None}],
+                          [{"date": "2026-12-10", "feeling": "angry", "hour": 9}]),
+            _feeling_case("days and notes over two weeks", "2026-12-02", "v1", calm_days, [
+                {"date": "2026-11-23", "feeling": "nervous", "hour": 4},
+                {"date": "2026-11-23", "feeling": "excited", "hour": 5},
+                {"date": "2026-11-25", "feeling": "content", "hour": 10},
+                {"date": "2026-11-25", "feeling": "angry", "hour": 11},
+                {"date": "2026-11-27", "feeling": "stressed", "hour": 16},
+                {"date": "2026-11-29", "feeling": "sad", "hour": 17},
+                {"date": "2026-11-29", "feeling": "lonely", "hour": None},
+                {"date": "2026-12-01", "feeling": "nervous", "hour": 23},
+                {"date": "2026-12-02", "feeling": "nervous", "hour": 0},
+            ]),
+            _feeling_case("a tie is broken by the id, older than a year is left out of the weeks", "2026-12-11", "v1",
+                          [{"date": "2025-12-01", "feeling": "proud", "value": 6},
+                           {"date": "2025-12-08", "feeling": "bored", "value": 2},
+                           {"date": "2026-12-11", "feeling": "angry", "value": 4}],
+                          [{"date": "2026-12-11", "feeling": "bored", "hour": 12},
+                           {"date": "2026-12-11", "feeling": "proud", "hour": 20},
+                           {"date": "2026-12-11", "feeling": "cheerful", "hour": 7},
+                           {"date": "2026-12-11", "feeling": "hopeful", "hour": 7}]),
+        ],
+    }
+
+
 # --- Short entry, words, excerpt, templates, the family question -----------------------------------------------------
 
 
@@ -226,6 +283,7 @@ SETS = {
     "vorlagen.json": templates_set,
     "familienfrage.json": family_set,
     "gefuehle.json": feelings_set,
+    "gefuehle_statistik.json": feeling_stats_set,
 }
 
 
