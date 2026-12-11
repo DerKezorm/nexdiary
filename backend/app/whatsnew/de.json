@@ -1,4 +1,16 @@
 {
+  "0.22.0": {
+    "lead": "Die Statistik zeigt jetzt deine Gefühle.",
+    "sections": [
+      {
+        "title": "Deine Gefühle",
+        "where": "Statistik",
+        "body": "Ein neuer Abschnitt zeigt, wie sich die vier Felder über 12, 26 oder 52 Wochen verteilen, welche Gefühle du am häufigsten benennst und wie dein erster Wert an den Tagen jedes Felds im Schnitt liegt. Dazu siehst du, welche Felder morgens, mittags und abends an deinen Notizen stehen. Einen Schnitt gibt es erst ab fünf Tagen, und zusammen heißt nicht wegen. Danke an Alan für die Idee."
+      }
+    ],
+    "smallTitle": "",
+    "small": []
+  },
   "0.21.0": {
     "lead": "nexdiary spricht jetzt fast überall Französisch.",
     "sections": [
