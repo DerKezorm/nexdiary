@@ -213,7 +213,8 @@ def family_set() -> dict[str, Any]:
     return {"functions": ["family.question_of", "family.words_of"],
             "rule": "questions[order[toordinal(day) % len(order)]], toordinal counting 0001-01-01 as 1",
             "prefix": family.PREFIX, "order": list(family._ORDER),
-            "questions": [{"de": german, "en": english} for german, english in family.QUESTIONS],
+            "questions": [{"de": german, "en": english, "fr": french}
+                          for (german, english), french in zip(family.QUESTIONS, family.FRENCH, strict=True)],
             "days": [{"day": day, "expect": family.question_of(day)} for day in days]}
 
 

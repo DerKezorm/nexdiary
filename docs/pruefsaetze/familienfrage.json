@@ -74,259 +74,323 @@
  "questions": [
   {
    "de": "Was war heute das Leckerste, das du gegessen hast?",
-   "en": "What was the tastiest thing you ate today?"
+   "en": "What was the tastiest thing you ate today?",
+   "fr": "Qu’as-tu mangé de meilleur aujourd’hui ?"
   },
   {
    "de": "Worüber hast du heute gelacht?",
-   "en": "What made you laugh today?"
+   "en": "What made you laugh today?",
+   "fr": "Qu’est-ce qui t’a fait rire aujourd’hui ?"
   },
   {
    "de": "Was hast du heute Neues gelernt?",
-   "en": "What did you learn today?"
+   "en": "What did you learn today?",
+   "fr": "Qu’as-tu appris aujourd’hui ?"
   },
   {
    "de": "Welches Tier hast du heute gesehen?",
-   "en": "Which animal did you see today?"
+   "en": "Which animal did you see today?",
+   "fr": "Quel animal as-tu vu aujourd’hui ?"
   },
   {
    "de": "Was war heute dein schönster Moment?",
-   "en": "What was your best moment today?"
+   "en": "What was your best moment today?",
+   "fr": "Quel a été ton plus beau moment aujourd’hui ?"
   },
   {
    "de": "Welche Farbe hatte dein Tag?",
-   "en": "What colour was your day?"
+   "en": "What colour was your day?",
+   "fr": "De quelle couleur était ta journée ?"
   },
   {
    "de": "Was hat dich heute überrascht?",
-   "en": "What surprised you today?"
+   "en": "What surprised you today?",
+   "fr": "Quelle a été la surprise de ta journée ?"
   },
   {
    "de": "Wem hast du heute geholfen?",
-   "en": "Who did you help today?"
+   "en": "Who did you help today?",
+   "fr": "Qui as-tu aidé aujourd’hui ?"
   },
   {
    "de": "Was hast du heute draußen entdeckt?",
-   "en": "What did you discover outside today?"
+   "en": "What did you discover outside today?",
+   "fr": "Qu’as-tu découvert dehors aujourd’hui ?"
   },
   {
    "de": "Welches Lied ging dir heute durch den Kopf?",
-   "en": "Which song was in your head today?"
+   "en": "Which song was in your head today?",
+   "fr": "Quelle chanson te trottait dans la tête aujourd’hui ?"
   },
   {
    "de": "Was hast du heute zum ersten Mal gemacht?",
-   "en": "What did you do for the first time today?"
+   "en": "What did you do for the first time today?",
+   "fr": "Qu’as-tu fait pour la première fois aujourd’hui ?"
   },
   {
    "de": "Wenn dein Tag ein Wetter wäre, welches wäre er?",
-   "en": "If your day were weather, what would it be?"
+   "en": "If your day were weather, what would it be?",
+   "fr": "Si ta journée était une météo, laquelle serait-elle ?"
   },
   {
    "de": "Was war heute ein bisschen lustig?",
-   "en": "What was a little bit funny today?"
+   "en": "What was a little bit funny today?",
+   "fr": "Qu’est-ce qui était un peu drôle aujourd’hui ?"
   },
   {
    "de": "Womit hast du heute am liebsten gespielt oder gearbeitet?",
-   "en": "What did you most enjoy playing or working with today?"
+   "en": "What did you most enjoy playing or working with today?",
+   "fr": "Avec quoi as-tu préféré jouer ou travailler aujourd’hui ?"
   },
   {
    "de": "Was hat heute gut gerochen?",
-   "en": "What smelled good today?"
+   "en": "What smelled good today?",
+   "fr": "Qu’est-ce qui sentait bon aujourd’hui ?"
   },
   {
    "de": "Welches Geräusch hast du heute gehört, das dir gefallen hat?",
-   "en": "Which sound did you hear today that you liked?"
+   "en": "Which sound did you hear today that you liked?",
+   "fr": "Quel bruit as-tu entendu aujourd’hui qui t’a plu ?"
   },
   {
    "de": "Was würdest du morgen gern wieder machen?",
-   "en": "What would you like to do again tomorrow?"
+   "en": "What would you like to do again tomorrow?",
+   "fr": "Qu’aimerais-tu refaire demain ?"
   },
   {
    "de": "Wer hat dich heute zum Lächeln gebracht?",
-   "en": "Who made you smile today?"
+   "en": "Who made you smile today?",
+   "fr": "Qui t’a fait sourire aujourd’hui ?"
   },
   {
    "de": "Was war heute weich, warm oder gemütlich?",
-   "en": "What was soft, warm or cosy today?"
+   "en": "What was soft, warm or cosy today?",
+   "fr": "Qu’est-ce qui était doux, chaud ou douillet aujourd’hui ?"
   },
   {
    "de": "Was hast du heute gebaut, gemalt oder gemacht?",
-   "en": "What did you build, draw or make today?"
+   "en": "What did you build, draw or make today?",
+   "fr": "Qu’as-tu construit, dessiné ou fabriqué aujourd’hui ?"
   },
   {
    "de": "Wo war heute dein Lieblingsplatz?",
-   "en": "Where was your favourite spot today?"
+   "en": "Where was your favourite spot today?",
+   "fr": "Où était ton endroit préféré aujourd’hui ?"
   },
   {
    "de": "Welches Wort hast du heute oft gesagt?",
-   "en": "Which word did you say a lot today?"
+   "en": "Which word did you say a lot today?",
+   "fr": "Quel mot as-tu beaucoup dit aujourd’hui ?"
   },
   {
    "de": "Was hast du heute am Himmel gesehen?",
-   "en": "What did you see in the sky today?"
+   "en": "What did you see in the sky today?",
+   "fr": "Qu’as-tu vu dans le ciel aujourd’hui ?"
   },
   {
    "de": "Worauf freust du dich morgen?",
-   "en": "What are you looking forward to tomorrow?"
+   "en": "What are you looking forward to tomorrow?",
+   "fr": "Qu’attends-tu avec impatience pour demain ?"
   },
   {
    "de": "Was war heute leichter als gedacht?",
-   "en": "What was easier today than you thought?"
+   "en": "What was easier today than you thought?",
+   "fr": "Qu’est-ce qui a été plus facile que prévu aujourd’hui ?"
   },
   {
    "de": "Welches Spiel würdest du gern mit der Familie spielen?",
-   "en": "Which game would you like to play with the family?"
+   "en": "Which game would you like to play with the family?",
+   "fr": "À quel jeu aimerais-tu jouer en famille ?"
   },
   {
    "de": "Was hast du heute getrunken, das gut war?",
-   "en": "What did you drink today that was good?"
+   "en": "What did you drink today that was good?",
+   "fr": "Qu’as-tu bu de bon aujourd’hui ?"
   },
   {
    "de": "Was war heute dein Heldenmoment?",
-   "en": "What was your hero moment today?"
+   "en": "What was your hero moment today?",
+   "fr": "Quel a été ton moment héroïque aujourd’hui ?"
   },
   {
    "de": "Welche Geschichte, welches Buch oder welcher Film hat dich heute begleitet?",
-   "en": "Which story, book or film kept you company today?"
+   "en": "Which story, book or film kept you company today?",
+   "fr": "Quelle histoire, quel livre ou quel film a accompagné ta journée ?"
   },
   {
    "de": "Was hast du heute geteilt oder verschenkt?",
-   "en": "What did you share or give away today?"
+   "en": "What did you share or give away today?",
+   "fr": "Qu’as-tu partagé ou donné aujourd’hui ?"
   },
   {
    "de": "Was war heute das Bunteste, das du gesehen hast?",
-   "en": "What was the most colourful thing you saw today?"
+   "en": "What was the most colourful thing you saw today?",
+   "fr": "Quelle est la chose la plus colorée que tu as vue aujourd’hui ?"
   },
   {
    "de": "Wie bist du heute unterwegs gewesen?",
-   "en": "How did you get around today?"
+   "en": "How did you get around today?",
+   "fr": "Comment as-tu fait tes trajets aujourd’hui ?"
   },
   {
    "de": "Was hast du heute gefunden?",
-   "en": "What did you find today?"
+   "en": "What did you find today?",
+   "fr": "Qu’as-tu trouvé aujourd’hui ?"
   },
   {
    "de": "Was hättest du heute gern gegessen, wenn du es dir hättest aussuchen dürfen?",
-   "en": "If you could have chosen, what would you have eaten today?"
+   "en": "If you could have chosen, what would you have eaten today?",
+   "fr": "Si tu avais pu choisir, qu’aurais-tu mangé aujourd’hui ?"
   },
   {
    "de": "Worauf bist du heute stolz?",
-   "en": "What are you proud of today?"
+   "en": "What are you proud of today?",
+   "fr": "De quoi peux-tu te féliciter aujourd’hui ?"
   },
   {
    "de": "Wofür bist du heute dankbar?",
-   "en": "What are you thankful for today?"
+   "en": "What are you thankful for today?",
+   "fr": "Pour quoi aimerais-tu dire merci aujourd’hui ?"
   },
   {
    "de": "Welches Tier wärst du heute gern gewesen?",
-   "en": "Which animal would you have liked to be today?"
+   "en": "Which animal would you have liked to be today?",
+   "fr": "Quel animal aurais-tu aimé être aujourd’hui ?"
   },
   {
    "de": "Was war heute laut, und was war leise?",
-   "en": "What was loud today, and what was quiet?"
+   "en": "What was loud today, and what was quiet?",
+   "fr": "Qu’est-ce qui était bruyant aujourd’hui, et qu’est-ce qui était calme ?"
   },
   {
    "de": "Was hattest du heute an, das du magst?",
-   "en": "What did you wear today that you like?"
+   "en": "What did you wear today that you like?",
+   "fr": "Qu’as-tu porté aujourd’hui que tu aimes bien ?"
   },
   {
    "de": "Welche Pflanze oder Blume ist dir heute aufgefallen?",
-   "en": "Which plant or flower caught your eye today?"
+   "en": "Which plant or flower caught your eye today?",
+   "fr": "Quelle plante ou quelle fleur as-tu remarquée aujourd’hui ?"
   },
   {
    "de": "Was hat heute besser geschmeckt als erwartet?",
-   "en": "What tasted better today than you expected?"
+   "en": "What tasted better today than you expected?",
+   "fr": "Qu’est-ce qui avait meilleur goût que prévu aujourd’hui ?"
   },
   {
    "de": "Was hast du heute jemandem erzählt?",
-   "en": "What did you tell somebody today?"
+   "en": "What did you tell somebody today?",
+   "fr": "Qu’as-tu raconté à quelqu’un aujourd’hui ?"
   },
   {
    "de": "Welche Superkraft hättest du heute gut gebrauchen können?",
-   "en": "Which superpower could you have used today?"
+   "en": "Which superpower could you have used today?",
+   "fr": "Quel superpouvoir t’aurait été utile aujourd’hui ?"
   },
   {
    "de": "Welches Ding hast du heute am meisten benutzt?",
-   "en": "Which thing did you use most today?"
+   "en": "Which thing did you use most today?",
+   "fr": "Quel objet as-tu le plus utilisé aujourd’hui ?"
   },
   {
    "de": "Was hast du heute aus dem Fenster gesehen?",
-   "en": "What did you see out of the window today?"
+   "en": "What did you see out of the window today?",
+   "fr": "Qu’as-tu vu par la fenêtre aujourd’hui ?"
   },
   {
    "de": "Was war heute deine beste Idee?",
-   "en": "What was your best idea today?"
+   "en": "What was your best idea today?",
+   "fr": "Quelle a été ta meilleure idée aujourd’hui ?"
   },
   {
    "de": "Was würdest du einem Freund von heute erzählen?",
-   "en": "What would you tell a friend about today?"
+   "en": "What would you tell a friend about today?",
+   "fr": "Que raconterais-tu de ta journée à un ami ?"
   },
   {
    "de": "Welcher Teil des Tages war am ruhigsten?",
-   "en": "Which part of the day was the calmest?"
+   "en": "Which part of the day was the calmest?",
+   "fr": "Quel moment de la journée a été le plus calme ?"
   },
   {
    "de": "Was hat dir heute Spaß gemacht?",
-   "en": "What was fun today?"
+   "en": "What was fun today?",
+   "fr": "Qu’est-ce qui était amusant aujourd’hui ?"
   },
   {
    "de": "Wenn heute ein Buch wäre, wie hieße es?",
-   "en": "If today were a book, what would it be called?"
+   "en": "If today were a book, what would it be called?",
+   "fr": "Si aujourd’hui était un livre, quel serait son titre ?"
   },
   {
    "de": "Was hast du heute probiert?",
-   "en": "What did you try today?"
+   "en": "What did you try today?",
+   "fr": "Qu’as-tu essayé aujourd’hui ?"
   },
   {
    "de": "Was hat dich heute an jemanden aus der Familie erinnert?",
-   "en": "What reminded you of someone in the family today?"
+   "en": "What reminded you of someone in the family today?",
+   "fr": "Qu’est-ce qui t’a fait penser à quelqu’un de la famille aujourd’hui ?"
   },
   {
    "de": "Was war heute dein schönster Moment beim Essen?",
-   "en": "What was your nicest moment at a meal today?"
+   "en": "What was your nicest moment at a meal today?",
+   "fr": "Quel a été ton plus beau moment à table aujourd’hui ?"
   },
   {
    "de": "Was hast du heute gesammelt?",
-   "en": "What did you collect today?"
+   "en": "What did you collect today?",
+   "fr": "Qu’as-tu ramassé aujourd’hui ?"
   },
   {
    "de": "Wie war heute das Wetter bei dir, und wie fandest du es?",
-   "en": "What was the weather like for you today, and how did you like it?"
+   "en": "What was the weather like for you today, and how did you like it?",
+   "fr": "Quel temps faisait-il chez toi aujourd’hui, et qu’en as-tu pensé ?"
   },
   {
    "de": "Wo warst du heute, wo du gern noch einmal hinmöchtest?",
-   "en": "Where were you today that you would like to go back to?"
+   "en": "Where were you today that you would like to go back to?",
+   "fr": "Quel endroit d’aujourd’hui aimerais-tu revoir ?"
   },
   {
    "de": "Was hast du heute gebacken, gekocht oder geschnippelt?",
-   "en": "What did you bake, cook or chop today?"
+   "en": "What did you bake, cook or chop today?",
+   "fr": "Qu’as-tu préparé en cuisine aujourd’hui ?"
   },
   {
    "de": "Welches Bild würdest du von heute malen?",
-   "en": "Which picture would you paint of today?"
+   "en": "Which picture would you paint of today?",
+   "fr": "Quel dessin ferais-tu de ta journée ?"
   },
   {
    "de": "Was hat heute geglitzert, geleuchtet oder gestrahlt?",
-   "en": "What sparkled, glowed or shone today?"
+   "en": "What sparkled, glowed or shone today?",
+   "fr": "Qu’est-ce qui a brillé, scintillé ou étincelé aujourd’hui ?"
   },
   {
    "de": "Welcher Witz oder Spruch passt zu heute?",
-   "en": "Which joke or saying fits today?"
+   "en": "Which joke or saying fits today?",
+   "fr": "Quelle blague ou quel dicton colle bien à ta journée ?"
   },
   {
    "de": "Was war heute schneller vorbei als gedacht?",
-   "en": "What was over sooner than you thought?"
+   "en": "What was over sooner than you thought?",
+   "fr": "Qu’est-ce qui est passé plus vite que prévu aujourd’hui ?"
   },
   {
    "de": "Was hast du heute mit deinen Händen gemacht?",
-   "en": "What did you do with your hands today?"
+   "en": "What did you do with your hands today?",
+   "fr": "Qu’as-tu fait de tes mains aujourd’hui ?"
   },
   {
    "de": "Was hat dir heute Mut gemacht?",
-   "en": "What gave you courage today?"
+   "en": "What gave you courage today?",
+   "fr": "Qu’est-ce qui t’a donné du courage aujourd’hui ?"
   },
   {
    "de": "Welche Frage würdest du morgen gern der Familie stellen?",
-   "en": "Which question would you like to ask the family tomorrow?"
+   "en": "Which question would you like to ask the family tomorrow?",
+   "fr": "Quelle question aimerais-tu poser à la famille demain ?"
   }
  ],
  "days": [
