@@ -7,7 +7,7 @@ change and come in every language the interface has, the id stays. A note keeps 
 
 The interface shows the words from its own language files (``frontend/src/i18n``, ``feelings.words``) and the order from
 ``frontend/src/lib/feelings.json``; ``tests/test_feelings.py`` holds them to this list. French comes from a person who
-speaks it; until then ``fr`` is missing here and English stands in (``word``). The app gets the list in
+speaks it (``FRENCH``); a word missing there is said in English (``word``). The app gets the list in
 ``docs/pruefsaetze/gefuehle.json``.
 """
 
@@ -20,7 +20,7 @@ from ..errors import error
 #: The four fields, in the order they are shown: high energy first, pleasant first.
 QUADRANTS: tuple[str, ...] = ("high_pleasant", "high_unpleasant", "low_pleasant", "low_unpleasant")
 
-#: The words of each field: id, German, English (and French once it is given). In the order they are shown.
+#: The words of each field: id, German, English (French in ``FRENCH``). In the order they are shown.
 WORDS: dict[str, list[tuple[str, str, str]]] = {
     "high_pleasant": [
         ("happy", "glücklich", "happy"),
@@ -80,8 +80,22 @@ WORDS: dict[str, list[tuple[str, str, str]]] = {
     ],
 }
 
-#: French words by id, as a person who speaks French gives them. Missing ones are said in English.
-FRENCH: dict[str, str] = {}
+#: French words by id, in the order of ``WORDS``. An adjective takes the gender of the person in French; nexdiary
+#: knows none, so these are the masculine forms. A missing one is said in English.
+FRENCH: dict[str, str] = {
+    "happy": "heureux", "cheerful": "joyeux", "excited": "enthousiaste", "eager": "impatient",
+    "energetic": "plein d’énergie", "motivated": "motivé", "inspired": "inspiré", "curious": "curieux", "proud": "fier",
+    "hopeful": "confiant", "playful": "enjoué", "in_love": "amoureux",
+    "stressed": "stressé", "nervous": "nerveux", "anxious": "anxieux", "worried": "inquiet", "restless": "agité",
+    "overwhelmed": "débordé", "annoyed": "agacé", "irritable": "à cran", "frustrated": "frustré", "angry": "en colère",
+    "jealous": "jaloux", "startled": "effrayé",
+    "calm": "calme", "relaxed": "détendu", "content": "satisfait", "at_peace": "serein", "balanced": "équilibré",
+    "cosy": "confortable", "safe": "en sécurité", "grateful": "reconnaissant", "relieved": "soulagé",
+    "touched": "ému", "loved": "aimé", "carefree": "insouciant",
+    "tired": "fatigué", "exhausted": "épuisé", "listless": "démotivé", "bored": "ennuyé", "sad": "triste",
+    "lonely": "seul", "disappointed": "déçu", "hurt": "blessé", "discouraged": "découragé", "wistful": "nostalgique",
+    "ashamed": "honteux", "empty": "vide",
+}
 
 #: Every feeling by its id: its field and its words.
 CATALOGUE: dict[str, dict[str, str]] = {

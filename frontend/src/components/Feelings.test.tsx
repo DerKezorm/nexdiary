@@ -76,7 +76,7 @@ describe('the picker', () => {
     expect(onChoose).toHaveBeenCalledWith(null)
   })
 
-  it('speaks English and, until its words come, French with the English words', async () => {
+  it('speaks English and French, each with its own words', async () => {
     await changeLanguage('en', false)
     show(<FeelingPicker title="Feeling" value={null} onChoose={() => undefined} onClose={() => undefined} />)
     expect(button('at peace')).toBeDefined()
@@ -86,8 +86,8 @@ describe('the picker', () => {
     box.remove()
     await changeLanguage('fr', false)
     show(<FeelingPicker title="Émotion" value={null} onChoose={() => undefined} onClose={() => undefined} />)
-    expect(button('at peace')).toBeDefined()
-    expect(document.body.textContent).toContain('Plein d')
+    expect(button('serein')).toBeDefined()
+    expect(document.body.textContent).toContain('Dans l’élan')
   })
 })
 

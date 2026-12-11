@@ -9,62 +9,74 @@
     {
      "id": "happy",
      "de": "glücklich",
-     "en": "happy"
+     "en": "happy",
+     "fr": "heureux"
     },
     {
      "id": "cheerful",
      "de": "fröhlich",
-     "en": "cheerful"
+     "en": "cheerful",
+     "fr": "joyeux"
     },
     {
      "id": "excited",
      "de": "begeistert",
-     "en": "excited"
+     "en": "excited",
+     "fr": "enthousiaste"
     },
     {
      "id": "eager",
      "de": "voller Vorfreude",
-     "en": "eager"
+     "en": "eager",
+     "fr": "impatient"
     },
     {
      "id": "energetic",
      "de": "voller Energie",
-     "en": "full of energy"
+     "en": "full of energy",
+     "fr": "plein d’énergie"
     },
     {
      "id": "motivated",
      "de": "motiviert",
-     "en": "motivated"
+     "en": "motivated",
+     "fr": "motivé"
     },
     {
      "id": "inspired",
      "de": "inspiriert",
-     "en": "inspired"
+     "en": "inspired",
+     "fr": "inspiré"
     },
     {
      "id": "curious",
      "de": "neugierig",
-     "en": "curious"
+     "en": "curious",
+     "fr": "curieux"
     },
     {
      "id": "proud",
      "de": "stolz",
-     "en": "proud"
+     "en": "proud",
+     "fr": "fier"
     },
     {
      "id": "hopeful",
      "de": "zuversichtlich",
-     "en": "hopeful"
+     "en": "hopeful",
+     "fr": "confiant"
     },
     {
      "id": "playful",
      "de": "übermütig",
-     "en": "playful"
+     "en": "playful",
+     "fr": "enjoué"
     },
     {
      "id": "in_love",
      "de": "verliebt",
-     "en": "in love"
+     "en": "in love",
+     "fr": "amoureux"
     }
    ]
   },
@@ -74,62 +86,74 @@
     {
      "id": "stressed",
      "de": "gestresst",
-     "en": "stressed"
+     "en": "stressed",
+     "fr": "stressé"
     },
     {
      "id": "nervous",
      "de": "nervös",
-     "en": "nervous"
+     "en": "nervous",
+     "fr": "nerveux"
     },
     {
      "id": "anxious",
      "de": "ängstlich",
-     "en": "anxious"
+     "en": "anxious",
+     "fr": "anxieux"
     },
     {
      "id": "worried",
      "de": "besorgt",
-     "en": "worried"
+     "en": "worried",
+     "fr": "inquiet"
     },
     {
      "id": "restless",
      "de": "unruhig",
-     "en": "restless"
+     "en": "restless",
+     "fr": "agité"
     },
     {
      "id": "overwhelmed",
      "de": "überfordert",
-     "en": "overwhelmed"
+     "en": "overwhelmed",
+     "fr": "débordé"
     },
     {
      "id": "annoyed",
      "de": "genervt",
-     "en": "annoyed"
+     "en": "annoyed",
+     "fr": "agacé"
     },
     {
      "id": "irritable",
      "de": "gereizt",
-     "en": "irritable"
+     "en": "irritable",
+     "fr": "à cran"
     },
     {
      "id": "frustrated",
      "de": "frustriert",
-     "en": "frustrated"
+     "en": "frustrated",
+     "fr": "frustré"
     },
     {
      "id": "angry",
      "de": "wütend",
-     "en": "angry"
+     "en": "angry",
+     "fr": "en colère"
     },
     {
      "id": "jealous",
      "de": "eifersüchtig",
-     "en": "jealous"
+     "en": "jealous",
+     "fr": "jaloux"
     },
     {
      "id": "startled",
      "de": "erschrocken",
-     "en": "startled"
+     "en": "startled",
+     "fr": "effrayé"
     }
    ]
   },
@@ -139,62 +163,74 @@
     {
      "id": "calm",
      "de": "ruhig",
-     "en": "calm"
+     "en": "calm",
+     "fr": "calme"
     },
     {
      "id": "relaxed",
      "de": "entspannt",
-     "en": "relaxed"
+     "en": "relaxed",
+     "fr": "détendu"
     },
     {
      "id": "content",
      "de": "zufrieden",
-     "en": "content"
+     "en": "content",
+     "fr": "satisfait"
     },
     {
      "id": "at_peace",
      "de": "gelassen",
-     "en": "at peace"
+     "en": "at peace",
+     "fr": "serein"
     },
     {
      "id": "balanced",
      "de": "ausgeglichen",
-     "en": "balanced"
+     "en": "balanced",
+     "fr": "équilibré"
     },
     {
      "id": "cosy",
      "de": "gemütlich",
-     "en": "cosy"
+     "en": "cosy",
+     "fr": "confortable"
     },
     {
      "id": "safe",
      "de": "geborgen",
-     "en": "safe"
+     "en": "safe",
+     "fr": "en sécurité"
     },
     {
      "id": "grateful",
      "de": "dankbar",
-     "en": "grateful"
+     "en": "grateful",
+     "fr": "reconnaissant"
     },
     {
      "id": "relieved",
      "de": "erleichtert",
-     "en": "relieved"
+     "en": "relieved",
+     "fr": "soulagé"
     },
     {
      "id": "touched",
      "de": "gerührt",
-     "en": "touched"
+     "en": "touched",
+     "fr": "ému"
     },
     {
      "id": "loved",
      "de": "geliebt",
-     "en": "loved"
+     "en": "loved",
+     "fr": "aimé"
     },
     {
      "id": "carefree",
      "de": "unbeschwert",
-     "en": "carefree"
+     "en": "carefree",
+     "fr": "insouciant"
     }
    ]
   },
@@ -204,62 +240,74 @@
     {
      "id": "tired",
      "de": "müde",
-     "en": "tired"
+     "en": "tired",
+     "fr": "fatigué"
     },
     {
      "id": "exhausted",
      "de": "erschöpft",
-     "en": "exhausted"
+     "en": "exhausted",
+     "fr": "épuisé"
     },
     {
      "id": "listless",
      "de": "lustlos",
-     "en": "listless"
+     "en": "listless",
+     "fr": "démotivé"
     },
     {
      "id": "bored",
      "de": "gelangweilt",
-     "en": "bored"
+     "en": "bored",
+     "fr": "ennuyé"
     },
     {
      "id": "sad",
      "de": "traurig",
-     "en": "sad"
+     "en": "sad",
+     "fr": "triste"
     },
     {
      "id": "lonely",
      "de": "einsam",
-     "en": "lonely"
+     "en": "lonely",
+     "fr": "seul"
     },
     {
      "id": "disappointed",
      "de": "enttäuscht",
-     "en": "disappointed"
+     "en": "disappointed",
+     "fr": "déçu"
     },
     {
      "id": "hurt",
      "de": "gekränkt",
-     "en": "hurt"
+     "en": "hurt",
+     "fr": "blessé"
     },
     {
      "id": "discouraged",
      "de": "mutlos",
-     "en": "discouraged"
+     "en": "discouraged",
+     "fr": "découragé"
     },
     {
      "id": "wistful",
      "de": "wehmütig",
-     "en": "wistful"
+     "en": "wistful",
+     "fr": "nostalgique"
     },
     {
      "id": "ashamed",
      "de": "beschämt",
-     "en": "ashamed"
+     "en": "ashamed",
+     "fr": "honteux"
     },
     {
      "id": "empty",
      "de": "leer",
-     "en": "empty"
+     "en": "empty",
+     "fr": "vide"
     }
    ]
   }
