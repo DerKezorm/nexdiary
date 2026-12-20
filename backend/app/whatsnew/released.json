@@ -94,5 +94,9 @@
   "0.21.0": {
     "de": "sha256-TI4tAQUcmAFQ9TQYBK0LsGA7mFnWPx0I8NUzQt/++qY=",
     "en": "sha256-TNoCQDjoKCqd/x8oWt73p0E7GY8jeY6OGANZHIOIUgU="
+  },
+  "0.22.0": {
+    "de": "sha256-sI4XPfob8W87UEkTIqB9+pRk1lZAxqbt+Y8Bhl+uHjs=",
+    "en": "sha256-uVvYdgFnZ/U5QesZrPqMeN1+Pr6h94NyA6GLsw3Tat4="
   }
 }
