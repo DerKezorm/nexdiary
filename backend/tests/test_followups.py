@@ -22,6 +22,7 @@ from app.services import ai
 from app.vendor.nexki import brake as ki_brake
 from app.vendor.nexki import client as ki_client
 
+from .app1_helpers import phone
 from .conftest import person
 from .test_ai import (
     DAY,
@@ -75,6 +76,21 @@ def followup_material(body: dict[str, Any]) -> dict[str, Any]:
     user = "\n".join(lines[1:-1])
     assert user.startswith(ai.FOLLOWUP_MATERIAL) and user.endswith(ai.FOLLOWUP_AFTER)
     return json.loads(user[len(ai.FOLLOWUP_MATERIAL):-len(ai.FOLLOWUP_AFTER)])
+
+
+def test_the_app_gets_the_questions_of_the_web(client: TestClient, account: Account, model: Model) -> None:
+    """The way of the app promised plain words where the web answers with the question and its note: a 500 as soon as the
+    AI had a question at all."""
+    ready(client)
+    board = note(client, "lena fand die idee mit dem board gut")
+    said(model, [{"note": "n1", "question": "Was war die Idee mit dem Board?"}])
+    with phone(client) as device:
+        answer = device.post("/api/app/1/ai/followups", json={"date": DAY})
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["questions"] == [
+            {"question": "Was war die Idee mit dem Board?", "note_id": board["id"], "at": board["created_at"]}]
+        said(model, [])
+        assert device.post("/api/app/1/ai/followups", json={"date": DAY}).json() == {"questions": []}
 
 
 def test_the_questions_name_real_notes_and_go_out_with_the_rules(client: TestClient, account: Account,

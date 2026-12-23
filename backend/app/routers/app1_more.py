@@ -52,8 +52,15 @@ class FormulatedOut(Shape):
     length: str
 
 
+class FollowupOut(Shape):
+    question: str
+    #: The note the question is about, and when it was written.
+    note_id: str
+    at: str
+
+
 class QuestionsOut(Shape):
-    questions: list[str]
+    questions: list[FollowupOut]
 
 
 @router.get("/ai", response_model=AiOut, summary="Whether the AI can write a day up for this person, and where to")
