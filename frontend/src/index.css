@@ -45,6 +45,15 @@
   --accent-soft: #e1e7f2;
 }
 
+/* What the browser draws itself (the calendar of a date field, scroll bars, lists to choose from): for light or for dark
+   paper. Without this the calendar stood black on the dark sheet and the scroll bar white beside it. */
+:root {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 /* The colours of the mark (components/Logo.tsx): a white tile in light mode, a dark one in dark mode. The same values
    are in public/logo.svg and scripts/app-icons.mjs; the source is nexapps/icons-vergleich/neu.py. */
 :root {
