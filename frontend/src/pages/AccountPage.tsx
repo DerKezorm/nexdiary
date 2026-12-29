@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
-import { aiApi, authApi, type Autowrite, type Me } from '../api/client'
+import { aiApi, ApiError, authApi, type Autowrite, type Me } from '../api/client'
 import { AccountButton } from '../components/AccountButton'
 import { Avatar } from '../components/Avatar'
 import { BUILT_IN, changeLanguage, followBrowser, languageOptions, type LanguageOption } from '../i18n'
@@ -32,6 +32,7 @@ import { Outcome, PasswordConfirm, useAction } from './settings/kitParts'
 import { FamilyCard, GoalCard } from './settings/PersonalCards'
 import { PromptsCard } from './settings/PromptsCard'
 import { AccountNotices, SecurityCard } from './settings/SecurityCards'
+import { SignInAgain } from './settings/SignInAgain'
 import { TemplatesCard } from './settings/TemplatesCard'
 import { ValuesCard } from './settings/ValuesCard'
 
@@ -191,6 +192,8 @@ function ProfileCard({ me }: { me: Me }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
+  /** The providers of a refused change that needs a fresh sign-in: an account without a password has nothing to type. */
+  const [signInAt, setSignInAt] = useState<unknown>(null)
   // The shipped languages at once (the kept one shows by its name from the start), the operator's added ones follow.
   const [languages, setLanguages] = useState<LanguageOption[]>(() => BUILT_IN.map((entry) => ({ ...entry, added: false })))
   useEffect(() => {
@@ -207,6 +210,7 @@ function ProfileCard({ me }: { me: Me }) {
   const run = async (work: () => Promise<string | void>, success = '') => {
     setBusy(true)
     setProblem(null)
+    setSignInAt(null)
     setDone(null)
     try {
       const said = await work()
@@ -214,6 +218,7 @@ function ProfileCard({ me }: { me: Me }) {
       return true
     } catch (error) {
       setProblem(problemText(error))
+      if (error instanceof ApiError && error.code === 'sign_in_again') setSignInAt(error.values.providers)
       return false
     } finally {
       setBusy(false)
@@ -259,7 +264,12 @@ function ProfileCard({ me }: { me: Me }) {
   return (
     <KitCard id="profile" icon={UserRound} title={t(PAGES.profile.title)} testId="profile-card">
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
-        {problem && <Notice tone="danger">{problem}</Notice>}
+        {problem && (
+          <Notice tone="danger">
+            {problem}
+            <SignInAgain providers={signInAt} />
+          </Notice>
+        )}
         {done && <Notice tone="ok">{done}</Notice>}
       </div>
       <Box

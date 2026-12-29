@@ -22,6 +22,15 @@ des Kontos, Kontenliste aus dem Modul.
 
 ## 0. Stand (26.11.2026)
 
+### Zweiter Anbieter ohne Passwort (29.12.2026)
+
+Module oidc 1.4.0 und ui 1.8.1. `routers/oidc.py` nimmt `linking.start`, `linking.finish` und `linking.overview`: Ob ein
+Passwort nötig ist, entscheidet das Konto (`deps.has_password`), nie die Anfrage; beide Schritte der Rückkehr verlangen
+eine volle Sitzung (`_full_session`, dieselbe Regel wie `require_account`). Der Kasten unter „Sicherheit“ ist
+`MyProviders` des Moduls. `GET /api/oidc/{slug}/start?fresh=1` bittet den Anbieter um eine neue Anmeldung
+(`prompt=login`); dorthin führt der Knopf unter `sign_in_again` im Profil (`SignInAgain.tsx`), die Absage nennt die
+verknüpften Anbieter (`providers`).
+
 ### konten 1.4.0: Abschnitt Sicherheit aus dem Modul (05.12.2026, Zweig `konten-1.4.0`)
 
 `konten` 1.4.0 und `ui` 1.7.0 (1.4.0 braucht `cancel` aus den Wörtern des Bausatzes, ab ui 1.6.0) per `sync.py copy`.

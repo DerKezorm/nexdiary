@@ -698,14 +698,11 @@
       "removed": "Picture removed.",
       "hint": "A photo from your phone or camera. It is cut to a square, and nothing of the file but the picture is kept: no place, no device.",
       "done": "Saved.",
-      "emailTaken": "The address is taken over."
+      "emailTaken": "The address from your provider is now your account’s."
     },
     "password": {
       "submit": "Change password",
       "done": "Password changed. Every other device is signed out."
-    },
-    "oidc": {
-      "linkedNow": "Your account is linked to {{name}} now."
     },
     "role": {
       "operator": "Operator",

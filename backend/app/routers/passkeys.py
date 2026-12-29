@@ -123,7 +123,7 @@ def begin(request: Request, response: Response, account: Account, db: DbSession,
     row = db.get(AccountRow, account.id)
     assert row is not None
     typed = payload.password if payload else ""
-    confirmed = session_of(request).stage == STAGE_SETUP or confirmed_without_password(request, row)
+    confirmed = session_of(request).stage == STAGE_SETUP or confirmed_without_password(request, db, row)
     try:
         token, options = passkeys.begin_register(KontenStore(db), row.id, _party(request, db), app_name="nexdiary",
                                                  password=typed, actor_confirmed=confirmed or not typed)
@@ -163,7 +163,7 @@ def remove(uid: Uid, payload: PasswordIn, request: Request, account: Account, db
     assert row is not None
     try:
         gone = passkeys.remove(KontenStore(db), row.id, uid, password=payload.password,
-                               actor_confirmed=confirmed_without_password(request, row))
+                               actor_confirmed=confirmed_without_password(request, db, row))
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
     if not gone:

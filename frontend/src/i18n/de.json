@@ -698,14 +698,11 @@
       "removed": "Bild entfernt.",
       "hint": "Ein Foto vom Handy oder von der Kamera. Es wird quadratisch zugeschnitten, und von der Datei bleibt nur das Bild: kein Ort, kein Gerät.",
       "done": "Gespeichert.",
-      "emailTaken": "Die Adresse ist übernommen."
+      "emailTaken": "Die Adresse des Anbieters gilt jetzt für dein Konto."
     },
     "password": {
       "submit": "Passwort ändern",
       "done": "Passwort geändert. Alle anderen Geräte sind abgemeldet."
-    },
-    "oidc": {
-      "linkedNow": "Dein Konto ist jetzt mit {{name}} verknüpft."
     },
     "role": {
       "operator": "Betreiber",

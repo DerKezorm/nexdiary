@@ -696,14 +696,11 @@
       "removed": "Image retirée.",
       "hint": "Une photo de votre téléphone ou appareil photo. Elle est recadrée en carré, et rien du fichier n’est conservé hormis l’image : ni lieu, ni appareil.",
       "done": "Enregistré.",
-      "emailTaken": "L’adresse est reprise."
+      "emailTaken": "L’adresse de votre fournisseur est désormais celle de votre compte."
     },
     "password": {
       "submit": "Changer le mot de passe",
       "done": "Mot de passe changé. Tous les autres appareils sont déconnectés."
-    },
-    "oidc": {
-      "linkedNow": "Votre compte est maintenant lié à {{name}}."
     },
     "role": {
       "operator": "Opérateur",

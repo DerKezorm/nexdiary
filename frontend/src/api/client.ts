@@ -8,7 +8,7 @@ import i18n from 'i18next'
 import type { Field } from '../lib/feelings'
 
 import type { SecurityCalls } from '../vendor/nexkonten/SecurityBoxes'
-import type { AuthentikAddress } from '../vendor/nexoidc/oidc'
+import type { AuthentikAddress, MyOidcProvider } from '../vendor/nexoidc/oidc'
 
 export class ApiError extends Error {
   constructor(
@@ -252,8 +252,8 @@ export type SetupState = { needs_setup: boolean; code_required: boolean; signed_
 /** A button of the sign-in page: an active provider (the shared sign-in module, vendor/nexoidc). */
 export type ProviderButton = { slug: string; label: string }
 export type Methods = { password: boolean; providers: ProviderButton[]; passkeys?: boolean; forgot?: boolean }
-/** An active provider and whether the own account is linked to it. */
-export type MyProvider = ProviderButton & { linked: boolean }
+/** A row of the box "Sign-in providers" of the own account (the shared sign-in module, `linking.overview`). */
+export type MyProvider = MyOidcProvider
 /** A provider an account is linked to, as a mark in the operator's account list. */
 export type LinkedProvider = { id: number; slug: string; label: string }
 /** An entry of the provider list as the operator sees it: never the secret, only whether one is stored. */

@@ -2,8 +2,8 @@
 
 The protocol, who an identity is, the provider list and the button live in the shared module ``vendor/nexoidc``
 (the same in every nex app); this router puts nexdiary around it:
-sessions with their stages, the sign-in brake, the password asked again before linking, nexdiary's own second factor,
-and the error answers.
+sessions with their stages, the sign-in brake, the password asked again before linking (an account without one confirms
+itself at the provider it is linked to), nexdiary's own second factor, and the error answers.
 
 The return leg is a browser redirect, not an API answer: the provider sends the browser back with GET, and a human
 sees whatever comes out. So every outcome of a callback ends in a redirect: to ``/`` with the session cookie (or to
@@ -26,9 +26,9 @@ Paths (all below ``/api/oidc``):
 | PUT | ``/admin/providers/order`` | operator: ``{"ids": [...]}`` |
 | PUT, DELETE | ``/admin/providers/{id}`` | operator: save (``dropped`` links), remove (``count``, ``only``) |
 | GET | ``/admin/providers/{id}/impact?issuer=`` | operator: the numbers for the two confirmations |
-| GET | ``/{slug}/start[?invite=<token>][&next=<page>]`` | anybody: off to the provider |
+| GET | ``/{slug}/start[?invite=<token>][&next=<page>][&fresh=1]`` | anybody: off to the provider |
 | GET | ``/{slug}/callback``, ``/callback`` | anybody: the return (the second belongs to the entry ``oidc``) |
-| GET | ``/me`` | signed in: every active entry with ``linked`` |
+| GET | ``/me`` | signed in: every active entry (``linking.overview``) |
 | POST, DELETE | ``/{slug}/link`` | signed in: link (``{"password"}`` → ``{"url"}``), unlink |
 | DELETE | ``/admin/accounts/{account}/links/{provider}`` | operator, with the own password |
 | POST | ``/authentik/setup`` | operator: ``{"url", "token", "confirm_issuer_change", "public_url"}``, 200 with steps |
@@ -45,9 +45,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Annotated, Any
-from urllib.parse import quote
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from fastapi import APIRouter, Path, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -62,6 +62,7 @@ from ..deps import (
     client_ip,
     confirm_operator,
     confirmed_without_password,
+    has_password,
     reauth_failed,
     reauth_guard,
     reauth_succeeded,
@@ -73,7 +74,7 @@ from ..security import SESSION_COOKIE, brake, current_session
 from ..services import accounts, logs, notices, totp
 from ..services.landing import safe_next
 from ..services.oidc_store import SqlStore
-from ..vendor.nexoidc import OidcError, ProviderInvalid, attempt, authentik, flow, providers
+from ..vendor.nexoidc import OidcError, ProviderInvalid, attempt, authentik, flow, linking, providers
 from ..vendor.nexoidc import accounts as oidc_accounts
 from ..vendor.nexoidc.config import current
 from . import auth as auth_router
@@ -262,6 +263,15 @@ def _brake_key(request: Request) -> str:
     return "oidc:" + client_ip(request)
 
 
+def ask_again(url: str) -> str:
+    """The provider's address with ``prompt=login`` (OpenID Connect Core 3.1.2.1): the provider asks for the sign-in
+    again instead of passing its running session through. The shared module builds the address; this only adds to its
+    query. No ``max_age=0`` beside it: some providers ask without end then."""
+    parts = urlsplit(url)
+    query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True) if key != "prompt"]
+    return urlunsplit(parts._replace(query=urlencode([*query, ("prompt", "login")])))
+
+
 @router.get("/{slug}/start", summary="Send the browser to the provider (no sign-in needed)")
 async def start(
     slug: Annotated[str, Path(max_length=40)],
@@ -269,6 +279,8 @@ async def start(
     invite: Annotated[str | None, Query(max_length=64, pattern=r"^[A-Za-z0-9_-]+$")] = None,
     # No length rule here: a ``next`` too long or not one of ours is dropped by ``safe_next``, never a JSON refusal.
     next_path: Annotated[str | None, Query(alias="next")] = None,
+    # An account without a password confirms a change with a fresh sign-in (``deps.fresh_from_provider``).
+    fresh: bool = False,
 ) -> RedirectResponse:
     # Public: this is the sign-in button. Failures land on the sign-in page with a code. ``next`` is the page the
     # button was pressed for (a direct link, the pairing of the app); only a page of nexdiary's own goes along.
@@ -280,6 +292,8 @@ async def start(
             target = await flow.begin(s, slug, request_base=_base(request), invite=invite)
         except OidcError as exc:
             return _redirect(flow.refused(exc, None), request, landing=landing)
+    if fresh:
+        target = replace(target, location=ask_again(target.location))
     response = _redirect(target, request)
     cookie = target.cookie
     secure = cookie.secure or secure_cookie(request)
@@ -317,6 +331,15 @@ def _waiting_step(db: Any, row: AccountRow, *, trusted: bool) -> tuple[str, bool
     return location, code
 
 
+def _full_session(db: Any, request: Request) -> int | None:
+    """The account of this browser's session, if it is a full one: a session that still owes its second factor
+    reaches nothing else either (``deps.require_account``), so it links nothing."""
+    found = current_session(db, request.cookies.get(SESSION_COOKIE))
+    if found is None or found[0].stage != STAGE_FULL or totp.setup_required(db, found[1]):
+        return None
+    return found[1].id
+
+
 async def _returned(slug: str, request: Request) -> RedirectResponse:
     """The return from the provider. The order is the module's: the provider's own error, our cookie and state, the
     single use of the state, then the provider; nothing is written before all that passed."""
@@ -331,12 +354,11 @@ async def _returned(slug: str, request: Request) -> RedirectResponse:
             if brake.wait_seconds(key):
                 raise OidcError("too_many_attempts", "sender is braked")
             arrival = await flow.finish(s, slug, cookie=cookie, params=dict(request.query_params))
-            if arrival.started.purpose == attempt.LINK:
-                found = current_session(s.db, request.cookies.get(SESSION_COOKIE))
-                signed_in = found[1].id if found and found[0].stage == STAGE_FULL else None
-                oidc_accounts.link(s, arrival, signed_in)
+            if arrival.started.linking:
+                # Either step of a linking: an account without a password confirms itself first, then links.
+                onward = await linking.finish(s, arrival, _full_session(s.db, request), request_base=_base(request))
                 brake.succeeded(key)
-                return _redirect(flow.arrived(arrival, flow.linked_page(arrival.provider.slug)), request)
+                return _redirect(onward, request)
             signed = oidc_accounts.sign_in(s, arrival)
         except OidcError as exc:
             if ours and exc.code not in FREE_REFUSALS:
@@ -385,9 +407,8 @@ async def callback(slug: Annotated[str, Path(max_length=40)], request: Request) 
 @router.get("/me", summary="The active providers and whether the own account is linked to each")
 def my_providers(account: Account) -> list[dict[str, Any]]:
     with store() as s:
-        linked = {link.provider_id for link in s.links_of_account(account.id)}
-        return [{"slug": entry.slug, "label": entry.label, "linked": entry.id in linked}
-                for entry in s.list_providers() if entry.enabled]
+        row = s.db.get(AccountRow, account.id)
+        return linking.overview(s, account.id, with_password=has_password(row)) if row is not None else []
 
 
 @router.post("/{slug}/link", summary="Start linking the own account to a provider; needs the password")
@@ -395,8 +416,10 @@ async def link_start(
     slug: Annotated[str, Path(max_length=40)], payload: PasswordIn, request: Request, response: Response,
     account: Account,
 ) -> dict[str, str]:
-    """Linking hands the account to whoever the browser is at the provider, so it asks for the password: a page
-    elsewhere cannot start it (the tab header), and neither can somebody at an unattended browser."""
+    """Linking hands the account to whoever the browser is at the provider, so the person proves it is them: a page
+    elsewhere cannot start it (the tab header), and neither can somebody at an unattended browser. With the password;
+    an account without one signs in once more at a provider it is linked to and goes on to the new one from there
+    (``linking``). Which of the two applies says the account, never the request: an empty password is a wrong one."""
     with store() as s:
         row = s.db.get(AccountRow, account.id)
         assert row is not None
@@ -404,15 +427,16 @@ async def link_start(
         wait = brake.wait_seconds(_brake_key(request))
         if wait:
             raise error("too_many_attempts", "Too many attempts. Try again later.", 429, retry_after=wait)
-        if not totp.password_account(row):
-            raise error("oidc_only_account", "This account has no password; it signs in through a provider.", 409)
-        reauth_guard(request, row)
-        if not accounts.check_password(row, payload.password):
-            reauth_failed(request, s.db, row)
-            raise error("wrong_password", "The password is wrong.", 401)
-        reauth_succeeded(request, s.db, row)
+        with_password = has_password(row)
+        if with_password:
+            reauth_guard(request, row)
+            if not accounts.check_password(row, payload.password):
+                reauth_failed(request, s.db, row)
+                raise error("wrong_password", "The password is wrong.", 401)
+            reauth_succeeded(request, s.db, row)
         try:
-            target = await flow.begin(s, slug, request_base=_base(request), link_account_id=row.id)
+            target = await linking.start(s, slug, request_base=_base(request), account_id=row.id,
+                                         password_checked=with_password)
         except OidcError as exc:
             raise error(exc.code, exc.message, 409) from exc
     cookie = target.cookie
@@ -455,7 +479,7 @@ def take_offered_address(
     if not offered(row):
         raise error("no_offer", "There is no address to take.", 409)
     try:
-        fresh = confirmed_without_password(request, row)
+        fresh = confirmed_without_password(request, db, row)
         changed = profiles.take_offered_email(KontenStore(db), row.id, password=payload.password if payload else "",
                                               actor_confirmed=fresh, mail=kontenpost.can_mail(db))
     except nexkonten.AccountError as exc:

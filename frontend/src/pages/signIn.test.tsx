@@ -231,7 +231,9 @@ describe('the invitation page', () => {
 describe('the own account', () => {
   beforeEach(() => {
     auth.status = 'signedIn'
-    answers['GET /api/oidc/me'] = [{ slug: 'authentik', label: 'authentik', linked: true }, { slug: 'entra', label: 'Microsoft', linked: false }]
+    // As the server says it (`linking.overview`) for an account with a password.
+    const row = { managed: '', only: false, confirm: 'password', confirm_label: '' }
+    answers['GET /api/oidc/me'] = [{ ...row, slug: 'authentik', label: 'authentik', linked: true }, { ...row, slug: 'entra', label: 'Microsoft', linked: false }]
     answers['GET /api/auth/sessions'] = []
     answers['GET /api/auth/passkeys'] = []
   })
@@ -244,22 +246,14 @@ describe('the own account', () => {
     expect(rows[0]).toContain('authentik')
     expect(rows[0]).toContain('Verknüpft')
     expect(rows[1]).toContain('Nicht verknüpft')
+    await click(button('Lösen: authentik'))
+    expect(calls.some((call) => call.method === 'DELETE' && call.url === '/api/oidc/authentik/link')).toBe(true)
     await click(button('Verknüpfen: Microsoft'))
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
-    await type(field('Aktuelles Passwort', dialog), 'my password')
+    await type(field('Passwort', dialog), 'my password')
     await submit(dialog.querySelector('form'))
     expect(calls.find((call) => call.url === '/api/oidc/entra/link')?.body).toEqual({ password: 'my password' })
     expect(went).toEqual(['https://login.example.com/authorize?x=1'])
-    await click(button('Lösen: authentik'))
-    expect(calls.some((call) => call.method === 'DELETE' && call.url === '/api/oidc/authentik/link')).toBe(true)
-  })
-
-  it('an account through one provider only keeps its last link and says so', async () => {
-    auth.me = { ...me, sign_in: 'oidc' }
-    await show(<AccountArea part="security" />, '/settings/security')
-    expect(box.textContent).toContain('Dieses Konto meldet sich nur über authentik an.')
-    expect(button('Lösen: authentik')).toBeUndefined()
-    expect(button('Verknüpfen: Microsoft')).toBeUndefined()
   })
 
   it('back from the provider: the confirmation, or what went wrong in the module\'s words', async () => {

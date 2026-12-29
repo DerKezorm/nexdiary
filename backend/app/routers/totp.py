@@ -160,7 +160,7 @@ def disable(payload: PasswordIn, request: Request, account: Account, db: DbSessi
         raise error("totp_not_enabled", "The second factor is not on.", 409)
     try:
         factor.disable_totp(KontenStore(db), row.id, password=payload.password,
-                            actor_confirmed=confirmed_without_password(request, row))
+                            actor_confirmed=confirmed_without_password(request, db, row))
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
     totp.forget_account(row.id)
@@ -176,7 +176,7 @@ def new_recovery_codes(payload: PasswordIn, request: Request, account: Account, 
     row = _row(db, account)
     try:
         codes = factor.new_codes(KontenStore(db), row.id, password=payload.password,
-                                 actor_confirmed=confirmed_without_password(request, row))
+                                 actor_confirmed=confirmed_without_password(request, db, row))
     except nexkonten.AccountError as exc:
         if exc.code == "factor_missing":
             raise error("totp_not_enabled", "The second factor is not on.", 409) from exc

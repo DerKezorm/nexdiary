@@ -2,13 +2,13 @@
  * My account › Security, as the shared account module lays it out (`PAGES.security`): its parts top to bottom, one
  * under the other: the password (with when it was changed last), then the module's boxes (konten 1.4.0,
  * `SecurityBoxes`, E70): the second factor ("On"/"Off") with its recovery codes, the passkeys, "Signed-in devices"
- * with "Sign out everywhere else"; then "Mail at a new sign-in" and nexdiary's own part, the sign-in providers to link
- * (`pageOrder`). Above the page the module's notices: the second factor switched off on the server, a password set
+ * with "Sign out everywhere else"; then "Mail at a new sign-in" and nexdiary's own part, the box of the shared sign-in
+ * module with the providers to link (`MyProviders`, oidc 1.4.0; `pageOrder`). Above the page the module's notices: the second factor switched off on the server, a password set
  * through the operator's link, and what still has access after a new password. nexdiary hands the boxes its calls
  * (`securityCalls`), its account, its error words and loading the account again after a change.
  */
-import { KeyRound, ShieldCheck } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ShieldCheck } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 
@@ -16,7 +16,7 @@ import { authApi, securityCalls, type Me, type MyProvider } from '../../api/clie
 import { AccountButton } from '../../components/AccountButton'
 import { PasswordConfirmField } from '../../components/PasswordConfirm'
 import { confirmOf } from '../../lib/accountButton'
-import { errorText, problemText, signInErrorText } from '../../lib/errors'
+import { errorText, problemText } from '../../lib/errors'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
 import { go } from '../../lib/providers'
 import { useAuth } from '../../state/auth'
@@ -29,8 +29,12 @@ import {
   SessionsBox,
   type SecurityAccount,
 } from '../../vendor/nexkonten/SecurityBoxes'
-import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, formatDay, Notice, Row, Rows } from '../../vendor/nexui'
+import { MyProviders, type MyProviderCalls } from '../../vendor/nexoidc/MyProviders'
+import { Box, Card, CheckboxRow, ConfirmDialog, Field, formatDay, Notice } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
+
+/** The calls of the box "Sign-in providers"; a constant, so that the box reads its list once. */
+const PROVIDER_CALLS: MyProviderCalls<MyProvider> = { mine: authApi.myProviders, link: authApi.linkStart, unlink: authApi.unlink }
 
 /** What the module's boxes need to know of the own account. */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -107,6 +111,7 @@ export function RemainingAccess({ onDone }: { onDone: () => void }) {
 export function SecurityCard({ me }: { me: Me }) {
   const { t, i18n } = useTranslation()
   const { setMe, refresh } = useAuth()
+  const [params] = useSearchParams()
   const restricted = Boolean(me.second_factor_setup_required)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -160,7 +165,7 @@ export function SecurityCard({ me }: { me: Me }) {
             onChange={(on) => void run(async () => setMe(await authApi.newSignInMail(on)))}
           />
           {/* nexdiary's own part comes after the module's (`pageOrder`): the sign-in providers to link. */}
-          <ProvidersBox me={me} />
+          <MyProviders<MyProvider> t={t} calls={PROVIDER_CALLS} problem={problemText} linked={params.get('linked')} error={params.get('error')} onChanged={refresh} go={go} />
         </>
       )}
     </Card>
@@ -230,114 +235,5 @@ function PasswordBox({ me, onDone }: { me: Me; onDone: (text: string) => void })
         </ConfirmDialog>
       )}
     </>
-  )
-}
-
-/**
- * Sign-in providers (nexdiary's own part after the module's): a row per active provider with its state and "Link" or
- * "Unlink". Linking asks for the own password once more, then goes to the provider; the way back lands here with
- * `?linked=<slug>` or `?error=<code>`. An account without a password links nothing more and keeps its last link.
- */
-function ProvidersBox({ me }: { me: Me }) {
-  const { t } = useTranslation()
-  const [params] = useSearchParams()
-  const [providers, setProviders] = useState<MyProvider[] | null>(null)
-  const [linking, setLinking] = useState<MyProvider | null>(null)
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
-  const [dialogProblem, setDialogProblem] = useState<string | null>(null)
-  const [arrived] = useState(params.get('error'))
-  const [linked, setLinked] = useState(params.get('linked'))
-  const load = useCallback(() => {
-    authApi.myProviders().then(setProviders, () => setProviders([]))
-  }, [])
-  useEffect(load, [load])
-  if (!providers || providers.length === 0) return null
-  const withPassword = me.sign_in === 'password'
-  const linkedCount = providers.filter((entry) => entry.linked).length
-  const linkedLabel = linked ? providers.find((entry) => entry.slug === linked)?.label : undefined
-  return (
-    <Box title={t('oidc.account.title')} hint={withPassword ? t('oidc.account.text') : undefined} testId="my-providers">
-      <Rows label={t('oidc.account.title')}>
-        {providers.map((entry) => {
-          // The last link of an account without a password stays: it would lock the account out.
-          const lastLink = !withPassword && entry.linked && linkedCount <= 1
-          return (
-            <Row
-              key={entry.slug}
-              icon={KeyRound}
-              name={entry.label}
-              badge={<Badge tone={entry.linked ? 'on' : 'off'}>{entry.linked ? t('oidc.account.linked') : t('oidc.account.notLinked')}</Badge>}
-              note={lastLink ? t('oidc.account.only', { name: entry.label }) : undefined}
-              action={
-                entry.linked
-                  ? !lastLink && (
-                      <AccountButton
-                        name="oidc.account.unlink"
-                        aria-label={`${t('oidc.account.unlink')}: ${entry.label}`}
-                        disabled={busy}
-                        onClick={() => {
-                          setBusy(true)
-                          setProblem(null)
-                          setLinked(null)
-                          authApi
-                            .unlink(entry.slug)
-                            .then(load, (error) => setProblem(problemText(error)))
-                            .finally(() => setBusy(false))
-                        }}
-                      />
-                    )
-                  : withPassword && (
-                      <AccountButton
-                        name="oidc.account.link"
-                        aria-label={`${t('oidc.account.link')}: ${entry.label}`}
-                        disabled={busy}
-                        onClick={() => {
-                          setPassword('')
-                          setDialogProblem(null)
-                          setLinking(entry)
-                        }}
-                      />
-                    )
-              }
-            />
-          )
-        })}
-      </Rows>
-      {arrived && !problem && <Notice tone="danger">{signInErrorText(arrived)}</Notice>}
-      {problem && <Notice tone="danger">{problem}</Notice>}
-      {linkedLabel && !problem && <Notice tone="ok">{t('me.oidc.linkedNow', { name: linkedLabel })}</Notice>}
-      {linking && (
-        <ConfirmDialog
-          title={`${t('oidc.account.link')}: ${linking.label}`}
-          text={t('oidc.account.text')}
-          confirm={confirmOf('oidc.account.link', t('oidc.account.link'))}
-          cancel={t('common.cancel')}
-          closeLabel={t('common.close')}
-          busy={busy}
-          error={dialogProblem}
-          confirmDisabled={!password}
-          onCancel={() => setLinking(null)}
-          onConfirm={() => {
-            setBusy(true)
-            setDialogProblem(null)
-            authApi.linkStart(linking.slug, password).then(
-              ({ url }) => {
-                setLinking(null)
-                setBusy(false)
-                go(url)
-              },
-              (error) => {
-                setDialogProblem(problemText(error))
-                setBusy(false)
-              },
-            )
-          }}
-        >
-          <Field label={t('account.currentPassword')} value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" />
-        </ConfirmDialog>
-      )}
-    </Box>
   )
 }

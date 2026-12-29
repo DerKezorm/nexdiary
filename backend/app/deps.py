@@ -15,13 +15,14 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import clock
 from .config import get_settings
 from .db import SessionLocal, get_db
 from .errors import detail, error
-from .models import OPERATOR, SIGN_IN_PASSWORD, STAGE_CODES, STAGE_FULL, STAGE_SETUP
+from .models import OPERATOR, SIGN_IN_PASSWORD, STAGE_CODES, STAGE_FULL, STAGE_SETUP, OidcLink, OidcProvider
 from .models import Account as AccountRow
 from .security import SESSION_COOKIE, brake, current_session
 from .services import accounts, logs, totp
@@ -264,26 +265,34 @@ def fresh_session(request: Request) -> bool:
     return clock.now() - session.created_at <= timedelta(minutes=FRESH_MINUTES)
 
 
-def fresh_from_provider(request: Request) -> None:
+def fresh_from_provider(request: Request, db: Session, row: AccountRow) -> None:
     """An account without a password of its own confirms by a fresh sign-in at its provider: refused with
-    ``sign_in_again`` when the session is older (a session that sets up the second factor right after the sign-in is
-    one)."""
+    ``sign_in_again`` (and the providers to sign in with) when the session is older (a session that sets up the second
+    factor right after the sign-in is one)."""
     if session_of(request).stage != STAGE_FULL or fresh_session(request):
         return
+    providers = [
+        {"slug": entry.slug, "label": entry.label}
+        for entry in db.scalars(
+            select(OidcProvider).join(OidcLink, OidcLink.provider_id == OidcProvider.id)
+            .where(OidcLink.account_id == row.id, OidcProvider.enabled.is_(True))
+            .order_by(OidcProvider.position, OidcProvider.id)
+        )
+    ]
     raise error("sign_in_again", "Sign in again through the provider, then try once more.", 403,
-                minutes=FRESH_MINUTES)
+                minutes=FRESH_MINUTES, providers=providers)
 
 
 def has_password(row: AccountRow) -> bool:
     return row.sign_in == SIGN_IN_PASSWORD and bool(row.password_hash)
 
 
-def confirmed_without_password(request: Request, row: AccountRow) -> bool:
+def confirmed_without_password(request: Request, db: Session, row: AccountRow) -> bool:
     """For the module's ``actor_confirmed``: an account with a password confirms with it (False here, the module
     checks); one without proves it is still them by a fresh sign-in at its provider (True, or refused)."""
     if has_password(row):
         return False
-    fresh_from_provider(request)
+    fresh_from_provider(request, db, row)
     return True
 
 
@@ -298,7 +307,7 @@ def confirm_self(request: Request, db: Session, row: AccountRow, password: str) 
             raise error("wrong_password", "The current password is wrong.", 401)
         reauth_succeeded(request, db, row)
         return
-    fresh_from_provider(request)
+    fresh_from_provider(request, db, row)
 
 
 # --- The brake per address --------------------------------------------------------------------------------------------
@@ -361,7 +370,7 @@ def confirm_operator(
     row = db.get(AccountRow, operator.id)
     assert row is not None
     if not has_password(row):
-        fresh_from_provider(request)
+        fresh_from_provider(request, db, row)
         return
     reauth_guard(request, row)
     if not accounts.check_password(row, password):

@@ -187,6 +187,9 @@ Entra ID, Keycloak, Authelia, Pocket ID), each gets its own button on the sign-i
 - Somebody is found only by the link of their account to their identity at that provider, never by a mail address.
   An account links itself under My account › Security (with its password); new people come by invitation, or, where the
   operator switches on "New people get an account", as members.
+- An account can move from one provider to another (**Settings › My account › Security**): link the new one, then unlink
+  the old one. With a password the password confirms it; an account without one signs in once more at the provider it is
+  linked to and goes on to the new one from there. The last way in of an account always stays.
 - "The provider checks the second factor itself" (per provider, on for a new one): then a sign-in through it asks for
   no second factor of nexdiary's own and sets none up. Off, whoever has a second factor here gives it after the
   provider, as after the password: the code, or the passkey (a recovery code while some are left). Where a second

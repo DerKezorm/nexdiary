@@ -7,20 +7,21 @@ its link names, and nothing about providers ever touches a person's data key."""
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import get_settings
 from app.db import SessionLocal
 from app.main import app
 from app.middleware import ForwardedProtoMiddleware, forwarded_proto
-from app.models import SIGN_IN_OIDC, Account, OidcLink, UserKey
+from app.models import SIGN_IN_OIDC, Account, AuthSession, OidcLink, OidcProvider, UserKey, utcnow
 from app.security import DEVICE_COOKIE, SESSION_COOKIE, decrypt_secret, encrypt_secret, start_session
-from app.services import apitokens, mcp_store, notices, oidc_store, settings_service, totp, verbinden_store
+from app.services import apitokens, kontenpost, mcp_store, notices, oidc_store, settings_service, totp, verbinden_store
 from app.vendor.nexoidc import secret_context
 from app.vendor.nexoidc.config import current
 
@@ -795,6 +796,170 @@ def test_a_linking_ends_only_in_a_full_session_of_the_account_that_started_it(
     assert error_in(answer) == "oidc_link_mismatch"
     with SessionLocal() as db:
         assert db.scalar(select(OidcLink.id)) is None
+
+
+# --- Another provider for the own account (oidc 1.4.0) ----------------------------------------------------------------
+
+
+def _olga_and_another_provider(client: TestClient, provider: FakeProvider, browser: TestClient) -> FakeProvider:
+    """``olga`` came through ``sso`` and has no password; ``new`` is a second active provider."""
+    configure(client, provider)
+    other = provider.network.add(FakeProvider("https://new.example.com"))  # type: ignore[attr-defined]
+    other.person = {"sub": "olga-new", "preferred_username": "olga"}
+    add_provider(client, other, slug="new", label="New")
+    provider_only("olga")
+    link_directly("olga", "sso", "olga-old")
+    assert location(sign_in_via_oidc(browser, provider, sub="olga-old")) == "/"
+    assert me_of(browser)["name"] == "olga"
+    return other
+
+
+def _subjects(name: str) -> set[str]:
+    with SessionLocal() as db:
+        return set(db.scalars(select(OidcLink.subject).join(Account, Account.id == OidcLink.account_id)
+                              .where(Account.name == name)))
+
+
+def _rows(browser: TestClient) -> list[tuple[str, str, bool]]:
+    return [(row["confirm"], row["confirm_label"], row["only"]) for row in browser.get("/api/oidc/me").json()]
+
+
+def test_the_account_says_how_it_confirms_a_linking_never_the_request(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    olga = fresh_browser()
+    other = _olga_and_another_provider(client, provider, olga)
+    tom = fresh_browser()
+    sign_in(tom, make_account("tom"))
+    link_directly("tom", "sso", "tom-old")
+    assert _rows(tom) == [("password", "", False), ("password", "", False)]
+    # tom has a password: none sent is a wrong one, although his provider could confirm him.
+    refused = tom.post("/api/oidc/new/link", json={"password": ""})
+    assert refused.status_code == 401 and refused.json()["detail"]["code"] == "wrong_password", refused.text
+    assert "set-cookie" not in refused.headers
+    straight = tom.post("/api/oidc/new/link", json={"password": PASSWORD}).json()["url"]
+    assert straight.startswith(f"{other.base}/authorize?")
+    assert _rows(olga) == [("provider", "Test SSO", True), ("provider", "Test SSO", False)]
+    # olga has none: one sent along changes nothing, her provider confirms her.
+    for sent in ("", PASSWORD):
+        url = olga.post("/api/oidc/new/link", json={"password": sent}).json()["url"]
+        assert url.startswith(f"{provider.base}/authorize?") and "max_age=300" in url
+
+
+def test_an_account_without_a_password_moves_to_another_provider_and_keeps_its_last_way_in(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    olga = fresh_browser()
+    other = _olga_and_another_provider(client, provider, olga)
+    onward = location(come_back(olga, provider, olga.post("/api/oidc/new/link", json={"password": ""}).json()["url"]))
+    assert _subjects("olga") == {"olga-old"}, "confirmed, not linked yet"
+    assert location(come_back(olga, other, onward)) == f"{current().account_page}?linked=new"
+    assert _subjects("olga") == {"olga-old", "olga-new"}
+    assert olga.delete("/api/oidc/sso/link").status_code == 204
+    last = olga.delete("/api/oidc/new/link")
+    assert last.status_code == 409 and last.json()["detail"]["code"] == "oidc_only_account"
+    assert _subjects("olga") == {"olga-new"}
+    again = fresh_browser()
+    assert location(sign_in_via_oidc(again, other, slug="new", sub="olga-new")) == "/"
+    assert me_of(again)["name"] == "olga"
+
+
+@pytest.mark.parametrize(("step", "owes"), [("confirm", False), ("confirm", True), ("link", False), ("link", True)])
+def test_a_session_that_still_owes_its_second_factor_finishes_neither_step_of_a_linking(
+    client: TestClient, boss: Account, provider: FakeProvider, step: str, owes: bool
+) -> None:
+    settings_service_save({"public_url": "https://diary.example.com"})
+    require_second_factor(False)
+    olga = TestClient(app, base_url="https://testserver", follow_redirects=False, headers=TAB)
+    other = _olga_and_another_provider(client, provider, olga)
+    # The sign-in that counts here is one at a provider nexdiary does not trust with the second factor.
+    with SessionLocal() as db:
+        db.execute(update(OidcProvider).values(trusts_second_factor=False))
+        db.commit()
+    assert location(sign_in_via_oidc(olga, provider, sub="olga-old")) == "/"
+    url, fake = olga.post("/api/oidc/new/link", json={"password": ""}).json()["url"], provider
+    if step == "link":
+        url, fake = location(come_back(olga, provider, url)), other
+        assert url.startswith(f"{other.base}/authorize?")
+    # The operator asks a second factor of everybody while the browser is away at the provider.
+    require_second_factor(owes)
+    assert me_of(olga)["second_factor_setup_required"] is owes
+    onward = location(come_back(olga, fake, url))
+    if owes:
+        assert onward == f"{current().account_page}?error=oidc_link_mismatch"
+    elif step == "confirm":
+        assert onward.startswith(f"{other.base}/authorize?")
+    else:
+        assert onward == f"{current().account_page}?linked=new"
+    assert _subjects("olga") == ({"olga-old", "olga-new"} if step == "link" and not owes else {"olga-old"})
+
+
+# --- The way to a fresh sign-in ----------------------------------------------------------------------------------------
+
+
+def test_a_refused_change_without_a_password_names_the_provider_and_a_fresh_sign_in_there_opens_it(
+    client: TestClient, boss: Account, provider: FakeProvider
+) -> None:
+    olga = fresh_browser()
+    _olga_and_another_provider(client, provider, olga)
+    with SessionLocal() as db:
+        account_id = db.scalar(select(Account.id).where(Account.name == "olga"))
+        db.execute(update(AuthSession).where(AuthSession.account_id == account_id)
+                   .values(created_at=utcnow() - timedelta(minutes=6)))
+        db.commit()
+    changes = ({"name": "olga.new"}, {"email": "olga@example.com"})
+    for change in changes:
+        refused = olga.put("/api/me/profile", json=change)
+        assert refused.status_code == 403, refused.text
+        detail = refused.json()["detail"]
+        assert detail["code"] == "sign_in_again"
+        assert detail["providers"] == [{"slug": "sso", "label": "Test SSO"}]
+    plain = start(olga)
+    assert "prompt=" not in plain, "an ordinary sign-in lets the provider's session through"
+    started = start(olga, fresh="1", next="/settings/profile")
+    assert "prompt=login" in started and "max_age" not in started
+    assert started.startswith(plain.split("?")[0])
+    assert location(come_back(olga, provider, started)) == "/settings/profile"
+    for change in changes:
+        saved = olga.put("/api/me/profile", json=change)
+        assert saved.status_code == 200, saved.text
+
+
+@pytest.mark.parametrize("with_password", [True, False])
+@pytest.mark.parametrize("with_mail", [True, False])
+def test_the_address_of_a_provider_counts_at_once_without_a_mail_server_and_waits_for_its_link_with_one(
+    client: TestClient, boss: Account, provider: FakeProvider, monkeypatch: pytest.MonkeyPatch,
+    with_mail: bool, with_password: bool
+) -> None:
+    sent: list[Any] = []
+    monkeypatch.setattr(kontenpost, "can_mail", lambda _db: with_mail)
+    monkeypatch.setattr(kontenpost, "send_later", lambda mail: sent.append(mail) if mail else None)
+    configure(client, provider, auto_create=False)
+    browser = fresh_browser()
+    if with_password:
+        sign_in(browser, make_account("olga"))
+    else:
+        provider_only("olga")
+    link_directly("olga", "sso", "olga-old")
+    with SessionLocal() as db:
+        # An account without a password follows its provider by itself; an offer from before may still stand there.
+        standing = {} if with_password else {"offered_email": "olga@example.com", "offered_email_provider": "Test SSO"}
+        db.execute(update(Account).where(Account.name == "olga").values(email="own@example.org", **standing))
+        db.commit()
+    assert location(sign_in_via_oidc(browser, provider, sub="olga-old", email="olga@example.com")) == "/"
+    me = me_of(browser)
+    assert (me["email"], me["provider_email"], me["provider_email_from"]) == (
+        "own@example.org", "olga@example.com", "Test SSO")
+    if with_password:
+        for wrong in ({}, {"password": "not the password"}):
+            refused = browser.post("/api/oidc/me/address", json=wrong)
+            assert refused.status_code == 401 and refused.json()["detail"]["code"] == "wrong_password", refused.text
+    taken = browser.post("/api/oidc/me/address", json={"password": PASSWORD} if with_password else {})
+    assert taken.status_code == 200, taken.text
+    me = me_of(browser)
+    assert (me["email"], me["pending_email"] or "", me["provider_email"] or "") == (
+        ("own@example.org", "olga@example.com", "") if with_mail else ("olga@example.com", "", ""))
+    assert ("olga@example.com" in [mail.to for mail in sent]) is with_mail
 
 
 # --- A direct link survives the provider ------------------------------------------------------------------------------

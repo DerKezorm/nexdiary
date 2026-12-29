@@ -761,7 +761,7 @@ def set_profile(payload: ProfileIn, request: Request, account: Account, db: DbSe
             shown = check_display_name(payload.display_name)
             if shown != row.display_name:
                 profiles.change_display_name(store, row.id, shown, actor_id=row.id)
-        fresh = confirmed_without_password(request, row) if (changes_email or changes_name) else False
+        fresh = confirmed_without_password(request, db, row) if (changes_email or changes_name) else False
         if changes_name:
             notice = profiles.change_username(store, row.id, payload.name or "", actor_id=row.id,
                                               password=payload.password, actor_confirmed=fresh)
