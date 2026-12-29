@@ -53,6 +53,9 @@ export function dayOfMoment(moment: string, language: string, timeZone?: string)
   }
 }
 
+/** The server takes no day before this one. */
+export const FIRST_DAY = '1900-01-01'
+
 /** "2026-10-07" in the time zone of the person: the day "Today" stands for. */
 export function todayIn(zone?: string): string {
   try {

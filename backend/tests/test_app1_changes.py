@@ -153,6 +153,17 @@ def test_every_write_to_a_day_gives_it_a_new_number_and_the_entry_what_stands(mi
         old, new = entry(items, "day", YESTERDAY), entry(items, "day", "2026-12-01")
         assert old is not None and old["gone"] is True and old["data"] is None, "nothing left there"
         assert new is not None and new["data"]["notes"][0]["id"] == uid
+        # To any day, and all notes of a day at once: the phone hears of both.
+        assert mila.post(f"/api/notes/{uid}/move", json={"date": YESTERDAY}).status_code == 200
+        items, cursor = everything(device, cursor)
+        assert entry(items, "day", "2026-12-01")["gone"] is True  # type: ignore[index]
+        assert entry(items, "day", YESTERDAY)["data"]["notes"][0]["id"] == uid  # type: ignore[index]
+        two = [note(mila, "geht mit"), note(mila, "geht auch")]
+        assert len(changed()["data"]["notes"]) == 3
+        assert mila.post("/api/notes/delete", json={"date": YESTERDAY, "ids": two}).status_code == 200
+        assert [item["id"] for item in changed()["data"]["notes"]] == [uid]
+        assert mila.post(f"/api/notes/{uid}/move", json={"date": "2026-12-01"}).status_code == 200
+        changed()
         # Raw SQL, past every service: the trigger stamps it all the same.
         before = stamp(account.id, "day", "2026-12-01")
         raw("UPDATE notes SET created_at = created_at WHERE user_id = ?", account.id)

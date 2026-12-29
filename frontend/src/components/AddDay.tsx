@@ -9,14 +9,11 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { ApiError, diaryApi } from '../api/client'
-import { addDays, todayIn } from '../lib/dates'
+import { addDays, FIRST_DAY, todayIn } from '../lib/dates'
 import { errorText } from '../lib/errors'
 import { Button } from '../pages/settings/ui'
 import { useAuth } from '../state/auth'
 import { Dialog } from './Dialog'
-
-/** The server takes no day before this one. */
-const FIRST_DAY = '1900-01-01'
 
 export function AddDayButton() {
   const { t } = useTranslation()

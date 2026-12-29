@@ -44,6 +44,7 @@ import { CoverCropDialog } from '../components/CropEditor'
 import { DayPhotoPicker } from '../components/DayPhotoPicker'
 import { DeletePageDialog } from '../components/DeletePage'
 import { Dialog } from '../components/Dialog'
+import { DeleteAllNotes, NoteActions } from '../components/NoteActions'
 import { LockDialog, LockedMark } from '../components/LockDay'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { TagPicker } from '../components/TagPicker'
@@ -684,6 +685,23 @@ export default function WritePage() {
   /** A short sentence below (what came, what Immich or the server refused), as after an upload. */
   const say = (notice: string) => navigate(location.pathname, { replace: true, state: { notice } })
 
+  /** Before a note goes: what was written reaches the server first, so that a photo of the note that stands in the text
+   * or is the cover is known there and stays. */
+  const draftKept = async () => {
+    await flush()
+    await inFlight.current
+  }
+
+  /** Notes that are not on this day any more; a photo may have gone with them. The writing stays as it is. */
+  const notesGone = (ids: string[]) => {
+    setNotes((current) => current.filter((note) => !ids.includes(note.id)))
+    void photosApi.list(date).then(setPhotos, () => undefined)
+  }
+  const notesDeleted = (ids: string[]) => {
+    notesGone(ids)
+    say(t('notes.deleted', { count: ids.length }))
+  }
+
   /** Photos of the own Immich, whenever they were shot, laid onto this day (copied by the dialog); the cover stays. */
   const addedFromImmich = (made: Photo[]) => {
     if (latest.current.page.cover === null) changed({ cover: shownCover })
@@ -813,6 +831,7 @@ export default function WritePage() {
 
   const aiOn = Boolean(ai?.available)
   // "Ausformulieren" above the text: a day with notes to write from and no saved page, before the AI wrote anything.
+  const hasWriting = Boolean(day?.title.trim() || day?.text.trim()) || !isBlank(page)
   const usableNotes = notes.some((note) => note.text && !note.unreadable)
   const offerAi = aiOn && loaded && !formulating && origin.by !== 'ai' && !day?.text.trim() && usableNotes && (isBlank(page) || restored !== null)
   // A saved page, for notes added later: "Neu ausformulieren" in the bar, asked before it writes over the page.
@@ -1190,7 +1209,7 @@ export default function WritePage() {
               {notes.map((note) => (
                 <li key={note.id} className="flex gap-3 text-sm">
                   <span className="w-10 shrink-0 font-bold text-muted tabular-nums">{timeOf(note.created_at, zone)}</span>
-                  <span className="min-w-0 text-ink-2">
+                  <span className="min-w-0 flex-1 text-ink-2">
                     {note.prompt && <span className="block font-serif text-accent italic">{note.prompt}</span>}
                     {note.text}
                     {fieldOf(note.feeling) && <FeelingChip feeling={note.feeling} className="ml-1.5 align-middle" />}
@@ -1220,10 +1239,26 @@ export default function WritePage() {
                       </span>
                     )}
                   </span>
+                  {loaded && (
+                    <NoteActions
+                      note={note}
+                      hasPage={hasWriting}
+                      disabled={formulating}
+                      className="-my-1"
+                      before={draftKept}
+                      onMoved={(moved) => {
+                        notesGone([moved.id])
+                        say(t('today.moved', { day: longDate(moved.date, i18n.language, moved.date.slice(0, 4) !== date.slice(0, 4)) }))
+                      }}
+                      onDeleted={notesDeleted}
+                      onProblem={(error) => setProblem(codeOf(error))}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
           )}
+          {loaded && <DeleteAllNotes notes={notes} hasPage={hasWriting} disabled={formulating} className="mt-3" before={draftKept} onDeleted={notesDeleted} />}
           {loaded && <AddNote date={date} disabled={formulating} onAdded={(note) => setNotes((current) => (current.some((item) => item.id === note.id) ? current : [...current, note]))} />}
         </section>
         {loaded && (

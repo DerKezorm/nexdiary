@@ -120,6 +120,23 @@
     "promptPlaceholder": "Ein paar Worte reichen.",
     "promptLabel": "Deine Antwort auf die Frage des Tages"
   },
+  "notes": {
+    "moveTo": "Auf einen anderen Tag verschieben",
+    "moveTitle": "Notiz verschieben",
+    "moveText": "Such dir den Tag aus, zu dem die Notiz gehört.",
+    "moveGo": "Verschieben",
+    "deleteAll": "Alle Notizen löschen",
+    "deleteTitle_one": "Notiz löschen?",
+    "deleteTitle_other": "{{count}} Notizen löschen?",
+    "deleteText_one": "Diese eine Notiz ist danach endgültig weg.",
+    "deleteText_other": "Die {{count}} Notizen dieses Tages sind danach endgültig weg.",
+    "deletePhotos_one": "Das Foto an der Notiz geht mit. Es bleibt nur, wenn es Titelbild ist, im Eintrag steht oder an einer weiteren Notiz hängt.",
+    "deletePhotos_other": "Die {{count}} Fotos an den Notizen gehen mit. Ein Foto bleibt nur, wenn es Titelbild ist, im Eintrag steht oder an einer weiteren Notiz hängt.",
+    "keepsPage": "Dein Tagebucheintrag bleibt, wie er ist, mit den Fotos, Anhängen, Werten und dem Gefühl des Tages.",
+    "keepsDay": "Fotos, Anhänge, Werte und das Gefühl des Tages bleiben.",
+    "deleted_one": "Notiz gelöscht.",
+    "deleted_other": "{{count}} Notizen gelöscht."
+  },
   "quick": {
     "nothingYet": "Noch nichts notiert",
     "notesToday_one": "{{count}} Notiz heute",

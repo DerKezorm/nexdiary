@@ -953,9 +953,43 @@ def _is_cover(account_id: int, dek: bytes, sealed: bytes | None, day: str, uid: 
             or uid in text_photo_ids(content["text"]))
 
 
+def _holds_photo(db: Session, account_id: int, dek: bytes, day: str, uid: str) -> bool:
+    """Whether the writing of the day holds this photo: the saved page or the draft, as its cover or in its text. A
+    draft that does not open keeps the photo, like a page that does not."""
+    page = db.scalar(select(Day.content_enc).where(Day.user_id == account_id, Day.date == day))
+    if _is_cover(account_id, dek, page, day, uid):
+        return True
+    draft = db.scalar(select(Draft.content_enc).where(Draft.user_id == account_id, Draft.date == day))
+    if draft is None:
+        return False
+    try:
+        return uid in photos_held(vault.open_json(dek, draft, _draft_aad(account_id, day)))
+    except vault.SealError:
+        unreadable("drafts")
+        return True
+
+
+def _drop_note_photos(db: Session, account_id: int, dek: bytes, uids: list[str]) -> list[str]:
+    """The photos of notes just deleted, in the same transaction: each goes with its note when it came with one,
+    unless another note or the writing of its day holds it. The ids of those deleted."""
+    removed: list[str] = []
+    for photo in dict.fromkeys(uids):
+        found = db.execute(select(Photo.date, Photo.on_note).where(Photo.user_id == account_id, Photo.uid == photo)
+                           ).first()
+        if found is None or not found.on_note:
+            continue
+        if db.scalar(select(Note.id).where(Note.user_id == account_id, Note.photo_id == photo).limit(1)) is not None:
+            continue
+        if not _holds_photo(db, account_id, dek, found.date, photo):
+            db.execute(delete(Photo).where(Photo.user_id == account_id, Photo.uid == photo))
+            removed.append(photo)
+    return removed
+
+
 def delete_note(db: Session, account_id: int, dek: bytes, uid: str) -> list[str]:
-    """Deletes a note, and the photo that came with it, unless that photo is the cover of its day or another note
-    holds it too. One transaction; the files of a deleted photo are the caller's to remove (the ids returned)."""
+    """Deletes a note, and the photo that came with it, unless that photo is the cover of its day, stands in its text
+    (or in the draft of it) or another note holds it too. One transaction; the files of a deleted photo are the
+    caller's to remove (the ids returned)."""
     row = db.execute(select(Note.photo_id, Note.date).where(Note.user_id == account_id, Note.uid == uid)).first()
     if row is not None:
         ensure_open(db, account_id, row.date)
@@ -966,40 +1000,67 @@ def delete_note(db: Session, account_id: int, dek: bytes, uid: str) -> list[str]
         if row is not None:
             ensure_open(db, account_id, row.date)
         raise error("not_found", "Not found.", 404)
-    removed: list[str] = []
     photo = row.photo_id if row is not None else None
-    if photo is not None:
-        found = db.execute(select(Photo.date, Photo.on_note).where(Photo.user_id == account_id, Photo.uid == photo)
-                           ).first()
-        others = db.scalar(select(Note.id).where(Note.user_id == account_id, Note.photo_id == photo).limit(1))
-        if found is not None and found.on_note and others is None:
-            sealed = db.scalar(select(Day.content_enc).where(Day.user_id == account_id, Day.date == found.date))
-            if not _is_cover(account_id, dek, sealed, found.date, photo):
-                db.execute(delete(Photo).where(Photo.user_id == account_id, Photo.uid == photo))
-                removed.append(photo)
+    removed = _drop_note_photos(db, account_id, dek, [photo] if photo is not None else [])
     db.commit()
     return removed
 
 
+def delete_notes(db: Session, account_id: int, dek: bytes, day: str, uids: list[str]) -> tuple[list[str], list[str]]:
+    """Deletes these notes of one day in one transaction, each as ``delete_note`` does; the page of the day, its
+    draft, its own photos and its attachments stay. Only the notes named: one written meanwhile on another device was
+    not in the question the person answered. One that is gone, on another day by now, or somebody else's is left out
+    without a word. The ids deleted, and the ids of the photos whose files are the caller's to remove."""
+    ensure_open(db, account_id, day)
+    wanted = {uid.lower() for uid in uids}
+    rows = db.execute(delete(Note).where(Note.user_id == account_id, Note.date == day, Note.uid.in_(sorted(wanted)),
+                                         ~_locked_day(account_id, day))
+                      .returning(Note.uid, Note.photo_id)).all()
+    if not rows:
+        db.rollback()
+        ensure_open(db, account_id, day)
+        return [], []
+    removed = _drop_note_photos(db, account_id, dek, [row.photo_id for row in rows if row.photo_id is not None])
+    db.commit()
+    return [row.uid for row in rows], removed
+
+
 def move_note(db: Session, account_id: int, dek: bytes, uid: str, direction: str, today: date) -> dict[str, Any]:
-    """A note to the day before or the day after its own (``previous`` / ``next``), sealed anew: the date is part of
-    what binds a sealed value, so a note cannot simply be pointed at another day. Refused (``day_locked``) when either
-    day is locked, and when the target lies after ``today`` (``date_in_future``) or before 1900. The photo that came
-    with the note goes along, unless another note or the cover of the old day still holds it. One statement for the
-    note: it moves onto exactly the sealed values that were read, while neither day is locked and the target has
-    room."""
+    """A note to the day before or the day after its own (``previous`` / ``next``), as ``_move_to`` does it; not
+    onto a day after ``today`` (``date_in_future``) or before 1900."""
     if direction not in ("previous", "next"):
         raise error("invalid_input", "The input is not valid.", 422, fields=["direction"])
     row = _note_row(db, account_id, uid)
     if row is None:
         raise error("not_found", "Not found.", 404)
-    source = date.fromisoformat(row.date)
-    target = source + timedelta(days=-1 if direction == "previous" else 1)
+    target = date.fromisoformat(row.date) + timedelta(days=-1 if direction == "previous" else 1)
     if target > today:
         raise error("date_in_future", "This date is still to come.", 422)
     if target < EARLIEST:
         raise error("date_invalid", "Not a date of the form YYYY-MM-DD.", 422)
-    to = target.isoformat()
+    return _move_to(db, account_id, dek, row, target.isoformat())
+
+
+def move_note_to(db: Session, account: Account, dek: bytes, uid: str, day: str) -> dict[str, Any]:
+    """A note to any day a note may be written on (``check_date``), as ``_move_to`` does it. Its own day: nothing
+    changes."""
+    to = check_date(account, day)
+    row = _note_row(db, account.id, uid)
+    if row is None:
+        raise error("not_found", "Not found.", 404)
+    if row.date == to:
+        ensure_open(db, account.id, to)
+        return _note_view(account.id, dek, row)
+    return _move_to(db, account.id, dek, row, to)
+
+
+def _move_to(db: Session, account_id: int, dek: bytes, row: Any, to: str) -> dict[str, Any]:
+    """The note ``row`` onto the day ``to``, sealed anew: the date is part of what binds a sealed value, so a note
+    cannot simply be pointed at another day. Refused (``day_locked``) when either day is locked. The photo that came
+    with the note goes along, unless another note or the writing of the old day still holds it. One statement for the
+    note: it moves onto exactly the sealed values that were read, while neither day is locked and the target has
+    room."""
+    uid = row.uid
     ensure_open(db, account_id, row.date)
     ensure_open(db, account_id, to)
     view = _note_view(account_id, dek, row)
@@ -1048,15 +1109,15 @@ def move_note(db: Session, account_id: int, dek: bytes, uid: str, direction: str
 
 def _move_photo_along(db: Session, account_id: int, dek: bytes, photo: str, old: str, new: str) -> None:
     """The photo of a moved note takes the new day, unless it would leave something behind: another note on the old
-    day that holds it, or the cover of the old day. Then it stays where it is (the note still shows it)."""
+    day that holds it, or the writing of the old day (its cover, a picture in its text or its draft). Then it stays
+    where it is (the note still shows it)."""
     from .photos import PHOTOS_PER_DAY
 
     # The moved note itself is on the new day already: what is found on the old day is another note.
     if db.scalar(select(Note.id).where(Note.user_id == account_id, Note.photo_id == photo, Note.date == old)
                  .limit(1)) is not None:
         return
-    sealed = db.scalar(select(Day.content_enc).where(Day.user_id == account_id, Day.date == old))
-    if sealed is not None and _is_cover(account_id, dek, sealed, old, photo):
+    if _holds_photo(db, account_id, dek, old, photo):
         return
     db.execute(
         text(

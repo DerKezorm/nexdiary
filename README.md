@@ -51,7 +51,8 @@ More, in light and dark and on the phone, are in [docs/screenshots](docs/screens
 ## What it does
 
 - **Notes by day, a page in the evening.** Throw down what comes to mind, with the time it came. In the evening the
-  notes become a page in the editor, written by yourself or suggested by the AI. The notes are never changed or lost.
+  notes become a page in the editor, written by yourself or suggested by the AI. Writing it up never changes the notes;
+  delete them, one by one or all of a day, or move one to another day, and the page stays as it is.
 - **A cover picture for every day.** Your own photo or one of 256 illustrations (16 motifs, four times of day, four
   seasons). A suggestion is already there, so a day is never without one.
 - **Values from 1 to 10.** Mood, health, sleep, the working day, a relationship, and your own ones. Each person decides

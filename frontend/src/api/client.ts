@@ -702,14 +702,16 @@ export const diaryApi = {
   /** Names the feeling of the whole day, or takes it back (null). */
   setDayFeeling: (date: string, feeling: string | null) => api<DayPage>(`/api/days/${encodeURIComponent(date)}/feeling`, { method: 'PUT', body: { feeling } }),
   changeNote: (id: string, text: string) => api<Note>(`/api/notes/${encodeURIComponent(id)}`, { method: 'PUT', body: { text } }),
-  /** To the day before or the day after its own; the photo of the note goes along. */
-  moveNote: (id: string, direction: 'previous' | 'next') => api<Note>(`/api/notes/${encodeURIComponent(id)}/move`, { method: 'POST', body: { direction } }),
+  /** To the day before or the day after its own, or to any day up to today; the photo of the note goes along. */
+  moveNote: (id: string, to: { direction: 'previous' | 'next' } | { date: string }) => api<Note>(`/api/notes/${encodeURIComponent(id)}/move`, { method: 'POST', body: to }),
   /** Which day the notes written after midnight belong to, for the rest of the night and on every device. */
   night: (choice: 'yesterday' | 'today') => api<Night>('/api/night', { method: 'PUT', body: { choice } }),
   catchUp: () => api<CatchUp>('/api/catch-up'),
   /** Locks a written day for good. There is no call that undoes it. */
   lock: (date: string) => api<DayPage>(`/api/days/${encodeURIComponent(date)}/lock`, { method: 'POST' }),
   deleteNote: (id: string) => api<void>(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  /** These notes of one day in one go; its page, its photos and everything else of it stay. */
+  deleteNotes: (date: string, ids: string[]) => api<{ deleted: string[] }>('/api/notes/delete', { method: 'POST', body: { date, ids } }),
   day: (date: string) => api<DayPage>(`/api/days/${encodeURIComponent(date)}`),
   changeDay: (date: string, change: DayChange) => api<DayPage>(`/api/days/${encodeURIComponent(date)}`, { method: 'PUT', body: change }),
   /** Deletes the page of a day: its shares and its draft go with it, the notes and the photos of the day stay. */

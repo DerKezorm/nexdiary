@@ -107,6 +107,23 @@
     "promptPlaceholder": "Quelques mots suffisent.",
     "promptLabel": "Votre réponse à la question du jour"
   },
+  "notes": {
+    "moveTo": "Déplacer à un autre jour",
+    "moveTitle": "Déplacer la note",
+    "moveText": "Choisissez le jour auquel la note appartient.",
+    "moveGo": "Déplacer",
+    "deleteAll": "Supprimer toutes les notes",
+    "deleteTitle_one": "Supprimer la note ?",
+    "deleteTitle_other": "Supprimer {{count}} notes ?",
+    "deleteText_one": "Cette seule note sera définitivement supprimée.",
+    "deleteText_other": "Les {{count}} notes de ce jour seront définitivement supprimées.",
+    "deletePhotos_one": "La photo de la note part avec elle. Elle reste seulement si elle sert de couverture, figure dans l’entrée ou accompagne une autre note.",
+    "deletePhotos_other": "Les {{count}} photos des notes partent avec elles. Une photo reste seulement si elle sert de couverture, figure dans l’entrée ou accompagne une autre note.",
+    "keepsPage": "Votre entrée de journal reste telle quelle, avec les photos, les pièces jointes, les valeurs et l’émotion du jour.",
+    "keepsDay": "Les photos, les pièces jointes, les valeurs et l’émotion du jour restent.",
+    "deleted_one": "Note supprimée.",
+    "deleted_other": "{{count}} notes supprimées."
+  },
   "quick": {
     "nothingYet": "Rien de noté pour l’instant",
     "notesToday_one": "{{count}} note aujourd’hui",

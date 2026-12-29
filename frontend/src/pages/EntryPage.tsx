@@ -27,6 +27,7 @@ import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { useDeletePhotos } from '../components/PhotoDelete'
 import { PhotoGallery, PhotoTile } from '../components/PhotoViews'
 import { ShareDialog } from '../components/ShareDialog'
+import { DeleteAllNotes, NoteActions } from '../components/NoteActions'
 import { FamilyOfDay } from '../components/TodayExtras'
 import { YearAgo } from '../components/YearAgo'
 import { CoverImage, CoverPicker } from '../covers/Cover'
@@ -150,6 +151,13 @@ export function EntryPage() {
   }
 
   const say = (notice: string) => navigate(location.pathname, { replace: true, state: { notice } })
+
+  /** Notes of the day just deleted: said, and the day loaded again (a photo may have gone with them). */
+  const notesDeleted = (ids: string[]) => {
+    say(t('notes.deleted', { count: ids.length }))
+    void load()
+  }
+  const movedText = (note: Note) => t('today.moved', { day: longDate(note.date, i18n.language, note.date.slice(0, 4) !== date.slice(0, 4)) })
 
   const setCover = async (cover: string | null, crop: CoverCropValue | null = null) => {
     try {
@@ -416,16 +424,29 @@ export function EntryPage() {
               {notes.map((note) => (
                 <li key={note.id} className="flex gap-3">
                   <span className="w-10 shrink-0 font-bold text-muted tabular-nums">{timeOf(note.created_at, zone)}</span>
-                  <span className="min-w-0 text-ink-2">
+                  <span className="min-w-0 flex-1 text-ink-2">
                     {note.prompt && <span className="block text-xs font-semibold text-muted">{note.prompt}</span>}
                     {note.text && <span className="break-words whitespace-pre-line">{note.text}</span>}
                     {fieldOf(note.feeling) && <FeelingChip feeling={note.feeling} className="mt-1 ml-1.5 align-middle" />}
                     {note.photo_id && <PhotoTile src={photoUrl(note.photo_id, true)} alt={t('photos.alt')} onOpen={(opener) => openPhoto(note.photo_id as string, opener)} className="mt-1.5 h-16 w-24 rounded-lg" imageClassName="h-full w-full" />}
                   </span>
+                  <NoteActions
+                    note={note}
+                    locked={!!day.locked}
+                    hasPage
+                    className="-my-1"
+                    onMoved={(moved) => {
+                      say(movedText(moved))
+                      void load()
+                    }}
+                    onDeleted={notesDeleted}
+                    onProblem={(error) => setProblem(error instanceof ApiError ? error.code : 'internal_error')}
+                  />
                 </li>
               ))}
             </ul>
           )}
+          {raw && !day.locked && <DeleteAllNotes notes={notes} hasPage className="mt-2" onDeleted={notesDeleted} />}
         </div>
       </article>
       {family && (

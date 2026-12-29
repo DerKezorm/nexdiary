@@ -178,6 +178,8 @@ def test_every_route_that_changes_the_day_is_refused(client: TestClient, account
         client.delete(f"/api/notes/{state['note']['id']}"),
         client.delete(f"/api/notes/{state['with_photo']['id']}"),
         client.post(f"/api/notes/{state['note']['id']}/move", json={"direction": "previous"}),
+        client.post(f"/api/notes/{state['note']['id']}/move", json={"date": "2026-01-02"}),
+        client.post("/api/notes/delete", json={"date": DAY, "ids": [state["note"]["id"]]}),
         client.post("/api/photos", params={"upload_id": str(uuid.uuid4()), "date": DAY}, content=picture()),
         client.post("/api/photos", params={"upload_id": str(uuid.uuid4()), "date": DAY, "note": "true"},
                     content=picture()),

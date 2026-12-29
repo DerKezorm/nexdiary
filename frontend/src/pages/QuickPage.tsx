@@ -16,12 +16,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { photoUrl, type Question } from '../api/client'
+import { photoUrl, type Note, type Question } from '../api/client'
 import { RecordButton } from '../components/AttachMenu'
 import { Attachments } from '../components/Attachments'
 import { FeelingButton } from '../components/Feelings'
 import { LogoMark } from '../components/Logo'
 import { NightDialog, NightHint } from '../components/NightChoice'
+import { DeleteNotesDialog } from '../components/NoteDialogs'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { PendingPhoto, usePendingPhoto } from '../components/PendingPhoto'
 import { PhotoTile } from '../components/PhotoViews'
@@ -50,6 +51,8 @@ export function QuickPage() {
   const navigate = useNavigate()
   const [shareProblem, setShareProblem] = useState<{ code: string; values: Record<string, unknown> } | null>(null)
   const [arriving, setArriving] = useState(0)
+  /** The note whose cross was tapped: asked first. */
+  const [deleting, setDeleting] = useState<Note | null>(null)
   const addShared = today.addShared
   // Read once, then gone from the address: a reload must not bring the shared text back into the field, and it does not
   // stay in the browser's history either. A share of photos (`?geteilt=<id>`) is taken out of the browser's storage
@@ -169,9 +172,11 @@ export function QuickPage() {
                       />
                     )}
                   </div>
-                  <button type="button" onClick={() => void today.deleteNote(note.id)} className="self-start rounded-full p-1 text-muted/60 hover:text-ink" aria-label={t('today.deleteNote')}>
-                    <X size={15} />
-                  </button>
+                  {!today.data?.day?.locked && (
+                    <button type="button" onClick={() => setDeleting(note)} className="self-start rounded-full p-1 text-muted/60 hover:text-ink" aria-label={t('today.deleteNote')}>
+                      <X size={15} />
+                    </button>
+                  )}
                 </div>
               </li>
             ))}
@@ -195,6 +200,18 @@ export function QuickPage() {
           </Link>
         )}
       </div>
+
+      {deleting && (
+        <DeleteNotesDialog
+          notes={[deleting]}
+          hasPage={Boolean(today.data?.day?.title.trim() || today.data?.day?.text.trim())}
+          onClose={() => setDeleting(null)}
+          onDeleted={(ids) => {
+            setDeleting(null)
+            today.notesDeleted(ids)
+          }}
+        />
+      )}
 
       <div className="border-t border-line bg-sheet/95 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
         {!hidePrompt && question && (

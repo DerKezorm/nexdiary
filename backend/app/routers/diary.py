@@ -7,10 +7,10 @@ show more than their own diary. Nothing a person wrote reaches the log: no text,
 from __future__ import annotations
 
 import logging
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..deps import Account, DbSession
 from ..errors import error
@@ -63,8 +63,24 @@ class NoteChangeIn(Strict):
 
 
 class NoteMoveIn(Strict):
+    """Exactly one of the two."""
+
     #: To the day before or the day after the note's own.
-    direction: Literal["previous", "next"]
+    direction: Literal["previous", "next"] | None = None
+    #: To this day (YYYY-MM-DD), any a note may be written on.
+    date: str | None = Field(default=None, max_length=10)
+
+    @model_validator(mode="after")
+    def _one(self) -> Self:
+        if (self.direction is None) == (self.date is None):
+            raise ValueError("either direction or date")
+        return self
+
+
+class NotesDeleteIn(Strict):
+    date: str = Field(max_length=10)
+    #: The notes to delete, each an id of an own note of this day.
+    ids: list[Annotated[str, Field(max_length=36)]] = Field(min_length=1, max_length=diary.NOTES_PER_DAY)
 
 
 class NightIn(Strict):
@@ -250,14 +266,29 @@ def change_note(note_id: str, payload: NoteChangeIn, account: Account, db: DbSes
 
 @router.post("/notes/{note_id}/move", summary="Move a note to the day before or the day after its own")
 def move_note(note_id: str, payload: NoteMoveIn, account: Account, db: DbSession) -> dict[str, Any]:
-    """Not onto a locked day or out of one, not into the future. The photo that came with the note goes along."""
-    return diary.move_note(db, account.id, vault.dek_for(account.id), diary.check_note_id(note_id), payload.direction,
-                           diary.today_of(account))
+    """To the day before or after (``direction``) or to any day a note may be written on (``date``). Not onto a locked
+    day or out of one, not into the future. The photo that came with the note goes along."""
+    uid = diary.check_note_id(note_id)
+    if payload.date is not None:
+        return diary.move_note_to(db, account, vault.dek_for(account.id), uid, payload.date)
+    assert payload.direction is not None
+    return diary.move_note(db, account.id, vault.dek_for(account.id), uid, payload.direction, diary.today_of(account))
+
+
+@router.post("/notes/delete", summary="Delete several notes of one day; its page stays")
+def delete_notes(payload: NotesDeleteIn, account: Account, db: DbSession) -> dict[str, list[str]]:
+    """Only the notes named, in one go; ``deleted`` holds those that were there. The photos that came with them go too,
+    as when a single note is deleted. ``409 day_locked`` on a locked day."""
+    day = diary.check_date(account, payload.date)
+    deleted, removed = diary.delete_notes(db, account.id, vault.dek_for(account.id), day, payload.ids)
+    photos.remove_files(removed)
+    return {"deleted": deleted}
 
 
 @router.delete("/notes/{note_id}", status_code=204, summary="Delete a note")
 def delete_note(note_id: str, account: Account, db: DbSession) -> None:
-    """The photo that came with the note goes with it, unless it is the cover of its day."""
+    """The photo that came with the note goes with it, unless it is the cover of its day, stands in its text or another
+    note holds it."""
     removed = diary.delete_note(db, account.id, vault.dek_for(account.id), diary.check_note_id(note_id))
     photos.remove_files(removed)
 

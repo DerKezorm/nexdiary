@@ -120,6 +120,23 @@
     "promptPlaceholder": "A few words are enough.",
     "promptLabel": "Your answer to the question of the day"
   },
+  "notes": {
+    "moveTo": "Move to another day",
+    "moveTitle": "Move the note",
+    "moveText": "Pick the day the note belongs to.",
+    "moveGo": "Move",
+    "deleteAll": "Delete all notes",
+    "deleteTitle_one": "Delete the note?",
+    "deleteTitle_other": "Delete {{count}} notes?",
+    "deleteText_one": "This one note is then gone for good.",
+    "deleteText_other": "The {{count}} notes of this day are then gone for good.",
+    "deletePhotos_one": "The photo on the note goes with it. It stays only if it is the cover, stands in the entry or is on another note.",
+    "deletePhotos_other": "The {{count}} photos on the notes go with them. A photo stays only if it is the cover, stands in the entry or is on another note.",
+    "keepsPage": "Your diary entry stays as it is, with the photos, attachments, values and the feeling of the day.",
+    "keepsDay": "The photos, attachments, values and the feeling of the day stay.",
+    "deleted_one": "Note deleted.",
+    "deleted_other": "{{count}} notes deleted."
+  },
   "quick": {
     "nothingYet": "Nothing noted yet",
     "notesToday_one": "{{count}} note today",

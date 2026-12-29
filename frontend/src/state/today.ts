@@ -195,20 +195,27 @@ export function useToday() {
     }
   }, [load])
 
-  /** A note to the day before or the day after its own; it leaves this day's list. Said in `moved`. */
+  /** A note that went to another day leaves this day's list. Said in `moved`. */
   const [moved, setMoved] = useState<string | null>(null)
-  const moveNote = useCallback(async (id: string, direction: 'previous' | 'next') => {
-    try {
-      const note = await diaryApi.moveNote(id, direction)
-      setData((current) => (current ? { ...current, notes: current.notes.filter((item) => item.id !== id) } : current))
-      setMoved(note.date)
-      setProblem(null)
-      void load()
-    } catch (error) {
-      setProblem(codeOf(error))
-      setProblemValues(valuesOf(error))
-    }
+  const noteMoved = useCallback((note: Note) => {
+    setData((current) => (current ? { ...current, notes: current.notes.filter((item) => item.id !== note.id) } : current))
+    setMoved(note.date)
+    setProblem(null)
+    void load()
   }, [load])
+
+  /** Notes just deleted leave the list; the day is loaded again, for a photo may have gone with them. */
+  const notesDeleted = useCallback((ids: string[]) => {
+    setData((current) => (current ? { ...current, notes: current.notes.filter((item) => !ids.includes(item.id)) } : current))
+    setProblem(null)
+    void load()
+  }, [load])
+
+  /** A move the server refused, said on the page. */
+  const refused = useCallback((error: unknown) => {
+    setProblem(codeOf(error))
+    setProblemValues(valuesOf(error))
+  }, [])
 
   /** The feeling of a note, shown at once and put right if the server refuses (a locked day, say). */
   const setNoteFeeling = useCallback(async (id: string, feeling: string | null) => {
@@ -216,18 +223,6 @@ export function useToday() {
     try {
       const note = await diaryApi.setNoteFeeling(id, feeling)
       setData((current) => (current ? { ...current, notes: current.notes.map((item) => (item.id === id ? note : item)) } : current))
-      setProblem(null)
-    } catch (error) {
-      setProblem(codeOf(error))
-      setProblemValues(valuesOf(error))
-      void load()
-    }
-  }, [load])
-
-  const deleteNote = useCallback(async (id: string) => {
-    setData((current) => (current ? { ...current, notes: current.notes.filter((item) => item.id !== id) } : current))
-    try {
-      await diaryApi.deleteNote(id)
       setProblem(null)
     } catch (error) {
       setProblem(codeOf(error))
@@ -382,7 +377,7 @@ export function useToday() {
     }
   }, [])
 
-  return { data, problem, problemValues, load, addNote, addShared, changeNote, moveNote, moved, clearMoved: () => setMoved(null), asking, chooseNight, deleteNote, setNoteFeeling, setDayFeeling, rate, setTags, addPhoto, keepPhoto, deletePhoto, anotherQuestion, attachDay, changeAttachments, keepAttachment }
+  return { data, problem, problemValues, load, addNote, addShared, changeNote, noteMoved, moved, clearMoved: () => setMoved(null), asking, chooseNight, notesDeleted, refused, setNoteFeeling, setDayFeeling, rate, setTags, addPhoto, keepPhoto, deletePhoto, anotherQuestion, attachDay, changeAttachments, keepAttachment }
 }
 
 export type TodayState = ReturnType<typeof useToday>

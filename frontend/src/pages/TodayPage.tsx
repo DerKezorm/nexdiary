@@ -12,7 +12,7 @@
  * take part); "Erst fragen lassen" lets the AI ask about the notes before it writes the day up, and "Heute nur kurz"
  * makes the page of today out of one sentence and the first value (`components/TodayExtras.tsx`).
  */
-import { ArrowUp, ImagePlus, Images, Loader2, MessageCircleQuestion, PenLine, Shuffle, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowUp, ImagePlus, Images, Loader2, MessageCircleQuestion, PenLine, Shuffle, Sparkles, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -25,7 +25,7 @@ import { Dialog } from '../components/Dialog'
 import { LockedMark } from '../components/LockDay'
 import { NightDialog, NightHint } from '../components/NightChoice'
 import { DayFeeling, FeelingButton } from '../components/Feelings'
-import { NoteMenu } from '../components/NoteMenu'
+import { NoteActions } from '../components/NoteActions'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { useDeletePhotos } from '../components/PhotoDelete'
 import { PhotoTile } from '../components/PhotoViews'
@@ -192,7 +192,7 @@ function Before({ today }: { today: TodayState }) {
       <NightHint today={today} />
       {today.moved && (
         <p role="status" className="flex items-center justify-between gap-3 rounded-xl bg-sheet-2 px-3.5 py-2 text-sm text-ink-2">
-          <span>{t('today.moved', { day: longDate(today.moved, i18n.language) })}</span>
+          <span>{t('today.moved', { day: longDate(today.moved, i18n.language, today.moved.slice(0, 4) !== data.date.slice(0, 4)) })}</span>
           <button type="button" onClick={today.clearMoved} className="rounded-full p-1 text-muted hover:text-ink" aria-label={t('common.close')}>
             <X size={14} />
           </button>
@@ -635,7 +635,28 @@ function Timeline({ today }: { today: TodayState }) {
   )
 }
 
-/** A note on the line of the day: its time, its text (changed in place), and the bin to delete it. */
+/** The menu and the delete button of a note of today. */
+function TodayNoteActions({ note, today, className }: { note: Note; today: TodayState; className?: string }) {
+  const data = today.data
+  if (!data) return null
+  return (
+    <NoteActions
+      note={note}
+      quiet
+      className={className}
+      locked={!!data.day?.locked}
+      hasPage={Boolean(data.day?.title.trim() || data.day?.text.trim())}
+      // After midnight the later of the two days of the night.
+      last={data.night?.active ? data.night.today : data.date}
+      onFeeling={(feeling) => void today.setNoteFeeling(note.id, feeling)}
+      onMoved={today.noteMoved}
+      onDeleted={today.notesDeleted}
+      onProblem={today.refused}
+    />
+  )
+}
+
+/** A note on the line of the day: its time, its text (changed in place), and what can be done with it. */
 function NoteRow({ note, today }: { note: Note; today: TodayState }) {
   const { t } = useTranslation()
   const { me } = useAuth()
@@ -687,15 +708,7 @@ function NoteRow({ note, today }: { note: Note; today: TodayState }) {
           </div>
         )}
       </div>
-      <NoteMenu note={note} today={today} />
-      <button
-        type="button"
-        onClick={() => void today.deleteNote(note.id)}
-        className="self-start rounded-full p-1.5 text-muted opacity-0 group-hover:opacity-100 hover:text-ink focus:opacity-100 [@media(hover:none)]:opacity-100"
-        aria-label={t('today.deleteNote')}
-      >
-        <Trash2 size={15} />
-      </button>
+      <TodayNoteActions note={note} today={today} />
     </li>
   )
 }
@@ -716,15 +729,7 @@ function Bubbles({ today }: { today: TodayState }) {
             </div>
           )}
           <div className="group flex justify-end gap-2">
-            <NoteMenu note={note} today={today} className="self-center" />
-            <button
-              type="button"
-              onClick={() => void today.deleteNote(note.id)}
-              className="self-center rounded-full p-1.5 text-muted opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100"
-              aria-label={t('today.deleteNote')}
-            >
-              <Trash2 size={14} />
-            </button>
+            <TodayNoteActions note={note} today={today} className="self-center" />
             <div className="max-w-[85%] rounded-[1.3rem] rounded-br-md bg-accent-soft px-4 py-2.5 text-ink">
               {note.photo_id && <PhotoTile src={photoUrl(note.photo_id, true)} alt={t('photos.alt')} onOpen={(opener) => view(note.photo_id as string, opener)} className="mb-2 block aspect-[16/10] w-56 max-w-full rounded-xl" imageClassName="h-full w-full" />}
               {note.unreadable ? <p className="text-muted italic">{t('today.unreadable')}</p> : note.text && <p className="leading-relaxed break-words whitespace-pre-wrap">{note.text}</p>}
