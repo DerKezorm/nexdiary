@@ -1,4 +1,29 @@
 {
+  "0.23.0": {
+    "lead": "Notizen lassen sich jetzt an jedem Tag löschen und auf jeden Tag verschieben.",
+    "sections": [
+      {
+        "title": "Notizen eines vergangenen Tages löschen",
+        "where": "Tagesseite; Schreiben",
+        "body": "Neben jeder Notiz stehen jetzt drei Punkte und ein Papierkorb, unter der Liste „Alle Notizen löschen“. Auf der Tagesseite öffnest du die Liste mit „Deine Notizen von dem Tag“. Vor jedem Löschen fragt nexdiary nach, auch auf Heute und in der Schnellnotiz. Dein Tagebucheintrag bleibt dabei, wie er ist."
+      },
+      {
+        "title": "Eine Notiz auf einen bestimmten Tag verschieben",
+        "where": "Heute; Tagesseite; Schreiben",
+        "body": "Hinter den drei Punkten einer Notiz steht jetzt „Auf einen anderen Tag verschieben“. Du suchst dir das Datum aus, und ihr Foto zieht mit um. Ein verschlossener Tag gibt keine Notiz her und nimmt keine an."
+      },
+      {
+        "title": "Zu einem anderen Anmeldeanbieter wechseln",
+        "where": "Mein Konto › Sicherheit",
+        "body": "Ein Konto ohne Passwort kann jetzt einen zweiten Anbieter verknüpfen und danach den alten lösen. Du meldest dich dafür noch einmal beim bisherigen Anbieter an."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Das Jahr als Buch kommt für ein französisches Konto jetzt auf Französisch.",
+      "Ein Foto einer Notiz, das du gerade in den Text gesetzt hast, bleibt dort, auch wenn du die Notiz löschst oder verschiebst."
+    ]
+  },
   "0.22.0": {
     "lead": "Die Statistik zeigt jetzt deine Gefühle.",
     "sections": [

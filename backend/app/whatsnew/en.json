@@ -1,4 +1,29 @@
 {
+  "0.23.0": {
+    "lead": "Notes can now be deleted on any day and moved to any day.",
+    "sections": [
+      {
+        "title": "Deleting notes of a past day",
+        "where": "Day page; Writing",
+        "body": "Next to every note there are now three dots and a trash button, and below the list “Delete all notes”. On the day page you open the list with “Your notes from that day”. nexdiary asks before every deletion, on Today and in the quick note too. Your diary entry stays as it is."
+      },
+      {
+        "title": "Moving a note to a day of your choice",
+        "where": "Today; Day page; Writing",
+        "body": "Behind the three dots of a note there is now “Move to another day”. You pick the date, and the photo of the note goes along. A locked day gives no note away and takes none."
+      },
+      {
+        "title": "Changing to another sign-in provider",
+        "where": "My account › Security",
+        "body": "An account without a password can now link a second provider and unlink the old one afterwards. For that you sign in once more at the provider you have."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "The year as a book now comes in French for a French account.",
+      "A photo of a note that you have just put into the text stays there, even if you delete or move the note."
+    ]
+  },
   "0.22.0": {
     "lead": "The statistics now show your feelings.",
     "sections": [
