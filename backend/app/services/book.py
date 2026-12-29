@@ -79,6 +79,7 @@ TEXTS: dict[str, dict[str, Any]] = {
         "months": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
                    "November", "Dezember"],
         "weekdays": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+        "first": "1",
         "date": "{weekday}, {day}. {month} {year}",
         "of": "Das Tagebuch von {name}",
         "contents": "Inhalt",
@@ -93,6 +94,7 @@ TEXTS: dict[str, dict[str, Any]] = {
         "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                    "November", "December"],
         "weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        "first": "1",
         "date": "{weekday}, {day} {month} {year}",
         "of": "The diary of {name}",
         "contents": "Contents",
@@ -102,6 +104,22 @@ TEXTS: dict[str, dict[str, Any]] = {
         "notes": "Raw notes",
         "attachments": "Attachments",
         "kinds": {"video": "Video", "audio": "Sound", "pdf": "PDF", "link": "Link"},
+    },
+    "fr": {
+        "months": ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre",
+                   "Novembre", "Décembre"],
+        "weekdays": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
+        # The first of a month is "1er" in French. Dates are set in capitals.
+        "first": "1er",
+        "date": "{weekday} {day} {month} {year}",
+        "of": "Le journal de {name}",
+        "contents": "Sommaire",
+        "chapter": "Chapitre",
+        "days": {1: "1 jour", 0: "{n} jours"},
+        "appendix": "Annexe",
+        "notes": "Notes brutes",
+        "attachments": "Pièces jointes",
+        "kinds": {"video": "Vidéo", "audio": "Son", "pdf": "PDF", "link": "Lien"},
     },
 }
 
@@ -583,7 +601,8 @@ def _escape(text: str) -> str:
 
 
 def long_date(day: date, words: dict[str, Any]) -> str:
-    return words["date"].format(weekday=words["weekdays"][day.weekday()], day=day.day,
+    number = words["first"] if day.day == 1 else day.day
+    return words["date"].format(weekday=words["weekdays"][day.weekday()], day=number,
                                 month=words["months"][day.month - 1], year=day.year)
 
 

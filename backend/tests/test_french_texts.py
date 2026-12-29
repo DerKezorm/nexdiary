@@ -5,6 +5,7 @@ says "vous" like the interface and uses typographic apostrophes."""
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from datetime import UTC, datetime
@@ -15,7 +16,8 @@ from typing import Any
 import pytest
 
 from app.models import Account
-from app.services import app_write, autowrite, capsules, diary, geraete, notices, reminders, teilen_store
+from app.routers.auth import SHIPPED
+from app.services import app_write, autowrite, book, capsules, diary, geraete, notices, reminders, teilen_store
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "src"
 
@@ -29,6 +31,7 @@ TABLES: dict[str, dict[str, Any]] = {
     "notices.MCP_TOOLS": notices.MCP_TOOLS,
     "reminders.TEXTS": reminders.TEXTS,
     "capsules.TEXTS": capsules.TEXTS,
+    "book.TEXTS": book.TEXTS,
     "autowrite.TEXTS": autowrite.TEXTS,
     "geraete.WORDS": geraete.WORDS,
     "diary.STARTING_VALUES": diary.STARTING_VALUES,
@@ -124,3 +127,42 @@ def test_a_french_account_starts_with_french_values() -> None:
     assert names == ["Humeur", "Santé", "Sommeil", "Journée de travail", "Relation"]
     assert [entry["active"] for entry in diary.STARTING_VALUES["fr"]] == \
         [entry["active"] for entry in diary.STARTING_VALUES["en"]]
+
+
+# --- A table that is added later ---------------------------------------------------------------------------------------
+
+APP = Path(__file__).resolve().parents[1] / "app"
+
+
+def _tables_in(source: str) -> list[tuple[int, set[str]]]:
+    """Every dictionary by language in a source: a literal with the keys ``de`` and ``en`` and its own words (a row put
+    together from variables, as in ``feelings``, is not one), with its line and its languages."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Dict):
+            continue
+        entries = {key.value: value for key, value in zip(node.keys, node.values, strict=True)
+                   if isinstance(key, ast.Constant) and isinstance(key.value, str)}
+        if {"de", "en"} <= set(entries) and not isinstance(entries["de"], ast.Name):
+            found.append((node.lineno, set(entries)))
+    return found
+
+
+def test_no_table_of_the_server_forgets_a_shipped_language() -> None:
+    """The book of the year had none in French up to 0.22.3: the interface showed a French preview, the PDF came in
+    English."""
+    counted, missing = 0, []
+    for path in sorted(APP.rglob("*.py")):
+        if "vendor" in path.parts:
+            continue
+        for line, languages in _tables_in(path.read_text(encoding="utf-8")):
+            counted += 1
+            missing += [f"{path.relative_to(APP)}:{line}: {code}" for code in SHIPPED if code not in languages]
+    assert missing == []
+    # The reading finds them: the ones there were when this was written, not a handful by accident.
+    assert counted >= 30
+    assert _tables_in('A = {"de": "Kopie", "en": "Copy"}') == [(1, {"de", "en"})]
+
+
+def test_the_shipped_languages_of_server_and_interface_agree() -> None:
+    assert {path.stem for path in (FRONTEND / "i18n").glob("??.json")} == set(SHIPPED)

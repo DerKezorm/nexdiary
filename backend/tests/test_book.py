@@ -115,6 +115,18 @@ def test_the_book_opens_with_its_pages_and_holds_the_titles_of_the_year() -> Non
     assert "Silvester" not in text
 
 
+def test_a_french_account_gets_a_french_book() -> None:
+    with person("lea") as lea:
+        lea.put("/api/me/language", json={"language": "fr"})
+        write(lea, "2026-03-01", "Au lac", "Du soleil.")
+        lea.post("/api/notes", json={"id": str(uuid.uuid4()), "text": "une note", "date": "2026-03-01"})
+        _done, pdf = made(lea, notes=True)
+    text = text_of(pdf)
+    for words in ("Le journal de lea", "Sommaire", "Mars", "1 jour", "Notes brutes", "DIMANCHE 1ER MARS 2026"):
+        assert words in text, words
+    assert "Contents" not in text and "March" not in text
+
+
 def test_the_contents_name_the_page_each_month_begins_on() -> None:
     with person("jule") as jule:
         jule.put("/api/me/language", json={"language": "de"})
