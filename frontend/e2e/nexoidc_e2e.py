@@ -12,7 +12,7 @@ Then under a name of the home network over plain http (``nexdiary.test``, mapped
 - an account without a password moves to a second provider: confirmed at the old one, linked at the new one, the old one
   unlinked, the last way in stays, a sign-in through the new one opens the same account;
 - an account with a password links a provider with it, and takes the address the provider knows;
-- a change refused for want of a fresh sign-in leads to the provider and back to the page;
+- a change refused for want of a fresh sign-in leads to the provider and back to the page, from a dialog too;
 - the names of the providers stand whole at 1440, 420 and 360 pixels.
 
 The stand-in sends the browser back from a page of its own, as a real provider does after its form: after a bare
@@ -277,6 +277,28 @@ def home_network(browser: Any, api: Any, app_url: str, home: str, old: StandInPr
     expect(again.get_by_test_id("sign-in-again")).to_have_count(0)
     expect(again.get_by_text("Gespeichert.")).to_be_visible()
     check(me(again)["email"] == "anna@example.com", "then the change goes through")
+
+    # The same way out in a dialog of "Security". An account without a password has a second factor here only from
+    # before it lost its password: the page is told so by hand.
+    told = {**me(again), "two_factor": True, "totp": True, "factor_state": "active", "two_factor_recovery_left": 5}
+    again.route("**/api/auth/me", lambda route: route.fulfill(json=told))
+    again.route("**/api/auth/totp/recovery", lambda route: route.fulfill(status=403, json=refusal), times=1)
+    again.goto(home + "/settings/security")
+    again.get_by_test_id("recovery-codes-new").click()
+    codes = again.get_by_test_id("recovery-codes-dialog")
+    codes.get_by_role("button", name="Neue Codes", exact=False).last.click()
+    way_back = codes.get_by_test_id("sign-in-again").get_by_role("button", name="Mit Neu anmelden")
+    expect(way_back).to_be_in_viewport()
+    if shots:
+        again.screenshot(path=str(Path(shots) / "sign-in-again-dialog-420-light.png"))
+        again.set_viewport_size({"width": 1440, "height": 900})
+        again.screenshot(path=str(Path(shots) / "sign-in-again-dialog-1440-light.png"))
+    seen = visits(again)
+    way_back.click()
+    again.wait_for_url(home + "/settings/security")
+    expect(again.get_by_test_id("security-card")).to_be_visible()
+    check("prompt=login" in next(sent.url for sent in seen if where(sent) == new.issuer + "/authorize"),
+          "a dialog of Security leads to the provider too, and back to the page")
     again.context.close()
 
     # --- With a password: link, and take the address ----------------------------------------------------------------

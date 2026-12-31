@@ -1,6 +1,6 @@
 /**
  * My account › Security, as the shared account module lays it out (`PAGES.security`): its parts top to bottom, one
- * under the other: the password (with when it was changed last), then the module's boxes (konten 1.4.0,
+ * under the other: the password (with when it was changed last), then the module's boxes (konten 1.5.0,
  * `SecurityBoxes`, E70): the second factor ("On"/"Off") with its recovery codes, the passkeys, "Signed-in devices"
  * with "Sign out everywhere else"; then "Mail at a new sign-in" and nexdiary's own part, the box of the shared sign-in
  * module with the providers to link (`MyProviders`, oidc 1.4.0; `pageOrder`). Above the page the module's notices: the second factor switched off on the server, a password set
@@ -18,7 +18,7 @@ import { PasswordConfirmField } from '../../components/PasswordConfirm'
 import { confirmOf } from '../../lib/accountButton'
 import { errorText, problemText } from '../../lib/errors'
 import { usePasswordConfirm } from '../../lib/passwordConfirm'
-import { go } from '../../lib/providers'
+import { go, signInAgain } from '../../lib/providers'
 import { useAuth } from '../../state/auth'
 import { accessKindText, fieldLabel, PAGES, PASSWORD_MIN, passwordChanged } from '../../vendor/nexkonten/konten'
 import {
@@ -141,6 +141,8 @@ export function SecurityCard({ me }: { me: Me }) {
 
   const account = securityAccount(me)
   const common = { t, problem: problemText, language: i18n.language, calls: securityCalls }
+  /** An account without a password whose change needs a fresh sign-in finds the way to its provider in the dialog. */
+  const again = (error: unknown) => signInAgain(error, t, go)
   const mail = pagePart('security', 'newSignInMail')
   return (
     <Card id="security" icon={ShieldCheck} title={t(PAGES.security.title)} testId="security-card">
@@ -150,9 +152,9 @@ export function SecurityCard({ me }: { me: Me }) {
         {done && <Notice tone="ok">{done}</Notice>}
       </div>
       {!restricted && <PasswordBox me={me} onDone={(text) => setDone(text)} />}
-      <SecondFactorBoxes {...common} account={account} onChanged={refresh} codes={codes} onCodes={setCodes} />
+      <SecondFactorBoxes {...common} account={account} onChanged={refresh} codes={codes} onCodes={setCodes} signInAgain={again} />
       {/* The codes of a first passkey go to the part "Recovery codes" above. */}
-      <PasskeysBox {...common} account={account} onChanged={refresh} onCodes={setCodes} signInHref="/settings/sign-in" />
+      <PasskeysBox {...common} account={account} onChanged={refresh} onCodes={setCodes} signInHref="/settings/sign-in" signInAgain={again} />
       {!restricted && (
         <>
           <SessionsBox {...common} busy={busy} onEverywhere={() => run(() => authApi.logoutOthers(), t('me.devices.endedAll'))} />

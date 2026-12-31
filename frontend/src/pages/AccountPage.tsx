@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
-import { aiApi, ApiError, authApi, type Autowrite, type Me } from '../api/client'
+import { aiApi, authApi, type Autowrite, type Me } from '../api/client'
 import { AccountButton } from '../components/AccountButton'
 import { Avatar } from '../components/Avatar'
 import { BUILT_IN, changeLanguage, followBrowser, languageOptions, type LanguageOption } from '../i18n'
@@ -218,7 +218,7 @@ function ProfileCard({ me }: { me: Me }) {
       return true
     } catch (error) {
       setProblem(problemText(error))
-      if (error instanceof ApiError && error.code === 'sign_in_again') setSignInAt(error.values.providers)
+      setSignInAt(error)
       return false
     } finally {
       setBusy(false)
@@ -267,7 +267,7 @@ function ProfileCard({ me }: { me: Me }) {
         {problem && (
           <Notice tone="danger">
             {problem}
-            <SignInAgain providers={signInAt} />
+            <SignInAgain refusal={signInAt} />
           </Notice>
         )}
         {done && <Notice tone="ok">{done}</Notice>}

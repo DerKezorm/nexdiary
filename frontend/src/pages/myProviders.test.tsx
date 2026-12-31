@@ -224,6 +224,34 @@ describe('an account without a password that has to sign in again first', () => 
     expect(scene.assigned).toEqual(['/api/oidc/entra/start?next=%2Fsettings%2Fprofile&fresh=1'])
   })
 
+  it('gets it in the dialogs of Security too: new codes, the app switched off, a passkey', async () => {
+    const refused = () => refusal(403, 'sign_in_again', { minutes: 5, providers: [{ slug: 'entra', label: 'Microsoft' }] })
+    auth.me = { ...me, sign_in: 'oidc', passkeys_allowed: true, passkeys_can_add: true }
+    vi.stubGlobal('PublicKeyCredential', class {})
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    answers['POST /api/auth/totp/recovery'] = refused
+    answers['POST /api/auth/passkeys/begin'] = refused
+    answers['POST /api/auth/totp/disable'] = refused
+    // What an earlier way back left in the address does not come along.
+    window.history.replaceState(null, '', '/settings/security?linked=entra')
+    for (const [open, name] of [['recovery-codes-new', 'account.recoveryCodesNew'], ['totp-remove', 'account.totpRemove']]) {
+      scene.assigned = []
+      await show('security')
+      await click(part(open))
+      expect(again()).toBeNull()
+      await click(labelled(i18n.t(name), dialog()!))
+      expect(dialog()!.contains(again())).toBe(true)
+      await click(labelled('Mit Microsoft anmelden', again()!))
+      expect(scene.assigned).toEqual(['/api/oidc/entra/start?next=%2Fsettings%2Fsecurity&fresh=1'])
+      hide()
+    }
+    await show('security')
+    await click(labelled(i18n.t('account.passkeyAdd'), box))
+    await click(labelled(i18n.t('account.passkeyAdd'), dialog()!))
+    expect(dialog()!.contains(again())).toBe(true)
+    delete (navigator as { credentials?: unknown }).credentials
+  })
+
   it('gets it after taking the offered address too', async () => {
     await show('profile')
     await click(labelled(i18n.t('account.providerEmailTake'), part('mail-offer')!))
