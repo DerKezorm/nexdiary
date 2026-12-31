@@ -846,7 +846,6 @@ def _again(db: Session, account: Account, client_id: str, mac: str | None) -> di
     return one(db, account, found.uid)
 
 
-@photos.writes
 def check_written_on(sender: Account, value: str) -> str:
     """The day a capsule was written on, as the app brings it along when it moves its own capsules to the server: a
     real date, not after today in the sender's zone."""
@@ -880,6 +879,7 @@ def _check_moved_opens(written_on: str, value: str) -> str:
     return value
 
 
+@photos.writes
 def create(db: Session, sender: Account, client_id: str, to: list[int], opens_on: str, title: str, body: str,
            photo_ids: list[str] | None = None, written_on: str | None = None,
            by_id: bool = False) -> tuple[dict[str, Any], bool]:

@@ -185,7 +185,17 @@ LARGE_BODIES = {
     "/api/auth/avatar": pictures.MAX_BYTES,
     "/api/photos": pictures.MAX_BYTES,
     "/api/capsules/photos": pictures.MAX_BYTES,
+    "/api/app/1/capsules/photos": pictures.MAX_BYTES,
 }
+#: The photo of a day from the app: its id stands in the path (``PUT /api/app/1/photos/{photo_id}``).
+APP_PHOTO = re.compile(r"/api/app/1/photos/[^/]+")
+
+
+def body_limit(path: str) -> int:
+    """The largest body this route takes."""
+    if APP_PHOTO.fullmatch(path):
+        return pictures.MAX_BYTES
+    return LARGE_BODIES.get(path, MAX_BODY)
 
 
 def _too_large(limit: int) -> tuple[dict, dict]:
@@ -235,7 +245,7 @@ class GuardMiddleware:
             for message in _refuse(400, "client_required", "Changes need the header X-Nexdiary-Client."):
                 await send(message)
             return
-        limit = LARGE_BODIES.get(scope["path"], MAX_BODY)
+        limit = body_limit(scope["path"])
         declared = headers.get(b"content-length")
         if declared is not None and (not declared.isdigit() or int(declared) > limit):
             for message in _too_large(limit):

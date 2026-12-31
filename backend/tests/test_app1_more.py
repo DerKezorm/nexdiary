@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.models import Account
+from app.services import capsules, photos
 
 from .app1_helpers import fixed, phone
 from .conftest import make_account, new_client
@@ -167,3 +168,41 @@ def test_the_question_of_the_day_and_pictures_of_people(mila: TestClient, accoun
         asked = device.get("/api/app/1/question", params={"date": "2026-12-03"})
         assert asked.status_code == 200 and asked.json()["question"]["id"] and asked.json()["pool"]
         assert device.get(f"/api/app/1/avatars/{account.id}").status_code == 404
+
+
+def test_a_photo_of_the_app_may_be_as_large_as_one_of_the_web(mila: TestClient) -> None:
+    """20 MB hold on every way a photo comes in; the app's ways stood at the 16 MB of an ordinary request."""
+    large = png((9, 9, 9)) + b"\0" * (17 * 1024 * 1024)
+    over = b"\0" * (20 * 1024 * 1024 + 1)
+    with phone(mila) as device:
+        ways = [
+            lambda body: device.put(f"/api/app/1/photos/{uuid.uuid4().hex}",
+                                    params={"date": DAY, "created_at": f"{DAY}T08:00:00Z"}, content=body),
+            lambda body: device.post("/api/app/1/capsules/photos", params={"upload_id": str(uuid.uuid4())},
+                                     content=body),
+        ]
+        for way in ways:
+            taken = way(large)
+            assert taken.status_code == 201, taken.text
+            refused = way(over)
+            assert refused.status_code == 413 and refused.json()["detail"]["max_mb"] == 20
+        assert device.put("/api/app/1/days/" + DAY, content=large).status_code == 413, "only photos"
+
+
+def test_closing_a_capsule_counts_as_writing_photos(
+    mila: TestClient, account: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its photos are written before the rows that name them: until then the sweep of the media folder has to know."""
+    seen: list[float | None] = []
+    gather = capsules._gather
+
+    def watched(*args: Any, **kwargs: Any) -> Any:
+        seen.append(photos.oldest_writing())
+        return gather(*args, **kwargs)
+
+    monkeypatch.setattr(capsules, "_gather", watched)
+    made = mila.post("/api/capsules", json={"id": str(uuid.uuid4()), "to": [account.id], "opens_on": "2027-12-03",
+                                            "title": "Für später", "text": "Hallo du."})
+    assert made.status_code == 201, made.text
+    assert seen and seen[0] is not None
+    assert photos.oldest_writing() is None
