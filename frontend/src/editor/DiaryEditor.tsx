@@ -82,6 +82,19 @@ function activeOf(state: EditorState): Active {
   }
 }
 
+/** Whether a document is an empty page: one empty line. A photo and a mention have no text of their own (`atom`), and
+ * still they are something on the page. */
+function nothingWritten(state: EditorState): boolean {
+  const { doc } = state
+  if (doc.childCount > 1 || doc.textContent.length > 0 || doc.firstChild?.type.name === 'heading') return false
+  let piece = false
+  doc.descendants((node) => {
+    if (node.type.spec.atom) piece = true
+    return !piece
+  })
+  return !piece
+}
+
 /** Whether a document holds nothing of the person's but the headings of a template and empty paragraphs. */
 function onlyScaffold(state: EditorState, headings: Set<string>): boolean {
   let blank = true
@@ -177,7 +190,7 @@ export function DiaryEditor({
     const hints = new Map((template.current ?? []).filter((section) => section.question).map((section) => [normalHeading(section.heading), section.question]))
     const look = (state: EditorState) => {
       setActive(activeOf(state))
-      const now = state.doc.childCount <= 1 && state.doc.textContent.length === 0 && state.doc.firstChild?.type.name !== 'heading'
+      const now = nothingWritten(state)
       setEmpty(now)
       // With a template the page is empty while it holds only the template's own headings.
       const blank = headings.size > 0 ? onlyScaffold(state, headings) : now

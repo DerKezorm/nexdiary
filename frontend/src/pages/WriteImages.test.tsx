@@ -230,6 +230,22 @@ describe('pictures in the text', () => {
   })
 })
 
+describe('a draft that holds nothing but a picture', () => {
+  it('can be saved as it is when it is opened again', async () => {
+    photos = [photo(DAY_PHOTO)]
+    draft = { title: '', text: `![](photo:${DAY_PHOTO})`, tags: [], cover: null, written_by: null, ai_length: null, base_revision: -1, updated_at: '2026-10-07T05:00:00+00:00' }
+    await show()
+    expect(box.querySelector('[contenteditable=true] img')).not.toBeNull()
+    expect(box.textContent).not.toContain('Schreib einfach los')
+    expect(button('Speichern').disabled).toBe(false)
+    await act(async () => button('Speichern').click())
+    await idle()
+    expect(puts()).toHaveLength(1)
+    expect(puts()[0].body?.text).toBe(`![](photo:${DAY_PHOTO})`)
+    expect(draft).toBeNull()
+  })
+})
+
 describe('a draft the morning writing made', () => {
   const waiting = () => ({ title: 'Kastanien', text: 'Ich war mit Mia im Park.', tags: [], cover: null, written_by: 'ai', ai_length: 'long', base_revision: -1, updated_at: '2026-10-07T05:00:00+00:00', auto: true })
 
