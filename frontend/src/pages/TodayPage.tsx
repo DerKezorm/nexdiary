@@ -25,7 +25,7 @@ import { Dialog } from '../components/Dialog'
 import { LockedMark } from '../components/LockDay'
 import { NightDialog, NightHint } from '../components/NightChoice'
 import { DayFeeling, FeelingButton } from '../components/Feelings'
-import { NoteActions } from '../components/NoteActions'
+import { DeleteAllNotes, NoteActions } from '../components/NoteActions'
 import { useOwnPhotoViewer } from '../components/ownPhotoViewer'
 import { useDeletePhotos } from '../components/PhotoDelete'
 import { PhotoTile } from '../components/PhotoViews'
@@ -631,8 +631,17 @@ function Timeline({ today }: { today: TodayState }) {
           ))}
         </ol>
       )}
+      <DeleteAllToday today={today} className="mt-3" />
     </section>
   )
+}
+
+const hasPage = (today: TodayState) => Boolean(today.data?.day?.title.trim() || today.data?.day?.text.trim())
+
+/** "Alle Notizen löschen" below the notes of today; not on a locked day. */
+function DeleteAllToday({ today, className }: { today: TodayState; className?: string }) {
+  if (!today.data || today.data.day?.locked) return null
+  return <DeleteAllNotes notes={today.data.notes} hasPage={hasPage(today)} className={className} onDeleted={today.notesDeleted} />
 }
 
 /** The menu and the delete button of a note of today. */
@@ -642,10 +651,9 @@ function TodayNoteActions({ note, today, className }: { note: Note; today: Today
   return (
     <NoteActions
       note={note}
-      quiet
       className={className}
       locked={!!data.day?.locked}
-      hasPage={Boolean(data.day?.title.trim() || data.day?.text.trim())}
+      hasPage={hasPage(today)}
       // After midnight the later of the two days of the night.
       last={data.night?.active ? data.night.today : data.date}
       onFeeling={(feeling) => void today.setNoteFeeling(note.id, feeling)}
@@ -674,7 +682,7 @@ function NoteRow({ note, today }: { note: Note; today: TodayState }) {
     else if (changed !== note.text) void today.changeNote(note.id, changed)
   }
   return (
-    <li className="group relative flex gap-4 rounded-xl py-2 pr-2 hover:bg-sheet-2/60">
+    <li className="relative flex gap-4 rounded-xl py-2 pr-2 hover:bg-sheet-2/60">
       <span className="w-10 shrink-0 pt-0.5 text-right text-xs font-bold text-muted tabular-nums">{timeOf(note.created_at, me?.profile?.timezone)}</span>
       <span className="relative z-10 mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-sheet bg-accent" />
       <div className="min-w-0 flex-1">
@@ -728,7 +736,7 @@ function Bubbles({ today }: { today: TodayState }) {
               <div className="max-w-[80%] rounded-[1.3rem] rounded-bl-md border border-line bg-sheet px-4 py-2.5 font-serif text-ink-2 italic">{note.prompt}</div>
             </div>
           )}
-          <div className="group flex justify-end gap-2">
+          <div className="flex justify-end gap-2">
             <TodayNoteActions note={note} today={today} className="self-center" />
             <div className="max-w-[85%] rounded-[1.3rem] rounded-br-md bg-accent-soft px-4 py-2.5 text-ink">
               {note.photo_id && <PhotoTile src={photoUrl(note.photo_id, true)} alt={t('photos.alt')} onOpen={(opener) => view(note.photo_id as string, opener)} className="mb-2 block aspect-[16/10] w-56 max-w-full rounded-xl" imageClassName="h-full w-full" />}
@@ -741,6 +749,7 @@ function Bubbles({ today }: { today: TodayState }) {
           </div>
         </div>
       ))}
+      <DeleteAllToday today={today} className="flex justify-end" />
     </div>
   )
 }

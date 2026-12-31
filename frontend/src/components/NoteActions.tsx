@@ -14,7 +14,6 @@ import { useAuth } from '../state/auth'
 import { FeelingPicker } from './Feelings'
 import { DeleteNotesDialog, MoveNoteDialog } from './NoteDialogs'
 
-const QUIET = 'opacity-0 group-hover:opacity-100 focus:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100'
 const ITEM = 'block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-ink-2 hover:bg-sheet-2'
 
 /** Room the menu needs below its button, with the bar of the app at the bottom of a phone. */
@@ -28,8 +27,6 @@ type Props = {
   hasPage: boolean
   /** The last day a note may go to with "next day"; today when left out. */
   last?: string
-  /** The buttons show when the pointer is over the note (always on a touch screen). */
-  quiet?: boolean
   disabled?: boolean
   className?: string
   /** Offered only where given. */
@@ -41,7 +38,7 @@ type Props = {
   onProblem: (error: unknown) => void
 }
 
-export function NoteActions({ note, locked = false, hasPage, last, quiet = false, disabled = false, className = '', onFeeling, before, onMoved, onDeleted, onProblem }: Props) {
+export function NoteActions({ note, locked = false, hasPage, last, disabled = false, className = '', onFeeling, before, onMoved, onDeleted, onProblem }: Props) {
   const { t } = useTranslation()
   const { me } = useAuth()
   const [open, setOpen] = useState(false)
@@ -90,7 +87,7 @@ export function NoteActions({ note, locked = false, hasPage, last, quiet = false
     setOpen(!open)
   }
   const close = () => setAsking(null)
-  const button = `rounded-full p-1.5 text-muted hover:text-ink disabled:pointer-events-none disabled:opacity-50 ${quiet ? QUIET : ''}`
+  const button = 'rounded-full p-1.5 text-muted hover:text-ink disabled:pointer-events-none disabled:opacity-50'
   return (
     <span className={`flex shrink-0 self-start ${className}`} data-note-actions>
       <span ref={box} className="relative">

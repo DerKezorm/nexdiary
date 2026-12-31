@@ -106,6 +106,7 @@ const writes = () => calls.filter((call) => call.method !== 'GET' && call.url.st
 
 beforeEach(async () => {
   await changeLanguage('de', false)
+  me.profile.layout = 'page'
   notes = [note(1), note(2), note(3)]
   day = page()
   refuse = null
@@ -226,6 +227,36 @@ describe('the writing page of a past day', () => {
 })
 
 describe('today and the quick note', () => {
+  it.each(['page', 'columns', 'chat'])('shows what can be done with a note without waiting for the pointer, and deletes all notes at once, layout %s', async (layout) => {
+    me.profile.layout = layout
+    await open('/')
+    for (const name of ['Mehr zur Notiz', 'Notiz löschen']) {
+      expect(all(name)).toHaveLength(3)
+      for (const item of all(name)) expect(item.className).not.toContain('opacity-0')
+    }
+    await press(all('Alle Notizen löschen')[0])
+    expect(dialog()!.textContent).toContain('3 Notizen löschen?')
+    expect(writes()).toEqual([])
+    await press(all('Löschen', dialog()!)[0])
+    await eventually(() => expect(box.textContent).not.toContain('Notiz 1'))
+    expect(writes()).toEqual([{ method: 'POST', url: '/api/notes/delete', body: { date: DATE, ids: [1, 2, 3].map((n) => note(n).id) } }])
+    expect(all('Alle Notizen löschen')).toHaveLength(0)
+  })
+
+  it('offers nothing on a locked today, nor all of them for a single note', async () => {
+    day = page({ locked: true, locked_at: '2026-03-04T18:00:00+00:00' })
+    await open('/')
+    expect(box.textContent).toContain('Notiz 1')
+    expect([...all('Alle Notizen löschen'), ...all('Notiz löschen'), ...all('Mehr zur Notiz')]).toHaveLength(0)
+    act(() => root.unmount())
+    box.remove()
+    day = page()
+    notes = [note(1)]
+    await open('/')
+    expect(all('Notiz löschen')).toHaveLength(1)
+    expect(all('Alle Notizen löschen')).toHaveLength(0)
+  })
+
   it('ask before a note goes', async () => {
     day = null
     await open('/')

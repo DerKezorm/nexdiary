@@ -6,6 +6,8 @@ from the click to what a reload shows:
 - on the writing page the photo of a note that was just put into the text stays when all notes go;
 - on a day without an entry the notes are found and deleted from the writing page;
 - a locked day offers nothing, and the server refuses;
+- a draft that holds nothing but a picture is saved after it was opened again;
+- "Today" shows menu and bin of a note without the pointer over it and deletes all notes at once, in its three layouts;
 - everything by keyboard once, and nothing runs out of the page at 1440, 420 and 360 pixels.
 
     python frontend/e2e/notes_e2e.py [--dist frontend/dist] [--port 18661] [--shots folder]
@@ -44,6 +46,11 @@ REACHED = """[...document.querySelectorAll('[role=menuitem]')].every((item) => {
   const box = item.getBoundingClientRect()
   return item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
 })"""
+
+
+#: Whether the buttons of every note can be seen as they stand.
+SEEN = """[...document.querySelectorAll('[data-note-actions] button')]
+  .every((button) => getComputedStyle(button).opacity === '1')"""
 
 
 def png(width: int, height: int, colour: tuple[int, int, int]) -> bytes:
@@ -278,14 +285,53 @@ def walk(browser: Any, url: str, setup_code: str, password: str, check: Any, sho
         ("/api/notes/delete", {"date": shut, "ids": [kept]}), (f"/api/notes/{kept}/move", {"date": target}))]
     check(refused == [409, 409] and len(texts(shut)) == 2, "and the server refuses it")
 
+    # --- A draft of nothing but a picture ----------------------------------------------------------------------------
+    alone = str(today - timedelta(days=12))
+    came = photo(alone, of_a_note=True, colour=(120, 150, 190))
+    note(alone, "Nur ein Bild", came)
+    page.goto(f"{url}/tag/{alone}/schreiben")
+    page.locator("aside li img").first.click()
+    picture = page.locator(f".ProseMirror img[src*='{came}']")
+    expect(picture).to_be_visible()
+    expect(page.get_by_text("Entwurf gesichert").first).to_be_visible(timeout=15000)
+    page.reload()
+    expect(picture).to_be_visible()
+    check(page.get_by_text("Schreib einfach los").count() == 0, "no placeholder stands over the picture")
+    pictures("draft-picture")
+    save = page.get_by_role("button", name="Speichern").first
+    expect(save).to_be_enabled()
+    save.click()
+    page.wait_for_url(lambda there: "schreiben" not in there)
+    check(came in call("GET", f"/api/days/{alone}")["text"], "a draft of nothing but a picture is saved")
+
+    # --- "Today" in its three layouts: seen without the pointer, all notes at once -----------------------------------
+    for layout in ("columns", "chat", "page"):
+        call("PUT", "/api/me/preferences", data={"layout": layout})
+        for words in ("Kastanien gesammelt", "Suppe gekocht", "Lange telefoniert"):
+            note(str(today), words)
+        page.goto(url + "/")
+        tools = page.locator("[data-note-actions]")
+        expect(tools).to_have_count(3)
+        page.mouse.move(0, 0)
+        seen = page.evaluate(SEEN)
+        check(seen, f"{layout}: menu and bin are there without the pointer")
+        pictures(f"notes-today-all-{layout}")
+        page.get_by_role("button", name="Alle Notizen löschen").click()
+        dialog = page.get_by_role("dialog", name="3 Notizen löschen?")
+        dialog.get_by_role("button", name="Löschen").click()
+        expect(tools).to_have_count(0)
+        page.reload()
+        expect(page.get_by_role("textbox").first).to_be_visible()
+        check(tools.count() == 0 and texts(str(today)) == [],
+              f"{layout}: all notes of today are gone, also after a reload")
+
     note(str(today), "Heute aus Versehen notiert")
     page.goto(url + "/")
     expect(rows).to_have_count(1)
-    rows.hover()
+    check(page.locator("[data-delete-all-notes]").count() == 0, "a single note has only its own button")
     rows.get_by_role("button", name="Mehr zur Notiz").click()
     pictures("notes-today")
     page.keyboard.press("Escape")
-    rows.hover()
     rows.get_by_role("button", name="Notiz löschen").click()
     dialog = page.get_by_role("dialog", name="Notiz löschen?")
     check("Tagebucheintrag" not in dialog.inner_text(), "without an entry the question does not speak of one")
