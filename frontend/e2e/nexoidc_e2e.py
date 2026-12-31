@@ -286,6 +286,7 @@ def home_network(browser: Any, api: Any, app_url: str, home: str, old: StandInPr
     again.goto(home + "/settings/security")
     again.get_by_test_id("recovery-codes-new").click()
     codes = again.get_by_test_id("recovery-codes-dialog")
+    check("Passwort" not in codes.inner_text(), "the dialog asks an account without a password for none")
     codes.get_by_role("button", name="Neue Codes", exact=False).last.click()
     way_back = codes.get_by_test_id("sign-in-again").get_by_role("button", name="Mit Neu anmelden")
     expect(way_back).to_be_in_viewport()

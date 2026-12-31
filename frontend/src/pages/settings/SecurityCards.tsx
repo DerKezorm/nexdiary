@@ -1,6 +1,6 @@
 /**
  * My account › Security, as the shared account module lays it out (`PAGES.security`): its parts top to bottom, one
- * under the other: the password (with when it was changed last), then the module's boxes (konten 1.5.0,
+ * under the other: the password (with when it was changed last), then the module's boxes (konten 1.5.1,
  * `SecurityBoxes`, E70): the second factor ("On"/"Off") with its recovery codes, the passkeys, "Signed-in devices"
  * with "Sign out everywhere else"; then "Mail at a new sign-in" and nexdiary's own part, the box of the shared sign-in
  * module with the providers to link (`MyProviders`, oidc 1.4.0; `pageOrder`). Above the page the module's notices: the second factor switched off on the server, a password set
