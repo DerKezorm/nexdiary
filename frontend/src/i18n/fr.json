@@ -82,6 +82,7 @@
       "shieldWeeks": "Protège votre série lors d’une semaine manquée"
     },
     "capture": "Qu’avez-vous en tête ? Notez-le simplement.",
+    "captureShort": "Noter …",
     "add": "Noter",
     "noted": "Noté aujourd’hui",
     "notes_one": "{{count}} note",

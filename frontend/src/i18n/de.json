@@ -95,6 +95,7 @@
       "shieldWeeks": "Schützt deine Serie in einer verfehlten Woche"
     },
     "capture": "Was geht dir durch den Kopf? Einfach drauflos.",
+    "captureShort": "Notieren …",
     "add": "Notieren",
     "noted": "Heute notiert",
     "notes_one": "{{count}} Notiz",

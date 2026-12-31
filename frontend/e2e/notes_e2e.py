@@ -53,6 +53,13 @@ SEEN = """[...document.querySelectorAll('[data-note-actions] button')]
   .every((button) => getComputedStyle(button).opacity === '1')"""
 
 
+#: How far the hint of the field for a new note runs out of the field, and which hint it is.
+HINT = """() => {
+  const field = [...document.querySelectorAll('textarea')].find((one) => one.getAttribute('aria-label').startsWith('Was geht dir'))
+  return { cut: field.scrollHeight - field.clientHeight, words: field.placeholder, wide: field.clientWidth }
+}"""
+
+
 def png(width: int, height: int, colour: tuple[int, int, int]) -> bytes:
     def chunk(kind: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
@@ -316,6 +323,12 @@ def walk(browser: Any, url: str, setup_code: str, password: str, check: Any, sho
         seen = page.evaluate(SEEN)
         check(seen, f"{layout}: menu and bin are there without the pointer")
         pictures(f"notes-today-all-{layout}")
+        for width in (1440, 1280, 1024, 768, 640, 420, 390, 360):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.wait_for_timeout(150)
+            hint = page.evaluate(HINT)
+            check(hint["cut"] <= 0, f"{layout}: the hint of the field stands whole at {width} pixels ({hint})")
+        page.set_viewport_size({"width": 1280, "height": 900})
         page.get_by_role("button", name="Alle Notizen löschen").click()
         dialog = page.get_by_role("dialog", name="3 Notizen löschen?")
         dialog.get_by_role("button", name="Löschen").click()

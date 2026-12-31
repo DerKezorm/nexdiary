@@ -253,6 +253,40 @@ describe('the streak next to the flame', () => {
   })
 })
 
+describe('the hint of the field for a new note', () => {
+  const { ResizeObserver: before } = globalThis
+  const whole = 'Was geht dir durch den Kopf? Einfach drauflos.'
+  let wide = 0
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private told: () => void) {}
+      observe(element: Element) {
+        Object.defineProperty(element, 'clientWidth', { configurable: true, value: wide })
+        this.told()
+      }
+      unobserve() {}
+      disconnect() {}
+    })
+  })
+  afterEach(() => {
+    vi.stubGlobal('ResizeObserver', before)
+  })
+
+  it.each([
+    ['page', 500, whole],
+    ['page', 142, 'Notieren …'],
+    ['columns', 142, 'Notieren …'],
+    ['chat', 500, whole],
+    ['chat', 300, 'Notieren …'],
+    ['page', 300, whole],
+  ] as const)('in the layout %s with %i pixels of room is "%s", its name stays the whole question', async (layout, room, hint) => {
+    wide = room
+    await show(layout)
+    const field = box.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${whole}"]`)!
+    expect(field.placeholder).toBe(hint)
+  })
+})
+
 describe('writing the day up', () => {
   afterEach(() => {
     ;(TODAY as { day: unknown }).day = null

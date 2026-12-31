@@ -95,6 +95,7 @@
       "shieldWeeks": "Protects your streak in a week you miss"
     },
     "capture": "What is on your mind? Just jot it down.",
+    "captureShort": "Note it …",
     "add": "Note it",
     "noted": "Noted today",
     "notes_one": "{{count}} note",

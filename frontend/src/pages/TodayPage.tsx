@@ -13,7 +13,7 @@
  * makes the page of today out of one sentence and the first value (`components/TodayExtras.tsx`).
  */
 import { ArrowUp, ImagePlus, Images, Loader2, MessageCircleQuestion, PenLine, Shuffle, Sparkles, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -567,11 +567,29 @@ function Header({ now, today, onDay }: { now?: Date; today: TodayState; onDay?: 
   )
 }
 
+/** From how many pixels on the field has room for its whole hint: in its one line in the chat, in two lines else. */
+const HINT_ROOM = { chat: 400, page: 230 }
+
+/** Whether an element is narrower than `below`; its own width counts, the window says nothing about it (the buttons
+ * beside it and, in two columns, the other column take theirs). */
+function useNarrow(element: RefObject<HTMLElement | null>, below: number): boolean {
+  const [narrow, setNarrow] = useState(false)
+  useLayoutEffect(() => {
+    const watched = element.current
+    if (!watched || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setNarrow(watched.clientWidth < below))
+    observer.observe(watched)
+    return () => observer.disconnect()
+  }, [element, below])
+  return narrow
+}
+
 function Capture({ today, chat = false }: { today: TodayState; chat?: boolean }) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
   const [feeling, setFeeling] = useState<string | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
+  const narrow = useNarrow(field, chat ? HINT_ROOM.chat : HINT_ROOM.page)
   const pending = usePendingPhoto(today)
   const add = async () => {
     if (!text.trim() && !pending.photo) return
@@ -600,8 +618,8 @@ function Capture({ today, chat = false }: { today: TodayState; chat?: boolean })
             void add()
           }
         }}
-        placeholder={t('today.capture')}
-        className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-1 py-2.5 text-[1.02rem] text-ink placeholder:text-muted focus:outline-none"
+        placeholder={t(narrow ? 'today.captureShort' : 'today.capture')}
+        className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-[1.02rem] text-ink placeholder:text-muted focus:outline-none"
       />
       {today.data && !today.data.day?.locked && <RecordButton date={today.data.date} resolveDate={today.attachDay} onAdded={today.keepAttachment} className="rounded-full p-2.5 text-muted hover:bg-sheet-2 hover:text-accent" size={20} />}
       <FeelingButton value={feeling} onChoose={setFeeling} title={t('feelings.forNote')} icon className={feeling ? 'mb-2.5' : 'rounded-full p-2.5 text-muted hover:bg-sheet-2 hover:text-accent'} />
